@@ -45,6 +45,19 @@ public class DemonicsAnimator : MonoBehaviour
         return maxFrames;
     }
 
+    /// <summary>Name of the animation currently playing (e.g. "Idle", "Walk"); empty if none.</summary>
+    public string CurrentAnimationName
+    {
+        get
+        {
+            if (_animation == null || _animation.animationCelsGroup == null || _group < 0 || _group >= _animation.animationCelsGroup.Length)
+                return "";
+            return _animation.GetGroup(_group).celName;
+        }
+    }
+
+    public SpriteRenderer SpriteRenderer => _spriteRenderer;
+
     public virtual void SetAnimation(string name)
     {
         if (_animation != null && _animation.GetGroup(_group).celName != name)

@@ -1,0 +1,206 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// Lives in the CyberNet level (FightSpace). Loads the Darklings singleplayer battle on top of it and
+/// dresses it up with the level: CyberNet background instead of the Darklings stage, CyberNet characters
+/// instead of the Darklings sprites (with the animation name shown above them), and the level's
+/// top-corner squares as health bars. The bottom-corner squares (ultimate / specials) are left as-is.
+/// </summary>
+public class CyberNetBattleLoader : MonoBehaviour
+{
+    [Header("Battle")]
+    [SerializeField] private string _battleScene = "BattleTest";
+    [Tooltip("Darklings fighter whose moves/hitboxes Player 1 uses.")]
+    [SerializeField] private CharacterTypeEnum _playerOneMoves = CharacterTypeEnum.Tasko;
+    [Tooltip("Darklings fighter whose moves/hitboxes the CPU uses.")]
+    [SerializeField] private CharacterTypeEnum _playerTwoMoves = CharacterTypeEnum.Cinemon;
+
+    [Header("Level (this scene)")]
+    [SerializeField] private Transform _levelRoot = default;
+    [SerializeField] private GameObject _levelCamera = default;
+    [SerializeField] private GameObject _levelEventSystem = default;
+    [Tooltip("Level units -> battle units. The level was built for an orthographic size of 5, Darklings uses 70.")]
+    [SerializeField] private float _levelScale = 14f;
+    [Tooltip("Where the level's origin ends up in the battle (Darklings camera looks at y = -5).")]
+    [SerializeField] private Vector2 _levelOffset = new Vector2(0f, -5f);
+    [Tooltip("Fighters stop this far (battle units) inside the edge of the map.")]
+    [SerializeField] private float _wallMargin = 12f;
+    [Tooltip("Repeat the background sideways so the camera never sees its edge.")]
+    [SerializeField] private bool _loopBackground = true;
+    [Tooltip("How far (battle units, each side) the repeated background reaches.")]
+    [SerializeField] private float _loopCoverage = 500f;
+
+    [Header("Darklings visuals")]
+    [Tooltip("Hide Darklings' character-specific attack visuals: projectiles, assists and these effect groups. Generic hit sparks/particles stay.")]
+    [SerializeField] private bool _hideDarklingsAttackVisuals = true;
+    [SerializeField] private string[] _hiddenEffectGroups = { "Ghost", "GhostArcana", "VanishAppear", "VanishDisappear" };
+
+    [Header("Characters")]
+    [SerializeField] private Transform _levelCharactersRoot = default;
+    [SerializeField] private SpriteRenderer _playerOneLook = default;
+    [SerializeField] private SpriteRenderer _playerTwoLook = default;
+    [SerializeField] private bool _playerOneSpriteFacesRight = true;
+    [SerializeField] private bool _playerTwoSpriteFacesRight = false;
+    [Tooltip("Fighter height in battle units (Darklings fighters are roughly this tall).")]
+    [SerializeField] private float _fighterHeight = 28f;
+    [SerializeField] private float _labelFontSize = 30f;
+    [SerializeField] private Color _labelColor = Color.white;
+
+    [Header("HUD (this scene's canvas)")]
+    [SerializeField] private Image _playerOneHealthFill = default;
+    [SerializeField] private Image _playerTwoHealthFill = default;
+    [Tooltip("Hide the Darklings player HUD (health, arcana, names). The round timer stays.")]
+    [SerializeField] private bool _hideDarklingsPlayerHud = true;
+
+    private Player _playerOne;
+    private Player _playerTwo;
+
+    private void Awake()
+    {
+        // Configure the battle before its scene wakes up; quitting restarts this level.
+        BattleBootstrap.Configure(_playerOneMoves, _playerTwoMoves, StageTypeEnum.Arena, false, "");
+
+        // The battle brings its own cameras and EventSystem.
+        if (_levelCamera != null) _levelCamera.SetActive(false);
+        if (_levelEventSystem != null) _levelEventSystem.SetActive(false);
+
+        SetupHealthFill(_playerOneHealthFill, Image.OriginHorizontal.Right);
+        SetupHealthFill(_playerTwoHealthFill, Image.OriginHorizontal.Left);
+
+        if (!SceneManager.GetSceneByName(_battleScene).isLoaded)
+            SceneManager.LoadScene(_battleScene, LoadSceneMode.Additive);
+        StartCoroutine(SetupWhenBattleReady());
+    }
+
+    private IEnumerator SetupWhenBattleReady()
+    {
+        while (GameplayManager.Instance == null || GameplayManager.Instance.PlayerOne == null || GameplayManager.Instance.PlayerTwo == null)
+            yield return null;
+
+        GameplayManager gm = GameplayManager.Instance;
+        _playerOne = gm.PlayerOne;
+        _playerTwo = gm.PlayerTwo;
+
+        PlaceLevelInBattle(gm.gameObject.scene);
+        DressFighter(_playerOne, _playerOneLook, _playerOneSpriteFacesRight);
+        DressFighter(_playerTwo, _playerTwoLook, _playerTwoSpriteFacesRight);
+        if (_levelCharactersRoot != null) _levelCharactersRoot.gameObject.SetActive(false);
+        if (_hideDarklingsPlayerHud) HideDarklingsPlayerHud(gm.gameObject.scene);
+        if (_hideDarklingsAttackVisuals) HideDarklingsAttackVisuals();
+    }
+
+    private void OnDestroy()
+    {
+        // Back to the Darklings default for scenes that don't set their own map width.
+        DemonicsPhysics.ARENA_HALF_WIDTH = (DemonFloat)169;
+    }
+
+    private void PlaceLevelInBattle(Scene battleScene)
+    {
+        // Turn off the Darklings stage art; the arena bounds are fixed in code, not in the stage.
+        foreach (GameObject root in battleScene.GetRootGameObjects())
+            if (root.name == "Stages_group")
+                root.SetActive(false);
+
+        if (_levelRoot == null) return;
+        _levelRoot.position = (Vector3)(Vector2)_levelRoot.position * _levelScale + (Vector3)_levelOffset;
+        _levelRoot.localScale *= _levelScale;
+
+        // Walls: the map is as wide as the widest piece of the level (before it gets repeated).
+        SpriteRenderer[] pieces = _levelRoot.GetComponentsInChildren<SpriteRenderer>();
+        if (pieces.Length > 0)
+        {
+            Bounds map = pieces[0].bounds;
+            foreach (SpriteRenderer piece in pieces) map.Encapsulate(piece.bounds);
+            float halfWidth = Mathf.Max(60f, Mathf.Min(map.max.x - _wallMargin, -(map.min.x + _wallMargin)));
+            DemonicsPhysics.ARENA_HALF_WIDTH = (DemonFloat)halfWidth;
+            DemonicsPhysics.WALL_LEFT_POINT = -DemonicsPhysics.ARENA_HALF_WIDTH;
+            DemonicsPhysics.WALL_RIGHT_POINT = DemonicsPhysics.ARENA_HALF_WIDTH;
+        }
+
+        if (_loopBackground)
+            foreach (SpriteRenderer piece in pieces)
+                RepeatSideways(piece);
+    }
+
+    /// <summary>Copies a background piece to the left and right, edge to edge.</summary>
+    private void RepeatSideways(SpriteRenderer piece)
+    {
+        float width = piece.bounds.size.x;
+        if (width <= 0.01f) return;
+        int copies = Mathf.CeilToInt((_loopCoverage + Mathf.Abs(piece.bounds.center.x)) / width);
+        for (int i = 1; i <= copies; i++)
+        {
+            foreach (int side in new[] { -1, 1 })
+            {
+                GameObject copy = Instantiate(piece.gameObject, piece.transform.parent);
+                copy.name = $"{piece.name}_loop{(side < 0 ? "L" : "R")}{i}";
+                foreach (Transform child in copy.transform) Destroy(child.gameObject); // children get their own copies
+                copy.transform.position = piece.transform.position + Vector3.right * (side * width * i);
+            }
+        }
+    }
+
+    private void HideDarklingsAttackVisuals()
+    {
+        var groups = new System.Collections.Generic.HashSet<string>(_hiddenEffectGroups);
+        if (ObjectPoolingManager.Instance != null)
+            foreach (GameObject visual in ObjectPoolingManager.Instance.GetAttackVisuals(groups))
+                SetLayerRecursively(visual, FighterSkin.HiddenLayer);
+        foreach (Player player in new[] { _playerOne, _playerTwo })
+            if (player != null && player.Assist != null)
+                SetLayerRecursively(player.Assist.gameObject, FighterSkin.HiddenLayer);
+    }
+
+    private static void SetLayerRecursively(GameObject go, int layer)
+    {
+        if (go == null) return;
+        foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
+            t.gameObject.layer = layer;
+    }
+
+    private void DressFighter(Player player, SpriteRenderer look, bool facesRight)
+    {
+        if (player == null || look == null) return;
+        FighterSkin.Create(player, look.sprite, look.sharedMaterial, facesRight, _fighterHeight, _labelFontSize, _labelColor);
+    }
+
+    private static void SetupHealthFill(Image fill, Image.OriginHorizontal origin)
+    {
+        if (fill == null) return;
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Horizontal;
+        fill.fillOrigin = (int)origin; // bars empty toward the outer screen edge
+        fill.fillAmount = 1f;
+    }
+
+    private void HideDarklingsPlayerHud(Scene battleScene)
+    {
+        foreach (PlayerUI ui in FindObjectsByType<PlayerUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (ui.gameObject.scene != battleScene) continue;
+            // Only stop drawing it: Darklings code keeps updating these values.
+            foreach (Graphic g in ui.GetComponentsInChildren<Graphic>(true))
+                g.enabled = false;
+        }
+    }
+
+    private void Update()
+    {
+        UpdateHealth(0, _playerOne, _playerOneHealthFill);
+        UpdateHealth(1, _playerTwo, _playerTwoHealthFill);
+    }
+
+    private static void UpdateHealth(int index, Player player, Image fill)
+    {
+        if (player == null || fill == null || player.playerStats == null) return;
+        var sim = GameSimulation._players;
+        if (sim == null || index >= sim.Length || sim[index] == null) return;
+        float max = Mathf.Max(1, player.playerStats.maxHealth);
+        fill.fillAmount = Mathf.Clamp01(sim[index].health / max);
+    }
+}

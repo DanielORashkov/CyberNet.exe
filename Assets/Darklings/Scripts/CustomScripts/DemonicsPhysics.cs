@@ -12,6 +12,8 @@ public class DemonicsPhysics : MonoBehaviour
     public static DemonFloat FOOT_POINT = (DemonFloat)(-80);
     public static DemonFloat GROUND_POINT = (DemonFloat)(-72);
     public static DemonFloat CELLING_POINT = (DemonFloat)120;
+    /// <summary>Half the arena width: fighters can't go past +/- this x. Darklings default 169.</summary>
+    public static DemonFloat ARENA_HALF_WIDTH = (DemonFloat)169;
     public static DemonFloat WALL_RIGHT_POINT;
     public static DemonFloat WALL_LEFT_POINT;
     public static DemonFloat GRAVITY = (DemonFloat)0.235f;
@@ -182,8 +184,8 @@ public class DemonicsPhysics : MonoBehaviour
         }
         else
         {
-            WALL_LEFT_POINT = (DemonFloat)(-169);
-            WALL_RIGHT_POINT = (DemonFloat)(169);
+            WALL_LEFT_POINT = -ARENA_HALF_WIDTH;
+            WALL_RIGHT_POINT = ARENA_HALF_WIDTH;
         }
     }
 

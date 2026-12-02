@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 public class ObjectPoolingManager : MonoBehaviour
 {
@@ -21,6 +21,28 @@ public class ObjectPoolingManager : MonoBehaviour
     private List<ObjectPoolGroup> _objectsAssistsPoolOne = new List<ObjectPoolGroup>();
     private List<ObjectPoolGroup> _objectsAssistsPoolTwo = new List<ObjectPoolGroup>();
     public static bool HasPooled;
+
+    /// <summary>
+    /// All pooled objects that show character-specific attack visuals: projectiles, assists and the
+    /// given effect groups (e.g. "Ghost"). Generic hit effects/particles are not included.
+    /// </summary>
+    public List<GameObject> GetAttackVisuals(ICollection<string> effectGroups)
+    {
+        var result = new List<GameObject>();
+        void AddGroups(List<ObjectPoolGroup> groups, bool all)
+        {
+            foreach (ObjectPoolGroup group in groups)
+                if (all || effectGroups.Contains(group.groupName))
+                    result.AddRange(group.objects);
+        }
+        AddGroups(_objectsProjectilePoolOne, true);
+        AddGroups(_objectsProjectilePoolTwo, true);
+        AddGroups(_objectsAssistsPoolOne, true);
+        AddGroups(_objectsAssistsPoolTwo, true);
+        AddGroups(_objectsPoolOne, false);
+        AddGroups(_objectsPoolTwo, false);
+        return result;
+    }
 
     void Awake()
     {

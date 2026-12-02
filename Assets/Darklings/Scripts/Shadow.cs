@@ -7,6 +7,7 @@ public class Shadow : MonoBehaviour
     private SpriteRenderer _shadowSpriteRenderer;
     private Transform _shadow;
     private bool _activated;
+    public SpriteRenderer ShadowRenderer => _shadowSpriteRenderer;
 
 
     void OnEnable()
