@@ -1,0 +1,68 @@
+using UnityEngine;
+
+/// <summary>
+/// First power: a plain red fireball shot straight ahead.
+/// Quarter circle back + J / K / L: the button decides how far it flies before it disappears.
+/// </summary>
+[CreateAssetMenu(fileName = "Fireball", menuName = "CyberNet/Powers/Fireball")]
+public class FireballPower : PowerItem
+{
+    [Tooltip("Battle units per second.")]
+    [SerializeField] private float _speed = 160f;
+    [Tooltip("How far it flies before disappearing: Light (J), Medium (K), Heavy (L).")]
+    [SerializeField] private float[] _range = { 70f, 120f, 180f };
+    [SerializeField] private float _radius = 5f;
+    [SerializeField] private Color _color = Color.red;
+    [Tooltip("Spawn point in front of the villain: x = forward, y = height above the feet.")]
+    [SerializeField] private Vector2 _spawnOffset = new Vector2(14f, 16f);
+    [Tooltip("How many of this fireball can be on screen at once.")]
+    [SerializeField] private int _maxActive = 1;
+    [Tooltip("Damage = the villain's standing normal of the same strength (J = light, K = medium, L = heavy) times this.")]
+    [Range(0f, 1f)][SerializeField] private float _damageFactor = 0.85f;
+
+    public float Speed => _speed;
+    public float Radius => _radius;
+    public float RangeFor(AttackButton button) => _range[Mathf.Clamp((int)button, 0, _range.Length - 1)];
+    public float DamageFactor => _damageFactor;
+
+    /// <summary>The villain's standing normal for this button (its hit data is reused for the fireball).</summary>
+    public static AttackSO NormalFor(PlayerStatsSO stats, AttackButton button)
+    {
+        if (stats == null) return null;
+        switch (button)
+        {
+            case AttackButton.Light: return stats.m5L;
+            case AttackButton.Medium: return stats.m5M;
+            default: return stats.m5H;
+        }
+    }
+
+    /// <summary>Slightly less than the normal attack of the same strength (never 0 if the normal does damage).</summary>
+    public int DamageFor(PlayerStatsSO stats, AttackButton button)
+    {
+        AttackSO normal = NormalFor(stats, button);
+        if (normal == null || normal.damage <= 0) return 0;
+        return Mathf.Clamp(Mathf.FloorToInt(normal.damage * _damageFactor), 1, normal.damage);
+    }
+
+    /// <summary>The hit the fireball lands: the matching normal's hit data with the reduced damage.</summary>
+    public AttackNetwork HitFor(PlayerStatsSO stats, AttackButton button)
+    {
+        AttackSO normal = NormalFor(stats, button);
+        if (normal == null) return default;
+        InputEnum input = button == AttackButton.Light ? InputEnum.Light : button == AttackButton.Medium ? InputEnum.Medium : InputEnum.Heavy;
+        AttackNetwork hit = State.SetAttack(input, normal);
+        hit.damage = DamageFor(stats, button);
+        hit.name = name;
+        return hit;
+    }
+
+    public override bool TryActivate(PowerUser user, AttackButton button)
+    {
+        if (Fireball.CountActive(user, this) >= _maxActive) return false;
+        Vector3 start = user.HandPosition(_spawnOffset.x, _spawnOffset.y);
+        Fireball.Spawn(user, this, start, user.FacingRight ? 1 : -1, RangeFor(button), _color,
+            HitFor(user.Player.playerStats, button));
+        return true;
+    }
+}

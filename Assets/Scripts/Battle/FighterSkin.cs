@@ -17,6 +17,8 @@ public class FighterSkin : MonoBehaviour
     private SpriteRenderer _skinRenderer;
     private TextMeshPro _label;
     private Shadow _shadow;
+    private string _actionText = "";
+    private float _actionUntil = -1f;
     private bool _spriteFacesRight;
     private float _height;
     private float _labelGap;
@@ -99,6 +101,16 @@ public class FighterSkin : MonoBehaviour
             _darklingsRenderer.gameObject.layer = HiddenLayer;
     }
 
+    public SpriteRenderer Renderer => _skinRenderer;
+    public string LabelText => _label != null ? _label.text : "";
+
+    /// <summary>Show an action name (e.g. a power) above the head instead of the animation for a moment.</summary>
+    public void ShowAction(string text, float seconds)
+    {
+        _actionText = text;
+        _actionUntil = Time.time + seconds;
+    }
+
     private void LateUpdate()
     {
         if (_player == null)
@@ -124,7 +136,7 @@ public class FighterSkin : MonoBehaviour
         _skinRenderer.enabled = visible;
         _label.enabled = visible;
 
-        string anim = _animator != null ? _animator.CurrentAnimationName : "";
+        string anim = Time.time < _actionUntil ? _actionText : (_animator != null ? _animator.CurrentAnimationName : "");
         if (_label.text != anim)
             _label.text = anim;
     }

@@ -1,0 +1,124 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// A plain fireball: a red circle flying in a straight line. It disappears after its range or when it
+/// touches the opponent, hitting him through the Darklings hurt/block states (see ExternalHits).
+/// </summary>
+public class Fireball : MonoBehaviour
+{
+    private static readonly List<Fireball> Active = new List<Fireball>();
+    private static Sprite _circle;
+
+    private PowerUser _owner;
+    private FireballPower _power;
+    private int _direction;
+    private float _range;
+    private float _travelled;
+    private AttackNetwork _hit;
+
+    public float Travelled => _travelled;
+    public float Range => _range;
+    public int Damage => _hit.damage;
+
+    public static int CountActive(PowerUser owner, FireballPower power)
+    {
+        int n = 0;
+        foreach (Fireball f in Active) if (f != null && f._owner == owner && f._power == power) n++;
+        return n;
+    }
+
+    public static Fireball Spawn(PowerUser owner, FireballPower power, Vector3 position, int direction, float range, Color color, AttackNetwork hit)
+    {
+        var go = new GameObject($"Fireball_{power.name}");
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, owner.gameObject.scene);
+        go.transform.position = position;
+        go.transform.localScale = Vector3.one * (power.Radius * 2f);
+
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = Circle();
+        sr.color = color;
+        sr.sortingOrder = 100;
+        // Same layer as the fighter art so the Darklings player camera draws it.
+        SpriteRenderer skinRenderer = owner.Skin != null ? owner.Skin.Renderer : null;
+        if (skinRenderer != null)
+        {
+            go.layer = skinRenderer.gameObject.layer;
+            sr.sortingLayerID = skinRenderer.sortingLayerID;
+            sr.sortingOrder = skinRenderer.sortingOrder + 5;
+        }
+
+        var fireball = go.AddComponent<Fireball>();
+        fireball._owner = owner;
+        fireball._power = power;
+        fireball._direction = direction;
+        fireball._range = range;
+        fireball._hit = hit;
+        Active.Add(fireball);
+        return fireball;
+    }
+
+    private void Update()
+    {
+        float step = _power.Speed * Time.deltaTime;
+        step = Mathf.Min(step, _range - _travelled);
+        transform.position += Vector3.right * (_direction * step);
+        _travelled += step;
+
+        if (TouchesOpponent())
+        {
+            HitOpponent();
+            Destroy(gameObject);
+        }
+        else if (_travelled >= _range - 0.001f)
+            Destroy(gameObject);
+    }
+
+    private void HitOpponent()
+    {
+        Player opponent = _owner != null ? _owner.Opponent : null;
+        PlayerNetwork target = SimPlayer(opponent);
+        if (target == null || _hit.damage <= 0) return;
+        Vector3 p = transform.position;
+        ExternalHits.Queue(target, _hit, new DemonVector2((DemonFloat)p.x, (DemonFloat)p.y));
+    }
+
+    private static PlayerNetwork SimPlayer(Player player)
+    {
+        var sim = GameSimulation._players;
+        if (player == null || sim == null) return null;
+        int index = player.IsPlayerOne ? 0 : 1;
+        return index < sim.Length ? sim[index] : null;
+    }
+
+    private bool TouchesOpponent()
+    {
+        Player opponent = _owner != null ? _owner.Opponent : null;
+        if (opponent == null) return false;
+        Vector3 feet = opponent.transform.position;
+        Vector3 p = transform.position;
+        float r = _power.Radius;
+        // Rough body box: 20 wide, 30 tall, standing on its feet.
+        return Mathf.Abs(p.x - feet.x) <= 10f + r && p.y >= feet.y - r && p.y <= feet.y + 30f + r;
+    }
+
+    private void OnDestroy() => Active.Remove(this);
+
+    private static Sprite Circle()
+    {
+        if (_circle != null) return _circle;
+        const int size = 64;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+        float c = (size - 1) / 2f;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(c - d + 0.5f)));
+            }
+        tex.Apply();
+        // pixelsPerUnit = size, so the sprite is 1 unit wide and the scale sets the diameter.
+        _circle = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        return _circle;
+    }
+}

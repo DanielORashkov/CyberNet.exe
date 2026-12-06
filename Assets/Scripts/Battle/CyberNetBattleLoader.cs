@@ -50,6 +50,12 @@ public class CyberNetBattleLoader : MonoBehaviour
     [SerializeField] private float _labelFontSize = 30f;
     [SerializeField] private Color _labelColor = Color.white;
 
+    [Header("Villain")]
+    [Tooltip("The villain's inventory: his items / augments, which are his powers.")]
+    [SerializeField] private PowerInventory _villainInventory = default;
+    [Tooltip("The villain is the player (Player 1). Untick to give the powers to Player 2.")]
+    [SerializeField] private bool _villainIsPlayerOne = true;
+
     [Header("HUD (this scene's canvas)")]
     [SerializeField] private Image _playerOneHealthFill = default;
     [SerializeField] private Image _playerTwoHealthFill = default;
@@ -86,8 +92,9 @@ public class CyberNetBattleLoader : MonoBehaviour
         _playerTwo = gm.PlayerTwo;
 
         PlaceLevelInBattle(gm.gameObject.scene);
-        DressFighter(_playerOne, _playerOneLook, _playerOneSpriteFacesRight);
-        DressFighter(_playerTwo, _playerTwoLook, _playerTwoSpriteFacesRight);
+        FighterSkin skinOne = DressFighter(_playerOne, _playerOneLook, _playerOneSpriteFacesRight);
+        FighterSkin skinTwo = DressFighter(_playerTwo, _playerTwoLook, _playerTwoSpriteFacesRight);
+        GivePowers(_villainIsPlayerOne ? _playerOne : _playerTwo, _villainIsPlayerOne ? skinOne : skinTwo);
         if (_levelCharactersRoot != null) _levelCharactersRoot.gameObject.SetActive(false);
         if (_hideDarklingsPlayerHud) HideDarklingsPlayerHud(gm.gameObject.scene);
         if (_hideDarklingsAttackVisuals) HideDarklingsAttackVisuals();
@@ -163,10 +170,16 @@ public class CyberNetBattleLoader : MonoBehaviour
             t.gameObject.layer = layer;
     }
 
-    private void DressFighter(Player player, SpriteRenderer look, bool facesRight)
+    private void GivePowers(Player villain, FighterSkin skin)
     {
-        if (player == null || look == null) return;
-        FighterSkin.Create(player, look.sprite, look.sharedMaterial, facesRight, _fighterHeight, _labelFontSize, _labelColor);
+        if (villain == null || _villainInventory == null) return;
+        villain.gameObject.AddComponent<PowerUser>().Init(villain, _villainInventory, skin);
+    }
+
+    private FighterSkin DressFighter(Player player, SpriteRenderer look, bool facesRight)
+    {
+        if (player == null || look == null) return null;
+        return FighterSkin.Create(player, look.sprite, look.sharedMaterial, facesRight, _fighterHeight, _labelFontSize, _labelColor);
     }
 
     private static void SetupHealthFill(Image fill, Image.OriginHorizontal origin)

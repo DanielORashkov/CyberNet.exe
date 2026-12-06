@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d330d8c0285c4a1f9a7dae8c35657410, type: 3}
+  m_Name: Fireball
+  m_EditorClassIdentifier: 
+  _displayName: Fireball
+  _description: "Plain red fireball, shot straight ahead.
+Quarter circle back + J / K / L: J flies short, K medium, L far."
+  _icon: {fileID: 0}
+  _motion: 0
+  _speed: 160
+  _range:
+  - 70
+  - 120
+  - 180
+  _radius: 5
+  _color: {r: 1, g: 0, b: 0, a: 1}
+  _spawnOffset: {x: 14, y: 16}
+  _maxActive: 1

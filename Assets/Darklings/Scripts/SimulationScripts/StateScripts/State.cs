@@ -134,7 +134,7 @@ public class State
         }
         return attackNetwork;
     }
-    protected AttackNetwork SetAttack(InputEnum input, AttackSO attack)
+    public static AttackNetwork SetAttack(InputEnum input, AttackSO attack)
     {
         AttackNetwork attackNetwork = new AttackNetwork()
         {
@@ -370,6 +370,16 @@ public class State
     {
         if (player.invincible && player.health <= 0)
             return false;
+        // Hits from outside the Darklings simulation (CyberNet powers such as the fireball).
+        if (ExternalHits.TryTake(player, out AttackNetwork externalAttack, out DemonVector2 externalPosition))
+        {
+            player.attackHurtNetwork = externalAttack;
+            GameSimulation.Hitstop = player.attackHurtNetwork.hitstop;
+            player.hitstop = true;
+            player.hurtPosition = externalPosition;
+            player.gotHit = true;
+            return true;
+        }
         if (player.otherPlayer.shadow.projectile.active)
         {
             if (DemonicsCollider.Colliding(player.otherPlayer.shadow.projectile.hitbox, player.hurtbox) && !player.otherPlayer.shadow.projectile.hitbox.enter)

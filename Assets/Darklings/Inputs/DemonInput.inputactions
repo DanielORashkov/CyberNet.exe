@@ -147,7 +147,7 @@
                 {
                     "name": "",
                     "id": "5ab39dcb-5594-42f3-b7bb-2f5e2f15e55e",
-                    "path": "<Keyboard>/u",
+                    "path": "<Keyboard>/j",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
@@ -180,7 +180,7 @@
                 {
                     "name": "",
                     "id": "684523b7-a8a8-41c1-850e-19dc87ba353e",
-                    "path": "<Keyboard>/j",
+                    "path": "<Keyboard>/l",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
@@ -433,7 +433,7 @@
                 {
                     "name": "",
                     "id": "1b473ec7-58b7-47a4-ab76-f6d371e67eb6",
-                    "path": "<Keyboard>/k",
+                    "path": "<Keyboard>/u",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
@@ -642,7 +642,7 @@
                 {
                     "name": "",
                     "id": "a7475318-16fe-4ba8-9d91-0ac082d98c93",
-                    "path": "<Keyboard>/i",
+                    "path": "<Keyboard>/k",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
@@ -708,7 +708,7 @@
                 {
                     "name": "",
                     "id": "25cb913a-5c2a-41ba-a561-c82b6606756a",
-                    "path": "<Keyboard>/l",
+                    "path": "<Keyboard>/i",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
