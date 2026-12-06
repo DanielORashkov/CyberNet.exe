@@ -46,7 +46,12 @@ namespace UnityGGPO {
         }
 
         public static void Sleep(int ms) {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // The browser has one thread: sleeping would freeze rendering. The frame pacing comes from the browser.
+            return;
+#else
             Thread.Sleep(ms);
+#endif
         }
     }
 }
