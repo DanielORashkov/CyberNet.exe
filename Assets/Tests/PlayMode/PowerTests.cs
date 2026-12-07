@@ -85,6 +85,11 @@ public class FireballPowerTests
         Assert.Greater(flown, 0f, "Did not fly forward");
         Assert.LessOrEqual(flown, power.RangeFor(AttackButton.Light) + 0.01f);
 
+        // Anti-spam: the power has a cooldown after each use.
+        Assert.Greater(power.Cooldown, 0f, "Fireball should have a cooldown");
+        Assert.IsNull(Fire(user, AttackButton.Light), "Fired again during the cooldown");
+        while (user.CooldownLeft(power, Time.time) > 0f) yield return null;
+
         // Only one at a time, and Heavy (L) has the longest range.
         Fireball heavy = Fire(user, AttackButton.Heavy);
         Assert.IsNotNull(heavy, "No fireball for L");
@@ -94,7 +99,7 @@ public class FireballPowerTests
         Assert.IsNull(Fire(user, AttackButton.Medium), "A second fireball while one is flying");
 
         // The Darklings normal attack for that press is cancelled.
-        while (heavy != null) yield return null;
+        while (heavy != null || user.CooldownLeft(power, Time.time) > 0f) yield return null;
         NetworkInput.ONE_MEDIUM_INPUT = true;
         Assert.IsNotNull(Fire(user, AttackButton.Medium), "No fireball for K");
         Assert.IsFalse(NetworkInput.ONE_MEDIUM_INPUT, "Darklings medium attack was not cancelled");
@@ -179,6 +184,119 @@ public class FireballPowerTests
         Assert.Greater(dropped, 0, "The fireball never damaged the opponent");
         Assert.LessOrEqual(dropped, expected + 1, "More damage than the fireball deals");
         Assert.Less(dropped, normalExpected, "Should be less than the medium normal on the same opponent");
+    }
+
+    [Test]
+    public void OKey_IsAMacroForMediumAndHeavy()
+    {
+#if UNITY_EDITOR
+        var actions = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>("Assets/Darklings/Inputs/DemonInput.inputactions");
+        Assert.IsNotNull(actions, "DemonInput.inputactions not found");
+        bool Bound(string action, string path)
+        {
+            foreach (var b in actions.FindAction("Gameplay/" + action, true).bindings)
+                if (b.path == path && b.groups.Contains("Keyboard")) return true;
+            return false;
+        }
+        Assert.IsTrue(Bound("Medium", "<Keyboard>/o"), "O should press medium");
+        Assert.IsTrue(Bound("Heavy", "<Keyboard>/o"), "O should press heavy");
+        Assert.IsTrue(Bound("Medium", "<Keyboard>/k"), "K is still medium");
+        Assert.IsTrue(Bound("Heavy", "<Keyboard>/l"), "L is still heavy");
+        Assert.IsFalse(Bound("Assist", "<Keyboard>/o"), "O is not assist any more");
+        Assert.IsTrue(Bound("Assist", "<Keyboard>/m"), "Assist moved to M");
+#else
+        Assert.Ignore("Needs the editor's AssetDatabase");
+#endif
+    }
+
+    [Test]
+    public void MediumHeavyFireball_KnocksDown_WithHeavyRangeAndDamage()
+    {
+        PlayerStatsSO fighter = null;
+#if UNITY_EDITOR
+        fighter = UnityEditor.AssetDatabase.LoadAssetAtPath<PlayerStatsSO>("Assets/Darklings/SciptableObjects/CharacterScriptableObjects/Fighter1.asset");
+#endif
+        Assert.IsNotNull(fighter, "No Darklings fighter stats found");
+        var power = ScriptableObject.CreateInstance<FireballPower>();
+
+        AttackNetwork knockdown = power.HitFor(fighter, AttackButton.MediumHeavy);
+        Assert.IsTrue(knockdown.hardKnockdown, "M+H fireball should knock down");
+        Assert.Greater(knockdown.knockbackArc, 0, "Knockdown needs a launch arc");
+        Assert.AreEqual(power.DamageFor(fighter, AttackButton.Heavy), knockdown.damage, "M+H uses the heavy damage");
+        Assert.AreEqual(power.RangeFor(AttackButton.Heavy), power.RangeFor(AttackButton.MediumHeavy), "M+H uses the heavy range");
+
+        foreach (AttackButton b in new[] { AttackButton.Light, AttackButton.Medium, AttackButton.Heavy })
+            Assert.IsFalse(power.HitFor(fighter, b).hardKnockdown, $"Plain {b} fireball should not knock down");
+        Object.DestroyImmediate(power);
+    }
+
+    [UnityTest]
+    public IEnumerator MediumHeavy_WithMotion_FiresKnockdownFireball_ElseHeavyAttack()
+    {
+        SceneManager.LoadScene("FightSpace");
+        yield return null; // let the previous test's scenes unload first
+        yield return null;
+        PowerUser user = null;
+        float timeout = Time.realtimeSinceStartup + 20f;
+        while (Time.realtimeSinceStartup < timeout)
+        {
+            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user != null && GameplayManager.Instance != null)
+            {
+                if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
+                if (user.CanAct()) break;
+            }
+            yield return null;
+        }
+        Assert.IsTrue(user != null && user.CanAct(), "Fight never started");
+        var power = (FireballPower)user.Inventory.Items[0];
+
+        // No motion: M+H is just the heavy attack (the medium press is dropped).
+        user.Motion.Clear();
+        NetworkInput.ONE_MEDIUM_INPUT = true;
+        NetworkInput.ONE_HEAVY_INPUT = true;
+        Assert.IsFalse(user.HandleButton(AttackButton.MediumHeavy, Time.time), "Fired without a motion");
+        Assert.IsFalse(NetworkInput.ONE_MEDIUM_INPUT, "Medium should be dropped");
+        Assert.IsTrue(NetworkInput.ONE_HEAVY_INPUT, "Heavy attack should go through");
+        Assert.IsNull(Object.FindAnyObjectByType<Fireball>(), "No fireball without the motion");
+        NetworkInput.ONE_HEAVY_INPUT = false;
+
+        // With the motion: the knockdown fireball, and neither normal attack.
+        timeout = Time.realtimeSinceStartup + 5f;
+        while (!user.CanAct() && Time.realtimeSinceStartup < timeout) yield return null;
+        NetworkInput.ONE_MEDIUM_INPUT = true;
+        NetworkInput.ONE_HEAVY_INPUT = true;
+        Fireball fireball = Fire(user, AttackButton.MediumHeavy);
+        Assert.IsNotNull(fireball, "No fireball for M+H");
+        Assert.AreEqual(power.RangeFor(AttackButton.Heavy), fireball.Range);
+        Assert.IsFalse(NetworkInput.ONE_MEDIUM_INPUT, "Medium attack not cancelled");
+        Assert.IsFalse(NetworkInput.ONE_HEAVY_INPUT, "Heavy attack not cancelled");
+        Object.Destroy(fireball.gameObject);
+
+        // The knockdown fireball puts the opponent on the floor.
+        Player opponent = user.Opponent;
+        PlayerNetwork target = GameSimulation._players[opponent.IsPlayerOne ? 0 : 1];
+        bool knockedDown = false;
+        for (int attempt = 0; attempt < 8 && !knockedDown; attempt++)
+        {
+            float settle = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < settle && (target.isAir || target.state.Contains("Knockdown") || target.state.StartsWith("Hurt") || target.state == "Airborne"))
+                yield return null;
+            Vector3 feet = opponent.transform.position;
+            int dir = user.FacingRight ? 1 : -1;
+            Fireball.Spawn(user, power, new Vector3(feet.x - dir * 8f, feet.y + 16f, 0f), dir, 50f, Color.red,
+                power.HitFor(user.Player.playerStats, AttackButton.MediumHeavy));
+            var seen = new System.Collections.Generic.List<string>();
+            float watch = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < watch)
+            {
+                if (seen.Count == 0 || seen[seen.Count - 1] != target.state) seen.Add(target.state);
+                if (target.state == "HardKnockdown") { knockedDown = true; break; }
+                yield return null;
+            }
+            Debug.Log($"[Knockdown] attempt {attempt}: states {string.Join(" > ", seen)}");
+        }
+        Assert.IsTrue(knockedDown, "The M+H fireball never knocked the opponent down");
     }
 
     private static Fireball Fire(PowerUser user, AttackButton button)

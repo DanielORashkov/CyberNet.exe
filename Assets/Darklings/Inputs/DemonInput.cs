@@ -277,6 +277,17 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""9c2e7d14-5a6b-4f3c-8e20-7d1b3f6a4c22"",
+                    ""path"": ""<Keyboard>/o"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard"",
+                    ""action"": ""Heavy"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""dd64b46b-0bf9-4f1d-ad70-848635fe1ace"",
                     ""path"": ""<Keyboard>/f"",
                     ""interactions"": """",
@@ -739,6 +750,17 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""6b1f4c52-0d3e-4a8e-9f61-2c7e5a9d0b11"",
+                    ""path"": ""<Keyboard>/o"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard"",
+                    ""action"": ""Medium"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""4c312544-e02c-4f2f-b843-9e211eddf92c"",
                     ""path"": ""<Keyboard>/t"",
                     ""interactions"": """",
@@ -762,7 +784,7 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
                 {
                     ""name"": """",
                     ""id"": ""20e38642-b7ec-4cb5-9e05-3b12696478c9"",
-                    ""path"": ""<Keyboard>/o"",
+                    ""path"": ""<Keyboard>/m"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard"",

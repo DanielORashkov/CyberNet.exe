@@ -18,6 +18,8 @@ public class PowerUser : MonoBehaviour
     private PlayerInput _playerInput;
     private InputAction _move, _light, _medium, _heavy;
     private int _index;
+    /// <summary>Anti-spam: when each power can be used again (Time.time).</summary>
+    private readonly System.Collections.Generic.Dictionary<PowerItem, float> _readyAt = new System.Collections.Generic.Dictionary<PowerItem, float>();
 
     public readonly MotionInputReader Motion = new MotionInputReader();
     public Player Player => _player;
@@ -50,19 +52,36 @@ public class PowerUser : MonoBehaviour
         Vector2 stick = _move.ReadValue<Vector2>();
         Motion.Feed(MotionInputReader.ToNumpad(Mathf.RoundToInt(stick.x), Mathf.RoundToInt(stick.y), FacingRight), Time.time);
 
-        if (_heavy != null && _heavy.WasPressedThisFrame()) HandleButton(AttackButton.Heavy, Time.time);
-        else if (_medium != null && _medium.WasPressedThisFrame()) HandleButton(AttackButton.Medium, Time.time);
+        bool mediumPressed = _medium != null && _medium.WasPressedThisFrame();
+        bool heavyPressed = _heavy != null && _heavy.WasPressedThisFrame();
+        // K + L in the same frame (the O key presses both): one combined button.
+        if (mediumPressed && heavyPressed) HandleButton(AttackButton.MediumHeavy, Time.time);
+        else if (heavyPressed) HandleButton(AttackButton.Heavy, Time.time);
+        else if (mediumPressed) HandleButton(AttackButton.Medium, Time.time);
         else if (_light != null && _light.WasPressedThisFrame()) HandleButton(AttackButton.Light, Time.time);
     }
 
-    /// <summary>A button was pressed: fire the first inventory power whose motion was just done.</summary>
+    /// <summary>
+    /// A button was pressed: fire the first inventory power whose motion was just done.
+    /// Medium + Heavy with no power going off is just the heavy attack (the medium press is dropped).
+    /// </summary>
     public bool HandleButton(AttackButton button, float time)
+    {
+        bool fired = TryPowers(button, time);
+        if (!fired && button == AttackButton.MediumHeavy)
+            ClearDarklingsFlag(AttackButton.Medium);
+        return fired;
+    }
+
+    private bool TryPowers(AttackButton button, float time)
     {
         if (_inventory == null || !CanAct()) return false;
         foreach (PowerItem item in _inventory.Items)
         {
             if (item == null || !Motion.Performed(item.Motion, time)) continue;
+            if (CooldownLeft(item, time) > 0f) continue;
             if (!item.TryActivate(this, button)) continue;
+            _readyAt[item] = time + item.Cooldown;
             CancelDarklingsButton(button);
             Motion.Clear();
             if (_skin != null) _skin.ShowAction($"{item.DisplayName} ({button})", 0.5f);
@@ -71,6 +90,10 @@ public class PowerUser : MonoBehaviour
         }
         return false;
     }
+
+    /// <summary>Seconds until this power can be used again (0 = ready).</summary>
+    public float CooldownLeft(PowerItem item, float time) =>
+        item != null && _readyAt.TryGetValue(item, out float readyAt) ? Mathf.Max(0f, readyAt - time) : 0f;
 
     /// <summary>Only from neutral: standing, walking or crouching on the ground, during the fight.</summary>
     public bool CanAct()
@@ -85,6 +108,17 @@ public class PowerUser : MonoBehaviour
     }
 
     private void CancelDarklingsButton(AttackButton button)
+    {
+        if (button == AttackButton.MediumHeavy)
+        {
+            ClearDarklingsFlag(AttackButton.Medium);
+            ClearDarklingsFlag(AttackButton.Heavy);
+        }
+        else
+            ClearDarklingsFlag(button);
+    }
+
+    private void ClearDarklingsFlag(AttackButton button)
     {
         bool one = _index == 0;
         switch (button)

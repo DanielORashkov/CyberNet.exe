@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// First power: a plain red fireball shot straight ahead.
 /// Quarter circle back + J / K / L: the button decides how far it flies before it disappears.
+/// Quarter circle back + K and L together (O): heavy range and damage, and it knocks the opponent down.
 /// </summary>
 [CreateAssetMenu(fileName = "Fireball", menuName = "CyberNet/Powers/Fireball")]
 public class FireballPower : PowerItem
@@ -20,12 +21,23 @@ public class FireballPower : PowerItem
     [Tooltip("Damage = the villain's standing normal of the same strength (J = light, K = medium, L = heavy) times this.")]
     [Range(0f, 1f)][SerializeField] private float _damageFactor = 0.85f;
 
+    [Header("Medium + Heavy (O): knockdown fireball")]
+    [Tooltip("How high the opponent is launched before landing on the floor (Darklings knockback arc).")]
+    [SerializeField] private int _knockdownArc = 52;
+    [Tooltip("How far the opponent is pushed back (Darklings knockback force).")]
+    [SerializeField] private float _knockdownForce = 58f;
+    [Tooltip("Frames the launch lasts (Darklings knockback duration).")]
+    [SerializeField] private int _knockdownDuration = 35;
+
     public float Speed => _speed;
     public float Radius => _radius;
+    /// <summary>Medium + Heavy uses the heavy range.</summary>
     public float RangeFor(AttackButton button) => _range[Mathf.Clamp((int)button, 0, _range.Length - 1)];
+    /// <summary>Medium + Heavy together makes the fireball knock down.</summary>
+    public static bool KnocksDown(AttackButton button) => button == AttackButton.MediumHeavy;
     public float DamageFactor => _damageFactor;
 
-    /// <summary>The villain's standing normal for this button (its hit data is reused for the fireball).</summary>
+    /// <summary>The villain's standing normal for this button (its hit data is reused for the fireball). Medium + Heavy = heavy.</summary>
     public static AttackSO NormalFor(PlayerStatsSO stats, AttackButton button)
     {
         if (stats == null) return null;
@@ -54,6 +66,15 @@ public class FireballPower : PowerItem
         AttackNetwork hit = State.SetAttack(input, normal);
         hit.damage = DamageFor(stats, button);
         hit.name = name;
+        if (KnocksDown(button))
+        {
+            // Same as a Darklings knockdown attack: launched in an arc, then lies on the floor.
+            hit.hardKnockdown = true;
+            hit.softKnockdown = false;
+            hit.knockbackArc = _knockdownArc;
+            hit.knockbackForce = (DemonFloat)_knockdownForce;
+            hit.knockbackDuration = _knockdownDuration;
+        }
         return hit;
     }
 
