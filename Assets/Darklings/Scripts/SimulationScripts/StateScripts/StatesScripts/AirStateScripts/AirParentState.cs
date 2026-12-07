@@ -6,12 +6,10 @@ public class AirParentState : State
     {
         ToHurtState(player);
         ToAttackState(player);
-        ToArcanaState(player);
-        ToRedFrenzyState(player);
+        // CyberNet: Arcana, Red Frenzy and the Assist are removed.
         ToDashAirState(player);
         ToJumpForwardState(player);
         ToJumpState(player);
-        Shadow(player);
     }
 
     private void ToJumpState(PlayerNetwork player)
@@ -63,13 +61,6 @@ public class AirParentState : State
             }
         }
     }
-    private void ToRedFrenzyState(PlayerNetwork player)
-    {
-        if (player.inputBuffer.CurrentTrigger().pressed)
-        {
-            RedFrenzy(player);
-        }
-    }
     public bool ToAttackState(PlayerNetwork player)
     {
         if (player.inputBuffer.CurrentTrigger().pressed)
@@ -78,13 +69,6 @@ public class AirParentState : State
             return true;
         }
         return false;
-    }
-    public void ToArcanaState(PlayerNetwork player)
-    {
-        if (player.inputBuffer.CurrentTrigger().pressed)
-        {
-            Arcana(player, true);
-        }
     }
     protected void ToHurtState(PlayerNetwork player)
     {

@@ -84,7 +84,6 @@ public class AttackState : State
         ToIdleState(player);
         ToIdleFallState(player);
         ToHurtState(player);
-        Shadow(player);
     }
 
     private void Dash(PlayerNetwork player)
@@ -139,17 +138,12 @@ public class AttackState : State
                 }
             }
 
-            if (input.inputEnum == InputEnum.Special)
-                Arcana(player, player.isAir);
-            else
-            {
-                if (input.inputEnum == InputEnum.Heavy && player.attackInput != InputEnum.Light)
-                    return;
-                if (!(player.attackInput == InputEnum.Medium && player.isCrouch))
-                    if (!(player.attackInput == InputEnum.Heavy && !player.isCrouch && input.inputEnum == InputEnum.Heavy && player.direction.y >= 0))
-                        Attack(player, player.isAir);
-
-            }
+            // CyberNet: no Arcana cancel (Arcana is removed).
+            if (input.inputEnum == InputEnum.Heavy && player.attackInput != InputEnum.Light)
+                return;
+            if (!(player.attackInput == InputEnum.Medium && player.isCrouch))
+                if (!(player.attackInput == InputEnum.Heavy && !player.isCrouch && input.inputEnum == InputEnum.Heavy && player.direction.y >= 0))
+                    Attack(player, player.isAir);
 
         }
     }

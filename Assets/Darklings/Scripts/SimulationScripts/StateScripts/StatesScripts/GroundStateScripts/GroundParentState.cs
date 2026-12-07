@@ -9,27 +9,13 @@ public class GroundParentState : State
         player.canDoubleJump = true;
         player.hasJumped = false;
         player.canJump = true;
-        if (ToBlueFrenzyState(player))
-            return;
-        if (RedFrenzy(player))
-            return;
-        ToArcanaState(player);
+        // CyberNet: Arcana, Blue / Red Frenzy and the Assist are removed.
         ToGrabState(player);
-        Shadow(player);
         if (ToAttackState(player))
             return;
         ToHurtState(player);
     }
 
-    private bool ToBlueFrenzyState(PlayerNetwork player)
-    {
-        if (player.inputBuffer.GetBlueFrenzy())
-        {
-            EnterState(player, "BlueFrenzy");
-            return true;
-        }
-        return false;
-    }
     public bool ToAttackState(PlayerNetwork player)
     {
         if (player.inputBuffer.CurrentTrigger().pressed)
@@ -38,11 +24,6 @@ public class GroundParentState : State
             return true;
         }
         return false;
-    }
-    public void ToArcanaState(PlayerNetwork player)
-    {
-        if (player.inputBuffer.CurrentTrigger().pressed)
-            Arcana(player);
     }
 
     private void ToGrabState(PlayerNetwork player)

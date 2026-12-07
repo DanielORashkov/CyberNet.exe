@@ -432,39 +432,6 @@
                 },
                 {
                     "name": "",
-                    "id": "8b26b936-ef26-4529-81ae-b5a926075717",
-                    "path": "<Gamepad>/buttonSouth",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Xbox",
-                    "action": "Arcane",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "1b473ec7-58b7-47a4-ab76-f6d371e67eb6",
-                    "path": "<Keyboard>/u",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard",
-                    "action": "Arcane",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "3da60b33-e160-4e4e-b616-1316f1a9f65c",
-                    "path": "<Keyboard>/g",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "KeyboardTwo",
-                    "action": "Arcane",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "74aea083-9257-4c27-9bc8-62984cec099b",
                     "path": "<Gamepad>/start",
                     "interactions": "",
@@ -482,39 +449,6 @@
                     "processors": "",
                     "groups": "Keyboard",
                     "action": "Pause",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "f725e9e0-cd5c-4569-b676-6b4d35437c2d",
-                    "path": "<Gamepad>/leftTrigger",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Xbox",
-                    "action": "BlueFrenzy",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "2e664f3d-aff6-41da-9e04-17972541e2a0",
-                    "path": "<Keyboard>/p",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard",
-                    "action": "BlueFrenzy",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "4f4c906d-f75f-47b8-88d7-0de553a2bd03",
-                    "path": "<Keyboard>/v",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "KeyboardTwo",
-                    "action": "BlueFrenzy",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -603,39 +537,6 @@
                     "processors": "",
                     "groups": "KeyboardTwo",
                     "action": "DashBack",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "48aab4eb-cfb9-4451-8a17-e3a698ad24ce",
-                    "path": "<Gamepad>/rightTrigger",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Xbox",
-                    "action": "RedFrenzy",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "aec2417a-e932-4da9-b559-212322bfa485",
-                    "path": "<Keyboard>/semicolon",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard",
-                    "action": "RedFrenzy",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "c7759a29-7616-4620-84b3-00cf103a4b55",
-                    "path": "<Keyboard>/b",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "KeyboardTwo",
-                    "action": "RedFrenzy",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

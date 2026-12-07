@@ -42,18 +42,6 @@ public class State
             return true;
         return false;
     }
-    protected bool RedFrenzy(PlayerNetwork player)
-    {
-        if (player.inputBuffer.GetRedFrenzy())
-            if (player.healthRecoverable > player.health)
-            {
-                AttackSO attack = PlayerComboSystem.GetRedFrenzy(player.playerStats);
-                player.attackNetwork = SetAttack(player.attackInput, attack);
-                EnterState(player, "RedFrenzy");
-                return true;
-            }
-        return false;
-    }
     protected void Attack(PlayerNetwork player, bool air = false)
     {
         if ((player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Light || player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Medium
@@ -74,65 +62,6 @@ public class State
                 EnterState(player, "Attack");
             }
         }
-    }
-    protected void Arcana(PlayerNetwork player, bool air = false, bool skipCheck = false)
-    {
-        if (player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Special || skipCheck)
-        {
-            player.attackInput = player.inputBuffer.CurrentTrigger().inputEnum;
-            player.isAir = air;
-            player.isCrouch = false;
-            if ((player.direction.y < 0) || player.inputBuffer.RecentDownInput())
-                player.isCrouch = true;
-            //bool frenzied = player.inputBuffer.RecentTrigger(InputEnum.Throw);
-            bool frenzied = true;
-            if (player.arcanaGauge < PlayerStatsSO.ARCANA_MULTIPLIER)
-                frenzied = false;
-            ArcanaSO attack = PlayerComboSystem.GetArcana(player.playerStats, new Vector2(player.direction.x * player.flip, player.direction.y), player.isAir, frenzied);
-            if (attack != null)
-            {
-                player.canChainAttack = false;
-                player.attackNetwork = SetArcana(player.attackInput, attack);
-                EnterState(player, "Arcana");
-            }
-        }
-    }
-    protected AttackNetwork SetArcana(InputEnum input, ArcanaSO attack)
-    {
-        AttackNetwork attackNetwork = new AttackNetwork()
-        {
-            damage = attack.damage,
-            travelDistance = new DemonVector2((DemonFloat)attack.travelDistance.x, (DemonFloat)attack.travelDistance.y),
-            name = attack.name,
-            moveName = attack.moveName,
-            attackSound = attack.attackSound,
-            hurtEffect = attack.hurtEffect,
-            knockbackForce = (DemonFloat)attack.knockbackForce.x,
-            moveMaterial = attack.moveMaterial,
-            knockbackDuration = attack.knockbackDuration,
-            hitstop = attack.hitstop,
-            impactSound = attack.impactSound,
-            hitStun = attack.hitStun,
-            blockStun = attack.blockStun,
-            knockbackArc = attack.knockbackArc,
-            jumpCancelable = attack.jumpCancelable,
-            softKnockdown = attack.causesSoftKnockdown,
-            hardKnockdown = attack.causesKnockdown,
-            projectilePosition = new DemonVector2((DemonFloat)attack.hitEffectPosition.x, (DemonFloat)attack.hitEffectPosition.y),
-            comboTimerStarter = input == InputEnum.Heavy ? ComboTimerStarterEnum.Red : ComboTimerStarterEnum.Yellow,
-            attackType = attack.attackTypeEnum,
-            superArmor = attack.superArmor,
-            projectileSpeed = (DemonFloat)attack.projectileSpeed,
-            projectileDestroyOnHit = attack.projectileDestroyOnHit,
-            projectilePriority = attack.projectilePriority,
-            teleport = attack.teleport,
-            teleportPosition = new DemonVector2((DemonFloat)attack.teleportPosition.x, (DemonFloat)attack.teleportPosition.y),
-        };
-        if (attack.cameraShaker != null)
-        {
-            attackNetwork.cameraShakerNetwork = new CameraShakerNetwork() { intensity = attack.cameraShaker.intensity, timer = attack.cameraShaker.timer };
-        }
-        return attackNetwork;
     }
     public static AttackNetwork SetAttack(InputEnum input, AttackSO attack)
     {
@@ -473,25 +402,6 @@ public class State
         player.player.PlayerUI.UpdateHealthDamaged(player.healthRecoverable);
     }
 
-    protected void Shadow(PlayerNetwork player)
-    {
-        if (player.inputBuffer.CurrentTrigger().pressed && player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Assist)
-        {
-            if (!player.shadow.isOnScreen && player.shadowGauge >= GameSimulation.maxShadowGauge / 2)
-            {
-                player.sound = "Shadow";
-                player.shadow.usedInCombo = true;
-                player.shadow.projectile.attackNetwork = SetAttack(player.attackInput, player.shadow.attack);
-                player.shadow.projectile.flip = player.flip == 1 ? false : true;
-                player.shadow.projectile.fire = true;
-                player.shadow.animationFrames = 0;
-                player.shadow.isOnScreen = true;
-                player.shadow.flip = player.flip;
-                player.shadow.position = new DemonVector2(player.position.x + (player.shadow.spawnPoint.x * player.flip), player.position.y + player.shadow.spawnPoint.y);
-                player.shadowGauge -= GameSimulation.maxShadowGauge / 2;
-            }
-        }
-    }
     protected void ToShadowbreakState(PlayerNetwork player)
     {
         if (player.inputBuffer.CurrentTrigger().pressed && player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Assist)

@@ -24,16 +24,10 @@ public class JumpForwardState : AirParentState
             {
                 player.isAir = true;
                 player.inputBuffer.triggers[player.inputBuffer.indexTrigger].frame = 0;
-                if (player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Special)
-                {
-                    Arcana(player, player.isAir);
-                }
-                else
-                {
-                    if (!(player.attackInput == InputEnum.Medium && player.isCrouch))
-                        if (player.inputBuffer.CurrentTrigger().inputEnum != InputEnum.Throw)
-                            Attack(player, player.isAir);
-                }
+                // CyberNet: Arcana is removed; a buffered button can only be a normal attack.
+                if (!(player.attackInput == InputEnum.Medium && player.isCrouch))
+                    if (player.inputBuffer.CurrentTrigger().inputEnum != InputEnum.Throw)
+                        Attack(player, player.isAir);
             }
             return;
         }

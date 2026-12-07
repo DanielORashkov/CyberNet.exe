@@ -210,6 +210,23 @@ public class FireballPowerTests
     }
 
     [Test]
+    public void ArcanaAndFrenzies_HaveNoKeys_ShadowbreakKeepsM()
+    {
+#if UNITY_EDITOR
+        var actions = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>("Assets/Darklings/Inputs/DemonInput.inputactions");
+        Assert.IsNotNull(actions, "DemonInput.inputactions not found");
+        foreach (string action in new[] { "Arcane", "BlueFrenzy", "RedFrenzy" })
+            Assert.AreEqual(0, actions.FindAction("Gameplay/" + action, true).bindings.Count, action + " still has keys");
+        bool m = false;
+        foreach (var b in actions.FindAction("Gameplay/Assist", true).bindings)
+            if (b.path == "<Keyboard>/m") m = true;
+        Assert.IsTrue(m, "M (Shadowbreak) should stay");
+#else
+        Assert.Ignore("Needs the editor's AssetDatabase");
+#endif
+    }
+
+    [Test]
     public void MediumHeavyFireball_KnocksDown_WithHeavyRangeAndDamage()
     {
         PlayerStatsSO fighter = null;
@@ -297,6 +314,65 @@ public class FireballPowerTests
             Debug.Log($"[Knockdown] attempt {attempt}: states {string.Join(" > ", seen)}");
         }
         Assert.IsTrue(knockedDown, "The M+H fireball never knocked the opponent down");
+    }
+
+    [UnityTest]
+    public IEnumerator Arcana_Frenzies_AndAssist_CannotBeUsed()
+    {
+        SceneManager.LoadScene("FightSpace");
+        yield return null;
+        yield return null;
+        PowerUser user = null;
+        float timeout = Time.realtimeSinceStartup + 20f;
+        while (Time.realtimeSinceStartup < timeout)
+        {
+            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user != null && GameplayManager.Instance != null)
+            {
+                if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
+                if (user.CanAct()) break;
+            }
+            yield return null;
+        }
+        Assert.IsTrue(user != null && user.CanAct(), "Fight never started");
+        // In batchmode both fighters are CPUs, and the CPU clears the P1 flags every tick: switch them off.
+        foreach (var cpu in Object.FindObjectsByType<CpuController>(FindObjectsSortMode.None))
+            cpu.enabled = false;
+        timeout = Time.realtimeSinceStartup + 15f;
+        while (!GameSimulation.Run && Time.realtimeSinceStartup < timeout) yield return null;
+        Assert.IsTrue(GameSimulation.Run, "The round never started");
+        PlayerNetwork me = GameSimulation._players[0];
+        string[] removed = { "Arcana", "ArcanaEnd", "BlueFrenzy", "RedFrenzy" };
+        var seen = new System.Collections.Generic.HashSet<string>();
+
+        // Full meters, then every removed input (and the L>M / H>Special frenzy strings) for a few seconds.
+        System.Action<bool>[] presses =
+        {
+            v => NetworkInput.ONE_ARCANA_INPUT = v,
+            v => NetworkInput.ONE_BLUE_FRENZY_INPUT = v,
+            v => NetworkInput.ONE_RED_FRENZY_INPUT = v,
+            v => NetworkInput.ONE_SHADOW_INPUT = v,
+            v => NetworkInput.ONE_LIGHT_INPUT = v,
+            v => NetworkInput.ONE_MEDIUM_INPUT = v,
+            v => NetworkInput.ONE_HEAVY_INPUT = v,
+        };
+        float end = Time.realtimeSinceStartup + 4f;
+        int step = 0;
+        while (Time.realtimeSinceStartup < end)
+        {
+            me.arcanaGauge = me.playerStats.Arcana;
+            me.shadowGauge = GameSimulation.maxShadowGauge;
+            presses[step / 6 % presses.Length](step % 6 < 3);
+            step++;
+            seen.Add(me.state);
+            Assert.IsFalse(me.shadow.isOnScreen, "The assist appeared");
+            yield return null;
+        }
+        foreach (var press in presses) press(false);
+        Debug.Log("[Removed moves] states seen: " + string.Join(", ", seen));
+        Assert.IsTrue(seen.Contains("Attack"), "The test inputs never reached the fighter");
+        foreach (string state in removed)
+            Assert.IsFalse(seen.Contains(state), state + " is still reachable");
     }
 
     private static Fireball Fire(PowerUser user, AttackButton button)
