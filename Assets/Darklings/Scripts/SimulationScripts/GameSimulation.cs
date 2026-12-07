@@ -19,6 +19,19 @@ public struct GameSimulation : IGame
 	public static bool Run { get; set; }
 	public int Checksum => GetHashCode();
 	public static int _timerMax = 99;
+
+	/// <summary>
+	/// Maps a fighter's Darklings hurtboxes onto the art actually drawn (CyberNet characters are a different
+	/// size than the Darklings sprites the boxes were made for). Per player: size * scale, offset * scale + shift
+	/// (shift.x is for facing right and mirrors with the fighter). Identity = Darklings boxes unchanged.
+	/// </summary>
+	public struct HurtboxFit
+	{
+		public DemonVector2 scale;
+		public DemonVector2 shift;
+		public bool active;
+	}
+	public static HurtboxFit[] HurtboxFits = new HurtboxFit[2];
 	public static bool _introPlayed;
 	public static int maxShadowGauge = 2400;
 	public static PlayerNetwork[] _players;
@@ -284,6 +297,14 @@ public struct GameSimulation : IGame
 			_players[index].hurtbox.active = true;
 			_players[index].hurtbox.size = new DemonVector2((DemonFloat)animationHurtboxes[0].size.x, (DemonFloat)animationHurtboxes[0].size.y);
 			_players[index].hurtbox.offset = new DemonVector2((DemonFloat)animationHurtboxes[0].offset.x, (DemonFloat)animationHurtboxes[0].offset.y);
+			if (index < HurtboxFits.Length && HurtboxFits[index].active)
+			{
+				HurtboxFit fit = HurtboxFits[index];
+				_players[index].hurtbox.size = new DemonVector2(_players[index].hurtbox.size.x * fit.scale.x, _players[index].hurtbox.size.y * fit.scale.y);
+				_players[index].hurtbox.offset = new DemonVector2(
+					_players[index].hurtbox.offset.x * fit.scale.x + fit.shift.x * (DemonFloat)_players[index].flip,
+					_players[index].hurtbox.offset.y * fit.scale.y + fit.shift.y);
+			}
 		}
 		_players[index].hurtbox.position = _players[index].position + _players[index].hurtbox.offset;
 		_players[index].pushbox.position = _players[index].position + _players[index].pushbox.offset;

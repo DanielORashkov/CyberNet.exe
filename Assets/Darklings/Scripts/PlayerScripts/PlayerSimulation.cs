@@ -40,7 +40,40 @@ public class PlayerSimulation : MonoBehaviour
         _playerAnimator.SetInvinsible(playerGs.invisible);
         _playerAnimator.SetSpriteOrder(playerGs.spriteOrder);
         _hitBoxVisualizer.ShowBox(playerGs.hitbox);
-        _hurtBoxVisualizer.ShowBox(playerGs.hurtbox);
         _pushBoxVisualizer.ShowBox(playerGs.pushbox);
+        if (TrainingSettings.ShowHurtboxes)
+            _hurtBoxVisualizer.ShowHurtbox(playerGs.hurtbox, IsUnderAttack(playerGs));
+        else
+        {
+            _hurtBoxVisualizer.HideHurtbox();
+            _hurtBoxVisualizer.ShowBox(playerGs.hurtbox);
+        }
+    }
+
+    public CollisionVisualizer HurtboxVisualizer => _hurtBoxVisualizer;
+
+    /// <summary>
+    /// True while any attack of the other fighter overlaps this fighter's hurtbox: his attack hitbox, his
+    /// projectiles, his shadow's projectile, or a hit from outside the simulation (CyberNet powers).
+    /// Uses the same overlap test as the hit detection (DemonicsCollider.Colliding).
+    /// </summary>
+    public static bool IsUnderAttack(PlayerNetwork player)
+    {
+        if (player == null || !player.hurtbox.active)
+            return false;
+        if (ExternalHits.HasPending(player) || ExternalHits.WasHitRecently(player))
+            return true;
+        PlayerNetwork other = player.otherPlayer;
+        if (other == null)
+            return false;
+        if (DemonicsCollider.Colliding(other.hitbox, player.hurtbox))
+            return true;
+        if (other.projectiles != null)
+            for (int i = 0; i < other.projectiles.Length; i++)
+                if (other.projectiles[i].active && DemonicsCollider.Colliding(other.projectiles[i].hitbox, player.hurtbox))
+                    return true;
+        if (other.shadow.projectile.active && DemonicsCollider.Colliding(other.shadow.projectile.hitbox, player.hurtbox))
+            return true;
+        return false;
     }
 }

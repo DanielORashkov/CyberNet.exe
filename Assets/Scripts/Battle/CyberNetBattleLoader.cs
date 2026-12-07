@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -56,6 +57,13 @@ public class CyberNetBattleLoader : MonoBehaviour
     [Tooltip("The villain is the player (Player 1). Untick to give the powers to Player 2.")]
     [SerializeField] private bool _villainIsPlayerOne = true;
 
+    [Tooltip("Shrink / grow each fighter's hurtboxes so his standing box covers exactly the drawn character.")]
+    [SerializeField] private bool _fitHurtboxesToCharacters = true;
+
+    [Header("Debug")]
+    [Tooltip("Key-binds that show / hide the fighters' hurtboxes (bright green, red while an attack overlaps them).")]
+    [SerializeField] private string[] _toggleHurtboxesBindings = { "<Keyboard>/5", "<Keyboard>/numpad5" };
+
     [Header("HUD (this scene's canvas)")]
     [SerializeField] private Image _playerOneHealthFill = default;
     [SerializeField] private Image _playerTwoHealthFill = default;
@@ -64,6 +72,7 @@ public class CyberNetBattleLoader : MonoBehaviour
 
     private Player _playerOne;
     private Player _playerTwo;
+    private InputAction _toggleHurtboxes;
 
     private void Awake()
     {
@@ -73,6 +82,11 @@ public class CyberNetBattleLoader : MonoBehaviour
         // The battle brings its own cameras and EventSystem.
         if (_levelCamera != null) _levelCamera.SetActive(false);
         if (_levelEventSystem != null) _levelEventSystem.SetActive(false);
+
+        _toggleHurtboxes = new InputAction("ToggleHurtboxes", InputActionType.Button);
+        foreach (string binding in _toggleHurtboxesBindings)
+            if (!string.IsNullOrEmpty(binding)) _toggleHurtboxes.AddBinding(binding);
+        _toggleHurtboxes.Enable();
 
         SetupHealthFill(_playerOneHealthFill, Image.OriginHorizontal.Right);
         SetupHealthFill(_playerTwoHealthFill, Image.OriginHorizontal.Left);
@@ -94,6 +108,11 @@ public class CyberNetBattleLoader : MonoBehaviour
         PlaceLevelInBattle(gm.gameObject.scene);
         FighterSkin skinOne = DressFighter(_playerOne, _playerOneLook, _playerOneSpriteFacesRight);
         FighterSkin skinTwo = DressFighter(_playerTwo, _playerTwoLook, _playerTwoSpriteFacesRight);
+        if (_fitHurtboxesToCharacters)
+        {
+            FitHurtboxes(_playerOne, skinOne);
+            FitHurtboxes(_playerTwo, skinTwo);
+        }
         GivePowers(_villainIsPlayerOne ? _playerOne : _playerTwo, _villainIsPlayerOne ? skinOne : skinTwo);
         if (_levelCharactersRoot != null) _levelCharactersRoot.gameObject.SetActive(false);
         if (_hideDarklingsPlayerHud) HideDarklingsPlayerHud(gm.gameObject.scene);
@@ -104,6 +123,9 @@ public class CyberNetBattleLoader : MonoBehaviour
     {
         // Back to the Darklings default for scenes that don't set their own map width.
         DemonicsPhysics.ARENA_HALF_WIDTH = (DemonFloat)169;
+        TrainingSettings.ShowHurtboxes = false;
+        GameSimulation.HurtboxFits = new GameSimulation.HurtboxFit[2];
+        _toggleHurtboxes?.Dispose();
     }
 
     private void PlaceLevelInBattle(Scene battleScene)
@@ -176,6 +198,37 @@ public class CyberNetBattleLoader : MonoBehaviour
         villain.gameObject.AddComponent<PowerUser>().Init(villain, _villainInventory, skin);
     }
 
+    /// <summary>
+    /// Maps the fighter's Darklings standing (Idle) hurtbox onto the drawn character's visible pixels.
+    /// Every other frame's hurtbox (crouch, attacks...) gets the same scale and shift.
+    /// </summary>
+    private static void FitHurtboxes(Player player, FighterSkin skin)
+    {
+        if (player == null || skin == null || player.playerStats == null || player.playerStats._animation == null) return;
+        AnimationSO animation = player.playerStats._animation;
+        int idle = animation.GetGroupId("Idle");
+        if (idle < 0) return;
+        var boxes = animation.GetCel(idle, 0).hurtboxes;
+        if (boxes == null || boxes.Count == 0) return;
+        AnimationBox box = boxes[0];
+        if (box.size.x <= 0f || box.size.y <= 0f) return;
+
+        Rect body = skin.BodyRectFacingRight();
+        float sx = body.width / box.size.x;
+        float sy = body.height / box.size.y;
+        // After scaling, move the box so its centre lands on the body's centre (relative to the feet).
+        float shiftX = body.center.x - box.offset.x * sx;
+        float shiftY = body.center.y - box.offset.y * sy;
+        int index = player.IsPlayerOne ? 0 : 1;
+        GameSimulation.HurtboxFits[index] = new GameSimulation.HurtboxFit
+        {
+            scale = new DemonVector2((DemonFloat)sx, (DemonFloat)sy),
+            shift = new DemonVector2((DemonFloat)shiftX, (DemonFloat)shiftY),
+            active = true,
+        };
+        Debug.Log($"[CyberNet] {player.name} hurtbox fit: idle box {box.size} -> body {body.size} (scale {sx:0.00} x {sy:0.00})");
+    }
+
     private FighterSkin DressFighter(Player player, SpriteRenderer look, bool facesRight)
     {
         if (player == null || look == null) return null;
@@ -204,9 +257,14 @@ public class CyberNetBattleLoader : MonoBehaviour
 
     private void Update()
     {
+        if (_toggleHurtboxes != null && _toggleHurtboxes.WasPressedThisFrame())
+            ToggleHurtboxes();
         UpdateHealth(0, _playerOne, _playerOneHealthFill);
         UpdateHealth(1, _playerTwo, _playerTwoHealthFill);
     }
+
+    /// <summary>Show / hide the fighters' hurtboxes (key 5).</summary>
+    public static void ToggleHurtboxes() => TrainingSettings.ShowHurtboxes = !TrainingSettings.ShowHurtboxes;
 
     private static void UpdateHealth(int index, Player player, Image fill)
     {

@@ -124,6 +124,145 @@ public class FightSpaceSceneTests
         Assert.AreEqual(1, gm.PlayerTwo.Lives);
     }
 
+    [UnityTest]
+    public IEnumerator Key5_ShowsHurtboxes_GreenOnTheFighters_RedWhenAttacked()
+    {
+        SceneManager.LoadScene("FightSpace");
+        yield return null; // let the previous test's scenes unload first
+        yield return null;
+        PowerUser user = null;
+        float timeout = Time.realtimeSinceStartup + 20f;
+        while (Time.realtimeSinceStartup < timeout)
+        {
+            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            var g = GameplayManager.Instance;
+            if (user != null && g != null)
+            {
+                if (g.IsDialogueRunning) g.SkipIntro();
+                if (user.CanAct()) break;
+            }
+            yield return null;
+        }
+        Assert.IsTrue(user != null && user.CanAct(), "Fight never started");
+        GameplayManager gm = GameplayManager.Instance;
+        Assert.IsFalse(TrainingSettings.ShowHurtboxes, "Hurtboxes should start hidden");
+
+        // Press 5 on a keyboard. (Batchmode has no window focus: let the input through anyway.)
+        var settings = UnityEngine.InputSystem.InputSystem.settings;
+        var oldBackground = settings.backgroundBehavior;
+        var oldEditorBehavior = settings.editorInputBehaviorInPlayMode;
+        settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+        settings.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        var keyboard = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        try
+        {
+            yield return PressKey(keyboard, UnityEngine.InputSystem.Key.Digit5);
+            Assert.IsTrue(TrainingSettings.ShowHurtboxes, "5 did not turn the hurtboxes on");
+            for (int i = 0; i < 3; i++) yield return null;
+
+            // Green, exactly on each fighter's simulation hurtbox, drawn by a camera.
+            var fighters = new[] { gm.PlayerOne, gm.PlayerTwo };
+            for (int i = 0; i < 2; i++)
+            {
+                PlayerNetwork sim = GameSimulation._players[i];
+                CollisionVisualizer vis = fighters[i].PlayerSimulation.HurtboxVisualizer;
+                float settle = Time.realtimeSinceStartup + 5f;
+                while (Time.realtimeSinceStartup < settle && (vis.IsShowingHit || !sim.hurtbox.active)) yield return null;
+                SpriteRenderer box = vis.Outline;
+                Bounds b = box.bounds;
+                Vector2 center = new Vector2((float)sim.hurtbox.position.x, (float)sim.hurtbox.position.y);
+                Vector2 size = new Vector2((float)sim.hurtbox.size.x, (float)sim.hurtbox.size.y);
+                Debug.Log($"[Hurtbox] P{i + 1} sim center={center} size={size} drawn center={(Vector2)b.center} size={(Vector2)b.size} color={box.color} layer={LayerMask.LayerToName(box.gameObject.layer)} order={box.sortingOrder}");
+                Assert.IsTrue(box.enabled, $"P{i + 1} hurtbox not drawn");
+                Assert.AreEqual(CollisionVisualizer.HurtboxColor, box.color, $"P{i + 1} hurtbox should be green");
+                Assert.AreEqual(center.x, b.center.x, 0.05f, $"P{i + 1} box x");
+                Assert.AreEqual(center.y, b.center.y, 0.05f, $"P{i + 1} box y");
+                Assert.AreEqual(size.x, b.size.x, 0.05f, $"P{i + 1} box width");
+                Assert.AreEqual(size.y, b.size.y, 0.05f, $"P{i + 1} box height");
+                bool drawn = false;
+                foreach (var cam in Camera.allCameras)
+                    if ((cam.cullingMask & (1 << box.gameObject.layer)) != 0) drawn = true;
+                Assert.IsTrue(drawn, $"No camera draws the P{i + 1} hurtbox layer");
+            }
+
+            // Standing still, the box covers exactly the drawn character (visible pixels).
+            var skins = Object.FindObjectsByType<FighterSkin>(FindObjectsSortMode.None);
+            for (int i = 0; i < 2; i++)
+            {
+                PlayerNetwork sim = GameSimulation._players[i];
+                FighterSkin skin = System.Array.Find(skins, k => k.name.StartsWith(fighters[i].name));
+                Assert.IsNotNull(skin, $"No skin for P{i + 1}");
+                float idleWait = Time.realtimeSinceStartup + 6f;
+                while (Time.realtimeSinceStartup < idleWait && !(sim.animation == "Idle" && sim.hurtbox.active)) yield return null;
+                if (sim.animation != "Idle") { Debug.Log($"[Hurtbox] P{i + 1} never idle ({sim.animation}), skipping fit check"); continue; }
+                yield return null;
+                Rect body = skin.BodyRectFacingRight();
+                float flip = sim.flip;
+                Vector2 feet = new Vector2((float)sim.position.x, (float)sim.position.y);
+                Vector2 expectCenter = feet + new Vector2(body.center.x * flip, body.center.y);
+                Bounds b = fighters[i].PlayerSimulation.HurtboxVisualizer.Outline.bounds;
+                Debug.Log($"[Hurtbox] P{i + 1} idle box center={(Vector2)b.center} size={(Vector2)b.size} body center={expectCenter} size={body.size}");
+                Assert.AreEqual(body.width, b.size.x, 0.5f, $"P{i + 1} box should be as wide as the character");
+                Assert.AreEqual(body.height, b.size.y, 0.5f, $"P{i + 1} box should be as tall as the character");
+                Assert.AreEqual(expectCenter.x, b.center.x, 1.01f, $"P{i + 1} box x on the character");
+                Assert.AreEqual(expectCenter.y, b.center.y, 0.5f, $"P{i + 1} box y on the character");
+            }
+
+            // A fireball overlapping the opponent turns his box red; afterwards it goes back to green.
+            var power = (FireballPower)user.Inventory.Items[0];
+            Player opponent = user.Opponent;
+            PlayerNetwork target = GameSimulation._players[opponent.IsPlayerOne ? 0 : 1];
+            CollisionVisualizer targetBox = opponent.PlayerSimulation.HurtboxVisualizer;
+            bool wentRed = false;
+            for (int attempt = 0; attempt < 6 && !wentRed; attempt++)
+            {
+                float settle = Time.realtimeSinceStartup + 4f;
+                while (Time.realtimeSinceStartup < settle && (!target.hurtbox.active || targetBox.IsShowingHit)) yield return null;
+                Vector3 feet = opponent.transform.position;
+                int dir = user.FacingRight ? 1 : -1;
+                Fireball.Spawn(user, power, new Vector3(feet.x - dir * 8f, feet.y + 16f, 0f), dir, 50f, Color.red,
+                    power.HitFor(user.Player.playerStats, AttackButton.Light));
+                float watch = Time.realtimeSinceStartup + 1f;
+                while (Time.realtimeSinceStartup < watch && !wentRed)
+                {
+                    if (targetBox.IsShowingHit && targetBox.Outline.color == CollisionVisualizer.HurtboxHitColor) wentRed = true;
+                    else yield return null;
+                }
+            }
+            Assert.IsTrue(wentRed, "The opponent's hurtbox never turned red when the fireball hit");
+            string dir2 = System.Environment.GetEnvironmentVariable("CYBERNET_SHOT_DIR");
+            if (!string.IsNullOrEmpty(dir2))
+                File.WriteAllBytes(Path.Combine(dir2, "hurtboxes_hit.png"), RenderAllCameras(1600, 900).EncodeToPNG());
+            float back = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < back && (targetBox.IsShowingHit || PlayerSimulation.IsUnderAttack(target))) yield return null;
+            for (int i = 0; i < 3; i++) yield return null;
+            if (target.hurtbox.active && !PlayerSimulation.IsUnderAttack(target))
+                Assert.AreEqual(CollisionVisualizer.HurtboxColor, targetBox.Outline.color, "Should be green again after the hit");
+
+            // 5 again hides them.
+            yield return PressKey(keyboard, UnityEngine.InputSystem.Key.Digit5);
+            Assert.IsFalse(TrainingSettings.ShowHurtboxes, "5 did not turn the hurtboxes off");
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsFalse(gm.PlayerOne.PlayerSimulation.HurtboxVisualizer.Outline.enabled, "Hurtbox still drawn after turning off");
+        }
+        finally
+        {
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(keyboard);
+            settings.backgroundBehavior = oldBackground;
+            settings.editorInputBehaviorInPlayMode = oldEditorBehavior;
+            TrainingSettings.ShowHurtboxes = false;
+        }
+    }
+
+    private static IEnumerator PressKey(UnityEngine.InputSystem.Keyboard keyboard, UnityEngine.InputSystem.Key key)
+    {
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+        yield return null;
+        yield return null;
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+        yield return null;
+    }
+
     // Batchmode has no end-of-frame screen, so draw every camera (and overlay canvases) into a texture.
     private static Texture2D RenderAllCameras(int w, int h)
     {

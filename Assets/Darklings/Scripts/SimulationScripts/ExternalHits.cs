@@ -19,6 +19,8 @@ public static class ExternalHits
     }
 
     private static readonly List<PendingHit> Pending = new List<PendingHit>();
+    /// <summary>Simulation frame each target last took an external hit (for showing it, e.g. red hurtboxes).</summary>
+    private static readonly Dictionary<PlayerNetwork, int> LastHitFrame = new Dictionary<PlayerNetwork, int>();
 
     public static void Queue(PlayerNetwork target, AttackNetwork attack, DemonVector2 hitPosition)
     {
@@ -33,7 +35,20 @@ public static class ExternalHits
         return false;
     }
 
-    public static void Clear() => Pending.Clear();
+    public static void Clear()
+    {
+        Pending.Clear();
+        LastHitFrame.Clear();
+    }
+
+    /// <summary>The target took an external hit within the last few simulation frames.</summary>
+    public static bool WasHitRecently(PlayerNetwork target, int frames = 2)
+    {
+        if (target == null || !LastHitFrame.TryGetValue(target, out int frame))
+            return false;
+        int age = GameSimulation.FramesStatic - frame;
+        return age >= 0 && age <= frames;
+    }
 
     public static bool TryTake(PlayerNetwork target, out AttackNetwork attack, out DemonVector2 position)
     {
@@ -46,6 +61,7 @@ public static class ExternalHits
             attack = Pending[i].attack;
             position = Pending[i].position;
             Pending.RemoveAt(i);
+            LastHitFrame[target] = GameSimulation.FramesStatic;
             return true;
         }
         attack = default;

@@ -102,6 +102,25 @@ public class FighterSkin : MonoBehaviour
     }
 
     public SpriteRenderer Renderer => _skinRenderer;
+
+    /// <summary>
+    /// Tight box around the character's visible pixels, relative to the feet, as drawn when facing right.
+    /// </summary>
+    public Rect BodyRectFacingRight()
+    {
+        Sprite sprite = _skinRenderer != null ? _skinRenderer.sprite : null;
+        if (sprite == null || sprite.vertices.Length == 0) return new Rect(-_height * 0.25f, 0f, _height * 0.5f, _height);
+        Vector2 min = sprite.vertices[0], max = sprite.vertices[0];
+        foreach (Vector2 v in sprite.vertices) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
+        Transform t = _skinRenderer.transform;
+        float s = t.localScale.x;
+        Vector3 p = t.localPosition;
+        // flipX mirrors the sprite around its own origin.
+        bool flippedWhenFacingRight = !_spriteFacesRight;
+        float x0 = flippedWhenFacingRight ? -max.x : min.x;
+        float x1 = flippedWhenFacingRight ? -min.x : max.x;
+        return Rect.MinMaxRect(p.x + x0 * s, p.y + min.y * s, p.x + x1 * s, p.y + max.y * s);
+    }
     public string LabelText => _label != null ? _label.text : "";
 
     /// <summary>Show an action name (e.g. a power) above the head instead of the animation for a moment.</summary>

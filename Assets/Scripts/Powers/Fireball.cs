@@ -91,15 +91,27 @@ public class Fireball : MonoBehaviour
         return index < sim.Length ? sim[index] : null;
     }
 
+    /// <summary>The fireball's own hitbox: a square around the circle, in simulation units.</summary>
+    public ColliderNetwork Hitbox
+    {
+        get
+        {
+            Vector3 p = transform.position;
+            float d = _power.Radius * 2f;
+            return new ColliderNetwork
+            {
+                position = new DemonVector2((DemonFloat)p.x, (DemonFloat)p.y),
+                size = new DemonVector2((DemonFloat)d, (DemonFloat)d),
+                active = true,
+            };
+        }
+    }
+
+    /// <summary>Overlaps the opponent's real Darklings hurtbox (the box shown with the hurtbox key), same test as Darklings hits.</summary>
     private bool TouchesOpponent()
     {
-        Player opponent = _owner != null ? _owner.Opponent : null;
-        if (opponent == null) return false;
-        Vector3 feet = opponent.transform.position;
-        Vector3 p = transform.position;
-        float r = _power.Radius;
-        // Rough body box: 20 wide, 30 tall, standing on its feet.
-        return Mathf.Abs(p.x - feet.x) <= 10f + r && p.y >= feet.y - r && p.y <= feet.y + 30f + r;
+        PlayerNetwork target = SimPlayer(_owner != null ? _owner.Opponent : null);
+        return target != null && DemonicsCollider.Colliding(Hitbox, target.hurtbox);
     }
 
     private void OnDestroy() => Active.Remove(this);
