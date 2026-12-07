@@ -210,7 +210,7 @@ public class FireballPowerTests
     }
 
     [Test]
-    public void ArcanaAndFrenzies_HaveNoKeys_ShadowbreakKeepsM()
+    public void ArcanaAndFrenzies_HaveNoKeys_BurstKeepsM()
     {
 #if UNITY_EDITOR
         var actions = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>("Assets/Darklings/Inputs/DemonInput.inputactions");
@@ -220,7 +220,7 @@ public class FireballPowerTests
         bool m = false;
         foreach (var b in actions.FindAction("Gameplay/Assist", true).bindings)
             if (b.path == "<Keyboard>/m") m = true;
-        Assert.IsTrue(m, "M (Shadowbreak) should stay");
+        Assert.IsTrue(m, "M (Psychic Burst) should stay");
 #else
         Assert.Ignore("Needs the editor's AssetDatabase");
 #endif
@@ -373,6 +373,177 @@ public class FireballPowerTests
         Assert.IsTrue(seen.Contains("Attack"), "The test inputs never reached the fighter");
         foreach (string state in removed)
             Assert.IsFalse(seen.Contains(state), state + " is still reachable");
+    }
+
+    [UnityTest]
+    public IEnumerator PsychicBurst_BreaksCombos_IsInvulnerable_AndLaunchesTheOpponent()
+    {
+        SceneManager.LoadScene("FightSpace");
+        yield return null;
+        yield return null;
+        PowerUser user = null;
+        float timeout = Time.realtimeSinceStartup + 20f;
+        while (Time.realtimeSinceStartup < timeout)
+        {
+            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user != null && GameplayManager.Instance != null)
+            {
+                if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
+                if (user.CanAct()) break;
+            }
+            yield return null;
+        }
+        Assert.IsTrue(user != null && user.CanAct(), "Fight never started");
+        foreach (var cpu in Object.FindObjectsByType<CpuController>(FindObjectsSortMode.None))
+            cpu.enabled = false;
+        timeout = Time.realtimeSinceStartup + 15f;
+        while (!GameSimulation.Run && Time.realtimeSinceStartup < timeout) yield return null;
+        Assert.IsTrue(GameSimulation.Run, "The round never started");
+        PlayerNetwork me = GameSimulation._players[0];
+        PlayerNetwork foe = GameSimulation._players[1];
+        var power = (FireballPower)user.Inventory.Items[0];
+        AttackNetwork jab = power.HitFor(foe.playerStats, AttackButton.Light);
+
+        // Taking damage fills the burst gauge.
+        me.shadowGauge = 0;
+        int health = me.health;
+        ExternalHits.Queue(me, jab, me.position);
+        timeout = Time.realtimeSinceStartup + 2f;
+        while (me.health == health && Time.realtimeSinceStartup < timeout) yield return null;
+        int damage = health - me.health;
+        Assert.Greater(damage, 0, "The test hit did no damage");
+        Assert.GreaterOrEqual(me.shadowGauge, damage / State.BurstGainPerDamageDivisor, "Damage should fill the burst gauge");
+        while (me.state.StartsWith("Hurt") && Time.realtimeSinceStartup < timeout + 3f) yield return null;
+
+        // No burst without a full gauge.
+        me.shadowGauge = GameSimulation.maxShadowGauge / 2;
+        yield return Press(v => NetworkInput.ONE_SHADOW_INPUT = v);
+        Assert.AreNotEqual(PsychicBurstState.MoveName, me.state, "Burst with half a gauge");
+
+        // Blue burst: out of hitstun, with the opponent right next to us.
+        foe.position = new DemonVector2(me.position.x + (me.flip > 0 ? 25 : -25), foe.position.y);
+        me.shadowGauge = GameSimulation.maxShadowGauge;
+        ExternalHits.Queue(me, jab, me.position);
+        timeout = Time.realtimeSinceStartup + 2f;
+        while (!me.state.StartsWith("Hurt") && Time.realtimeSinceStartup < timeout) yield return null;
+        Assert.IsTrue(me.state.StartsWith("Hurt"), "Not in hitstun, state " + me.state);
+        yield return Press(v => NetworkInput.ONE_SHADOW_INPUT = v);
+        Assert.AreEqual(PsychicBurstState.MoveName, me.state, "No burst out of hitstun");
+        Assert.AreEqual(0, me.shadowGauge, "The burst should use the whole gauge");
+
+        // Invulnerable while the blast is out.
+        health = me.health;
+        ExternalHits.Queue(me, jab, me.position);
+        for (int i = 0; i < 5; i++) yield return null;
+        Assert.AreEqual(health, me.health, "Hit during the burst's invulnerability");
+        Assert.AreEqual(PsychicBurstState.MoveName, me.state);
+
+        // The blast launches and knocks the opponent down.
+        var seen = new System.Collections.Generic.List<string>();
+        timeout = Time.realtimeSinceStartup + 4f;
+        bool knockedDown = false;
+        while (Time.realtimeSinceStartup < timeout && !knockedDown)
+        {
+            if (seen.Count == 0 || seen[seen.Count - 1] != foe.state) seen.Add(foe.state);
+            knockedDown = foe.state == "HardKnockdown";
+            yield return null;
+        }
+        Debug.Log("[Burst] opponent states: " + string.Join(" > ", seen));
+        Assert.IsTrue(seen.Contains("Airborne"), "The burst did not launch the opponent");
+        Assert.IsTrue(knockedDown, "The burst did not knock the opponent down");
+
+        // Gold burst: from neutral on the ground.
+        timeout = Time.realtimeSinceStartup + 6f;
+        while (me.state != "Idle" && Time.realtimeSinceStartup < timeout) yield return null;
+        Assert.AreEqual("Idle", me.state, "Never landed after the burst");
+        me.shadowGauge = GameSimulation.maxShadowGauge;
+        yield return Press(v => NetworkInput.ONE_SHADOW_INPUT = v);
+        Assert.AreEqual(PsychicBurstState.MoveName, me.state, "No burst from neutral");
+    }
+
+    [UnityTest]
+    public IEnumerator Cpu_BurstsOutOfCombos_WhenItDecidesTo()
+    {
+        SceneManager.LoadScene("FightSpace");
+        yield return null;
+        yield return null;
+        PowerUser user = null;
+        float timeout = Time.realtimeSinceStartup + 20f;
+        while (Time.realtimeSinceStartup < timeout)
+        {
+            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user != null && GameplayManager.Instance != null)
+            {
+                if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
+                if (user.CanAct()) break;
+            }
+            yield return null;
+        }
+        Assert.IsTrue(user != null && user.CanAct(), "Fight never started");
+        timeout = Time.realtimeSinceStartup + 15f;
+        while (!GameSimulation.Run && Time.realtimeSinceStartup < timeout) yield return null;
+        Assert.IsTrue(GameSimulation.Run, "The round never started");
+        PlayerNetwork villain = GameSimulation._players[0];
+        PlayerNetwork cpu = GameSimulation._players[1];
+        CpuController cpuController = cpu.player.GetComponent<CpuController>();
+        // Only the opponent's CPU runs (in batchmode the villain is a CPU too).
+        villain.player.GetComponent<CpuController>().enabled = false;
+        AttackNetwork jab = ((FireballPower)user.Inventory.Items[0]).HitFor(villain.playerStats, AttackButton.Light);
+
+        // Decides not to burst: takes the whole combo.
+        cpuController.BurstChance = 0f;
+        yield return Combo(cpu, jab, 7);
+        Assert.AreNotEqual(PsychicBurstState.MoveName, cpu.state, "The CPU burst with a 0% chance");
+        timeout = Time.realtimeSinceStartup + 4f;
+        while (cpu.combo > 0 && Time.realtimeSinceStartup < timeout) yield return null;
+
+        // Decides to burst: breaks the combo by its 5th hit.
+        cpuController.BurstChance = 1f;
+        var seen = new System.Collections.Generic.List<string>();
+        yield return Combo(cpu, jab, 7, seen);
+        Debug.Log("[CPU burst] states: " + string.Join(" > ", seen));
+        Assert.IsTrue(seen.Contains(PsychicBurstState.MoveName), "The CPU never burst out of the combo");
+        Assert.Less(cpu.shadowGauge, GameSimulation.maxShadowGauge, "The burst should use the gauge");
+    }
+
+    /// <summary>Hits the target again each time it is in hitstun, up to the given number of hits.</summary>
+    private static IEnumerator Combo(PlayerNetwork target, AttackNetwork hit, int hits, System.Collections.Generic.List<string> seen = null)
+    {
+        int landed = 0;
+        float timeout = Time.realtimeSinceStartup + 10f;
+        while (landed < hits && Time.realtimeSinceStartup < timeout)
+        {
+            target.shadowGauge = target.state == PsychicBurstState.MoveName ? target.shadowGauge : GameSimulation.maxShadowGauge;
+            int health = target.health;
+            ExternalHits.Queue(target, hit, target.position);
+            float wait = Time.realtimeSinceStartup + 1f;
+            while (target.health == health && Time.realtimeSinceStartup < wait)
+            {
+                if (seen != null && (seen.Count == 0 || seen[seen.Count - 1] != target.state)) seen.Add(target.state);
+                yield return null;
+            }
+            if (target.health == health) break; // burst (invulnerable) or out of reach
+            landed++;
+            for (int i = 0; i < 4; i++)
+            {
+                if (seen != null && (seen.Count == 0 || seen[seen.Count - 1] != target.state)) seen.Add(target.state);
+                yield return null;
+            }
+        }
+        for (int i = 0; i < 20 && seen != null; i++)
+        {
+            if (seen.Count == 0 || seen[seen.Count - 1] != target.state) seen.Add(target.state);
+            yield return null;
+        }
+    }
+
+    private static IEnumerator Press(System.Action<bool> set)
+    {
+        set(true);
+        yield return null;
+        yield return null;
+        set(false);
+        yield return null;
     }
 
     private static Fireball Fire(PowerUser user, AttackButton button)

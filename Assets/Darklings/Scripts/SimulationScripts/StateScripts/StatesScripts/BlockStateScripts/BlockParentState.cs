@@ -22,7 +22,7 @@ public class BlockParentState : State
             AfterHitstop(player);
         }
         ToHurtState(player);
-        ToShadowbreakState(player);
+        ToPsychicBurstState(player);
     }
 
     protected virtual void OnEnter(PlayerNetwork player)

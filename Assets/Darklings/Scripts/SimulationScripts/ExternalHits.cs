@@ -35,6 +35,12 @@ public static class ExternalHits
         return false;
     }
 
+    /// <summary>Drops the target's pending hits without taking them (e.g. while invulnerable).</summary>
+    public static void Discard(PlayerNetwork target)
+    {
+        Pending.RemoveAll(hit => hit.target == target);
+    }
+
     public static void Clear()
     {
         Pending.Clear();

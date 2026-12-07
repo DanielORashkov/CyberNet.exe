@@ -223,7 +223,7 @@ public struct GameSimulation : IGame
 
 			if (_players[index].shadowGauge >= maxShadowGauge)
 				_players[index].shadowGauge = maxShadowGauge;
-			else if (_players[index].otherPlayer.combo == 0 || !_players[index].shadow.usedInCombo)
+			else if (!_players[index].usedPsychicBurst) // the burst gauge refills over time once the burst is over
 				_players[index].shadowGauge += 2;
 		}
 		else

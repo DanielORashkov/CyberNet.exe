@@ -106,12 +106,6 @@ public class Player : MonoBehaviour, IHitstop
         _playerUI.ResetLives();
     }
 
-    public AttackSO shadowbreakKnockback()
-    {
-        GameplayManager.Instance.AddHitstop(this);
-        return new AttackSO() { hitStun = 30, hitstop = 5, knockbackForce = new Vector2(0.1f, 1), knockbackDuration = 5, hurtEffectPosition = new Vector2(0, (float)_playerMovement.Physics.Position.y + 1) };
-    }
-
     public void MaxHealthStats()
     {
         _playerUI.ResetHealthDamaged();

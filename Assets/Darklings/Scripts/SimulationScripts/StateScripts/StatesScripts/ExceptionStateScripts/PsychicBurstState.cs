@@ -1,21 +1,39 @@
 using SharedGame;
 using UnityEngine;
 
-public class ShadowbreakState : State
+/// <summary>
+/// CyberNet Psychic Burst (in the style of Guilty Gear): costs the whole burst gauge and can be used
+/// while being hit or blocking (to break a combo or pressure) and in neutral, on the ground or in the air.
+/// The burst is invulnerable while the blast is out; an opponent it hits is launched and knocked down.
+/// If it whiffs or is blocked, the user floats down helpless and can be punished.
+/// </summary>
+public class PsychicBurstState : State
 {
+    public const string MoveName = "PsychicBurst";
+    /// <summary>Frames from the start of the burst during which nothing can hit the user.</summary>
+    public const int InvulnerableFrames = 30;
+    public const int DurationFrames = 60;
+
     public override void UpdateLogic(PlayerNetwork player)
     {
         if (!player.enter)
         {
             player.attackNetwork = new AttackNetwork()
             {
+                // "Shadowbreak" is the name of the blast's animation and projectile assets.
                 name = "Shadowbreak",
-                moveName = "Shadowbreak",
+                moveName = MoveName,
                 impactSound = "",
                 attackSound = "",
                 hurtEffect = "",
-                hitstop = 5,
+                damage = 0,
+                hitstop = 8,
+                hitStun = 30,
                 blockStun = 15,
+                hardKnockdown = true,
+                knockbackForce = (DemonFloat)70,
+                knockbackArc = 52,
+                knockbackDuration = 40,
                 cameraShakerNetwork = new CameraShakerNetwork() { intensity = 35, timer = 0.15f }
             };
             SetTopPriority(player);
@@ -24,7 +42,7 @@ public class ShadowbreakState : State
             player.animationFrames = 0;
             player.sound = "Shadowbreak";
             player.canChainAttack = false;
-            player.usedShadowbreak = true;
+            player.usedPsychicBurst = true;
             player.position = new DemonVector2(player.position.x, player.position.y + 15);
             if (player.player.IsPlayerOne)
                 GameplayManager.Instance.SetCameraTargets(0.8f, 0.2f);
@@ -38,12 +56,15 @@ public class ShadowbreakState : State
         player.velocity = DemonVector2.Zero;
         player.animation = "Shadowbreak";
         player.animationFrames++;
-        ToHurtState(player);
+        if (player.animationFrames <= InvulnerableFrames)
+            ExternalHits.Discard(player); // invulnerable: hits pass through
+        else
+            ToHurtState(player);
         ToFallState(player);
     }
     private void ToFallState(PlayerNetwork player)
     {
-        if (player.animationFrames >= 60)
+        if (player.animationFrames >= DurationFrames)
         {
             GameplayManager.Instance.SetCameraTargets(0.5f, 0.5f);
             CheckTrainingGauges(player);
@@ -54,7 +75,8 @@ public class ShadowbreakState : State
     {
         if (IsColliding(player))
         {
-            if (player.attackHurtNetwork.moveName == "Shadowbreak")
+            player.usedPsychicBurst = false;
+            if (player.attackHurtNetwork.moveName == MoveName)
             {
                 GameplayManager.Instance.SetCameraTargets(0.5f, 0.5f);
                 EnterState(player, "Knockback");

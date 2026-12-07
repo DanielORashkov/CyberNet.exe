@@ -178,7 +178,7 @@ public class State
     {
         CameraShake.Instance.ZoomDefault(0.05f);
         player.combo++;
-        player.health -= CalculateDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
+        TakeDamage(player);
         player.healthRecoverable -= CalculateRecoverableDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
         player.player.PlayerUI.Damaged();
         player.player.PlayerUI.UpdateHealthDamaged(player.healthRecoverable);
@@ -388,7 +388,7 @@ public class State
         {
             CameraShake.Instance.Shake(player.attackHurtNetwork.cameraShakerNetwork);
         }
-        player.health -= CalculateDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
+        TakeDamage(player);
         player.healthRecoverable -= CalculateRecoverableDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
         player.otherPlayer.canChainAttack = true;
         player.canChainAttack = false;
@@ -402,18 +402,33 @@ public class State
         player.player.PlayerUI.UpdateHealthDamaged(player.healthRecoverable);
     }
 
-    protected void ToShadowbreakState(PlayerNetwork player)
+    /// <summary>Burst gauge gained per point of damage taken (Guilty Gear fills it when you get hit).</summary>
+    public const int BurstGainPerDamageDivisor = 4;
+
+    /// <summary>Takes the incoming attack's damage and fills the burst gauge for it.</summary>
+    protected void TakeDamage(PlayerNetwork player)
+    {
+        int damage = CalculateDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
+        player.health -= damage;
+        if (damage > 0)
+            player.shadowGauge = Mathf.Min(GameSimulation.maxShadowGauge, player.shadowGauge + damage / BurstGainPerDamageDivisor);
+    }
+
+    /// <summary>Psychic Burst on the burst button (M) with a full gauge: from hitstun, blockstun or neutral.</summary>
+    protected bool ToPsychicBurstState(PlayerNetwork player)
     {
         if (player.inputBuffer.CurrentTrigger().pressed && player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Assist)
         {
-            if (player.shadowGauge == GameSimulation.maxShadowGauge)
+            if (player.shadowGauge >= GameSimulation.maxShadowGauge)
             {
                 ResetCombo(player);
                 player.player.PlayerUI.UpdateHealthDamaged(player.healthRecoverable);
                 player.velocity = DemonVector2.Zero;
-                player.shadowGauge -= 2000;
-                EnterState(player, "Shadowbreak");
+                player.shadowGauge = 0;
+                EnterState(player, PsychicBurstState.MoveName);
+                return true;
             }
         }
+        return false;
     }
 };

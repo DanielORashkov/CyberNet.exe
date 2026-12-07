@@ -9,7 +9,9 @@ public class GroundParentState : State
         player.canDoubleJump = true;
         player.hasJumped = false;
         player.canJump = true;
-        // CyberNet: Arcana, Blue / Red Frenzy and the Assist are removed.
+        // CyberNet: Arcana, Blue / Red Frenzy and the Assist are removed; M is the Psychic Burst.
+        if (ToPsychicBurstState(player))
+            return;
         ToGrabState(player);
         if (ToAttackState(player))
             return;
@@ -65,7 +67,7 @@ public class GroundParentState : State
             }
             else
             {
-                if (player.attackHurtNetwork.hardKnockdown || player.attackHurtNetwork.moveName == "Shadowbreak")
+                if (player.attackHurtNetwork.hardKnockdown || player.attackHurtNetwork.moveName == PsychicBurstState.MoveName)
                     EnterState(player, "Airborne");
                 else
                 {

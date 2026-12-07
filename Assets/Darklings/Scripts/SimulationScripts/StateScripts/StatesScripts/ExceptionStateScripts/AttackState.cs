@@ -242,7 +242,7 @@ public class AttackState : State
                 EnterState(player, "Grabbed");
                 return;
             }
-            if (player.attackHurtNetwork.moveName == "Shadowbreak")
+            if (player.attackHurtNetwork.moveName == PsychicBurstState.MoveName)
             {
                 EnterState(player, "Knockback");
                 return;

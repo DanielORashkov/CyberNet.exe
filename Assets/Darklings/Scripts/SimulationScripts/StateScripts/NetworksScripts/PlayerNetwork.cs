@@ -62,7 +62,7 @@ public class PlayerNetwork
     public bool enter;
     public bool wasWallSplatted;
     public bool canChainAttack;
-    public bool usedShadowbreak;
+    public bool usedPsychicBurst;
     public bool hitstop;
     public bool juggleBounce;
     public bool runJump;
@@ -133,7 +133,7 @@ public class PlayerNetwork
         bw.Write(hitstop);
         bw.Write(inPushback);
         bw.Write(canChainAttack);
-        bw.Write(usedShadowbreak);
+        bw.Write(usedPsychicBurst);
         bw.Write(juggleBounce);
         bw.Write(flip);
         bw.Write(spriteOrder);
@@ -208,7 +208,7 @@ public class PlayerNetwork
         hitstop = br.ReadBoolean();
         inPushback = br.ReadBoolean();
         canChainAttack = br.ReadBoolean();
-        usedShadowbreak = br.ReadBoolean();
+        usedPsychicBurst = br.ReadBoolean();
         juggleBounce = br.ReadBoolean();
         runJump = br.ReadBoolean();
         flip = br.ReadInt32();

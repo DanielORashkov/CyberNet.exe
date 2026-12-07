@@ -20,7 +20,7 @@ public class HurtState : HurtParentState
 
         ToIdleState(player);
         ToHurtState(player);
-        ToShadowbreakState(player);
+        ToPsychicBurstState(player);
     }
     private void ToIdleState(PlayerNetwork player)
     {

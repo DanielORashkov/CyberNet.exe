@@ -70,7 +70,7 @@ public class StateSimulation
             player.CurrentState = new GrabbedState();
         if (player.state == "Throw")
             player.CurrentState = new ThrowState();
-        if (player.state == "Shadowbreak")
-            player.CurrentState = new ShadowbreakState();
+        if (player.state == "PsychicBurst")
+            player.CurrentState = new PsychicBurstState();
     }
 }

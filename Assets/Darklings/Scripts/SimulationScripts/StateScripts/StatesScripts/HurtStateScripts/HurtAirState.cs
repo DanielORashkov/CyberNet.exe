@@ -20,7 +20,7 @@ public class HurtAirState : HurtParentState
         player.animation = "HurtAir";
         ToHurtState(player);
         ToFallState(player);
-        ToShadowbreakState(player);
+        ToPsychicBurstState(player);
     }
 
     protected override void AfterHitstop(PlayerNetwork player)

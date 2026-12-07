@@ -11,6 +11,16 @@ public class CpuController : BaseController
     private bool _crouch;
     private bool _jump;
     private bool _reset;
+    [Header("Psychic Burst")]
+    [Tooltip("Chance to burst out of a combo when the burst gauge is full.")]
+    [SerializeField, Range(0f, 1f)] private float _burstChance = 0.5f;
+    [Tooltip("The CPU bursts after taking this many hits of a combo (picked at random per combo).")]
+    [SerializeField] private Vector2Int _burstAfterHits = new Vector2Int(3, 5);
+    private bool _burstDecided;
+    private int _burstAtHit = -1;
+    private bool _burstPulse;
+
+    public float BurstChance { get => _burstChance; set => _burstChance = Mathf.Clamp01(value); }
 
     public void SetOtherPlayer(Transform otherPlayer)
     {
@@ -42,6 +52,7 @@ public class CpuController : BaseController
                     Attack();
                 if (!attacked)
                     Specials();
+                TryPsychicBurst();
 
             }
             else
@@ -326,6 +337,43 @@ public class CpuController : BaseController
                 }
                 _attackTimer = Random.Range(0.15f, 0.3f);
             }
+        }
+    }
+
+    /// <summary>
+    /// Like a Guilty Gear player, the CPU sometimes bursts out of a combo: once per combo it decides
+    /// whether to burst and after how many hits, then bursts when it is in hitstun with a full gauge.
+    /// </summary>
+    private void TryPsychicBurst()
+    {
+        if (!IsControllerEnabled || GameSimulation._players == null)
+            return;
+        PlayerNetwork me = null;
+        foreach (PlayerNetwork sim in GameSimulation._players)
+            if (sim != null && sim.player == _player) me = sim;
+        if (me == null)
+            return;
+        if (me.combo == 0)
+        {
+            _burstDecided = false;
+            return;
+        }
+        if (!_burstDecided)
+        {
+            _burstDecided = true;
+            _burstAtHit = Random.value < _burstChance ? Random.Range(_burstAfterHits.x, _burstAfterHits.y + 1) : -1;
+        }
+        bool inHitstun = me.state == "Hurt" || me.state == "HurtAir";
+        if (_burstAtHit > 0 && me.combo >= _burstAtHit && inHitstun && me.shadowGauge >= GameSimulation.maxShadowGauge)
+        {
+            // Tap the button (press, release, press...) until the burst comes out and empties the gauge.
+            _burstPulse = !_burstPulse;
+            if (!_burstPulse)
+                return;
+            if (_player.IsPlayerOne)
+                NetworkInput.ONE_SHADOW_INPUT = true;
+            else
+                NetworkInput.TWO_SHADOW_INPUT = true;
         }
     }
 

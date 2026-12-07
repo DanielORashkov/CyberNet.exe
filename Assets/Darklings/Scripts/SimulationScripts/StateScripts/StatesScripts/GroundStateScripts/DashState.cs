@@ -123,7 +123,7 @@ public class DashState : State
         if (IsColliding(player))
         {
             player.position = new DemonVector2(player.position.x, DemonicsPhysics.GROUND_POINT);
-            if (player.attackHurtNetwork.moveName == "Shadowbreak")
+            if (player.attackHurtNetwork.moveName == PsychicBurstState.MoveName)
             {
                 player.dashDirection = 0;
                 EnterState(player, "Knockback");

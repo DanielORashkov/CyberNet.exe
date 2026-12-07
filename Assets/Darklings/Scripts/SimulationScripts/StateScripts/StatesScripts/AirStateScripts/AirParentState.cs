@@ -4,9 +4,11 @@ public class AirParentState : State
 {
     public override void UpdateLogic(PlayerNetwork player)
     {
+        // CyberNet: Arcana, Red Frenzy and the Assist are removed; M is the Psychic Burst.
+        if (ToPsychicBurstState(player))
+            return;
         ToHurtState(player);
         ToAttackState(player);
-        // CyberNet: Arcana, Red Frenzy and the Assist are removed.
         ToDashAirState(player);
         ToJumpForwardState(player);
         ToJumpState(player);
@@ -80,7 +82,7 @@ public class AirParentState : State
                     EnterState(player, "BlockAir");
                 else
                 {
-                    if (player.attackHurtNetwork.hardKnockdown || player.attackHurtNetwork.moveName == "Shadowbreak" || player.attackHurtNetwork.softKnockdown && player.position.y > DemonicsPhysics.GROUND_POINT)
+                    if (player.attackHurtNetwork.hardKnockdown || player.attackHurtNetwork.moveName == PsychicBurstState.MoveName || player.attackHurtNetwork.softKnockdown && player.position.y > DemonicsPhysics.GROUND_POINT)
                         EnterState(player, "Airborne");
                     else
                         EnterState(player, "HurtAir");

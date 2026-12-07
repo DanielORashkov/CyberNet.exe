@@ -170,7 +170,7 @@ public class ArcanaState : State
             }
             if (player.attackHurtNetwork.attackType == AttackTypeEnum.Throw)
                 EnterState(player, "Grabbed");
-            if (player.attackHurtNetwork.moveName == "Shadowbreak")
+            if (player.attackHurtNetwork.moveName == PsychicBurstState.MoveName)
                 EnterState(player, "Knockback");
             if (IsBlocking(player))
             {

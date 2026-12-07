@@ -30,7 +30,7 @@ public class HurtParentState : State
             player.player.PlayerAnimator.FireMaterial();
         player.player.OtherPlayerUI.SetComboTimerActive(true);
         player.combo++;
-        player.health -= CalculateDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
+        TakeDamage(player);
         player.healthRecoverable -= CalculateRecoverableDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
         player.player.StartShakeContact();
         player.player.PlayerUI.Damaged();

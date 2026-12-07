@@ -10,7 +10,7 @@ public class FallState : AirParentState
             return;
         }
         player.velocity = new DemonVector2(player.velocity.x, player.velocity.y - DemonicsPhysics.GRAVITY);
-        if (!player.usedShadowbreak)
+        if (!player.usedPsychicBurst)
             base.UpdateLogic(player);
         else
             ToHurtState(player);
@@ -20,7 +20,7 @@ public class FallState : AirParentState
     {
         if (player.position.y <= DemonicsPhysics.GROUND_POINT)
         {
-            player.usedShadowbreak = false;
+            player.usedPsychicBurst = false;
             player.sound = "Landed";
             player.SetParticle("Fall", new DemonVector2(player.position.x, DemonicsPhysics.GROUND_POINT));
             EnterState(player, "Idle");

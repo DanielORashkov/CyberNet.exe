@@ -35,7 +35,7 @@ public class PreJumpState : GroundParentState
         {
             if (IsColliding(player))
             {
-                if (player.attackHurtNetwork.moveName == "Shadowbreak")
+                if (player.attackHurtNetwork.moveName == PsychicBurstState.MoveName)
                 {
                     EnterState(player, "Knockback");
                     return;
