@@ -317,6 +317,47 @@ public class FightSpaceSceneTests
         }
     }
 
+    [UnityTest]
+    public IEnumerator BurstBars_ShowEachFightersBurstGauge()
+    {
+        SceneManager.LoadScene("FightSpace");
+        yield return null;
+        yield return null;
+        float timeout = Time.realtimeSinceStartup + 20f;
+        while (Time.realtimeSinceStartup < timeout)
+        {
+            var g = GameplayManager.Instance;
+            if (g != null && g.PlayerOne != null)
+            {
+                if (g.IsDialogueRunning) g.SkipIntro();
+                if (g.HasGameStarted) break;
+            }
+            yield return null;
+        }
+        Assert.IsTrue(GameplayManager.Instance.HasGameStarted, "Fight never started");
+        var loader = Object.FindAnyObjectByType<CyberNetBattleLoader>();
+        Assert.IsNotNull(loader.PlayerOneBurstFill, "Player 1's burst bar (HPbarP1(2) / HPbarP1(3)) not found");
+        Assert.IsNotNull(loader.PlayerTwoBurstFill, "Player 2's burst bar (HPbarP1(2) / HPbarP1(3)) not found");
+        Assert.AreNotSame(loader.PlayerOneBurstFill, loader.PlayerTwoBurstFill);
+        Assert.Less(loader.PlayerOneBurstFill.transform.position.x, loader.PlayerTwoBurstFill.transform.position.x, "Player 1's bar should be the left one");
+        foreach (var fill in new[] { loader.PlayerOneBurstFill, loader.PlayerTwoBurstFill })
+            Assert.AreEqual(UnityEngine.UI.Image.Type.Filled, fill.type);
+
+        // Disable the CPUs so nothing changes the gauges while we look.
+        foreach (var cpu in Object.FindObjectsByType<CpuController>(FindObjectsSortMode.None))
+            cpu.enabled = false;
+        GameSimulation._players[0].usedPsychicBurst = true; // pauses the refill over time
+        GameSimulation._players[1].usedPsychicBurst = true;
+        GameSimulation._players[0].shadowGauge = GameSimulation.maxShadowGauge / 4;
+        GameSimulation._players[1].shadowGauge = GameSimulation.maxShadowGauge;
+        yield return null;
+        yield return null;
+        Assert.AreEqual(0.25f, loader.PlayerOneBurstFill.fillAmount, 0.01f, "Player 1's bar should show a quarter gauge");
+        Assert.AreEqual(1f, loader.PlayerTwoBurstFill.fillAmount, 0.01f, "Player 2's bar should be full");
+        GameSimulation._players[0].usedPsychicBurst = false;
+        GameSimulation._players[1].usedPsychicBurst = false;
+    }
+
     private static IEnumerator PressKey(UnityEngine.InputSystem.Keyboard keyboard, UnityEngine.InputSystem.Key key)
     {
         UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(key));

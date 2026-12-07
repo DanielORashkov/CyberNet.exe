@@ -67,6 +67,11 @@ public class CyberNetBattleLoader : MonoBehaviour
     [Header("HUD (this scene's canvas)")]
     [SerializeField] private Image _playerOneHealthFill = default;
     [SerializeField] private Image _playerTwoHealthFill = default;
+    [Tooltip("Psychic Burst gauge bars (the yellow bars). Left empty, they are found by name in this scene (see below); the left one is player 1's.")]
+    [SerializeField] private Image _playerOneBurstFill = default;
+    [SerializeField] private Image _playerTwoBurstFill = default;
+    [Tooltip("Names of the burst bar objects to look for when the fills above are not set.")]
+    [SerializeField] private string[] _burstBarNames = { "HPbarP1(2)", "HPbarP1(3)" };
     [Tooltip("Hide the Darklings player HUD (health, arcana, names). The round timer stays.")]
     [SerializeField] private bool _hideDarklingsPlayerHud = true;
 
@@ -90,6 +95,9 @@ public class CyberNetBattleLoader : MonoBehaviour
 
         SetupHealthFill(_playerOneHealthFill, Image.OriginHorizontal.Right);
         SetupHealthFill(_playerTwoHealthFill, Image.OriginHorizontal.Left);
+        FindBurstFills();
+        SetupHealthFill(_playerOneBurstFill, Image.OriginHorizontal.Right);
+        SetupHealthFill(_playerTwoBurstFill, Image.OriginHorizontal.Left);
 
         if (!SceneManager.GetSceneByName(_battleScene).isLoaded)
             SceneManager.LoadScene(_battleScene, LoadSceneMode.Additive);
@@ -261,7 +269,56 @@ public class CyberNetBattleLoader : MonoBehaviour
             ToggleHurtboxes();
         UpdateHealth(0, _playerOne, _playerOneHealthFill);
         UpdateHealth(1, _playerTwo, _playerTwoHealthFill);
+        UpdateBurst(0, _playerOneBurstFill);
+        UpdateBurst(1, _playerTwoBurstFill);
     }
+
+    public Image PlayerOneBurstFill => _playerOneBurstFill;
+    public Image PlayerTwoBurstFill => _playerTwoBurstFill;
+
+    /// <summary>The burst gauge as a share of a full gauge (1 = the Psychic Burst is ready).</summary>
+    public static float BurstFraction(int index)
+    {
+        var sim = GameSimulation._players;
+        if (sim == null || index >= sim.Length || sim[index] == null) return 0f;
+        return Mathf.Clamp01(sim[index].shadowGauge / (float)GameSimulation.maxShadowGauge);
+    }
+
+    private static void UpdateBurst(int index, Image fill)
+    {
+        if (fill == null || GameSimulation._players == null) return;
+        fill.fillAmount = BurstFraction(index);
+    }
+
+    /// <summary>
+    /// Finds the burst bars by name when they are not set in the Inspector. A bar made like the HP bars
+    /// (a frame with the coloured bar inside) uses the inner image as its fill. The left bar is player 1's.
+    /// </summary>
+    private void FindBurstFills()
+    {
+        if (_playerOneBurstFill != null && _playerTwoBurstFill != null) return;
+        var found = new System.Collections.Generic.List<Image>();
+        foreach (string barName in _burstBarNames)
+        {
+            string wanted = NormalizeName(barName);
+            foreach (Image image in FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (image.gameObject.scene != gameObject.scene || NormalizeName(image.name) != wanted) continue;
+                Image fill = image;
+                foreach (Image child in image.GetComponentsInChildren<Image>(true))
+                    if (child != image) { fill = child; break; }
+                if (!found.Contains(fill)) found.Add(fill);
+                break;
+            }
+        }
+        found.Sort((a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
+        if (_playerOneBurstFill == null && found.Count > 0) _playerOneBurstFill = found[0];
+        if (_playerTwoBurstFill == null && found.Count > 1) _playerTwoBurstFill = found[found.Count - 1];
+        if (found.Count < 2)
+            Debug.LogWarning($"[CyberNet] Found {found.Count} of 2 Psychic Burst bars ({string.Join(", ", _burstBarNames)}).");
+    }
+
+    private static string NormalizeName(string name) => name.Replace(" ", "").Replace("_", "").ToLowerInvariant();
 
     /// <summary>Show / hide the fighters' hurtboxes (key 5).</summary>
     public static void ToggleHurtboxes() => TrainingSettings.ShowHurtboxes = !TrainingSettings.ShowHurtboxes;
