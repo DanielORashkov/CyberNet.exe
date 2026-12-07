@@ -57,7 +57,7 @@ public class CyberNetBattleLoader : MonoBehaviour
     [Tooltip("The villain is the player (Player 1). Untick to give the powers to Player 2.")]
     [SerializeField] private bool _villainIsPlayerOne = true;
 
-    [Tooltip("Shrink / grow each fighter's hurtboxes so his standing box covers exactly the drawn character.")]
+    [Tooltip("Shrink / grow each fighter's hurtboxes so his standing box covers exactly the drawn character. His attack hitboxes get the same scale.")]
     [SerializeField] private bool _fitHurtboxesToCharacters = true;
 
     [Header("Debug")]
@@ -124,7 +124,7 @@ public class CyberNetBattleLoader : MonoBehaviour
         // Back to the Darklings default for scenes that don't set their own map width.
         DemonicsPhysics.ARENA_HALF_WIDTH = (DemonFloat)169;
         TrainingSettings.ShowHurtboxes = false;
-        GameSimulation.HurtboxFits = new GameSimulation.HurtboxFit[2];
+        GameSimulation.FighterBoxFits = new GameSimulation.FighterBoxFit[2];
         _toggleHurtboxes?.Dispose();
     }
 
@@ -200,7 +200,7 @@ public class CyberNetBattleLoader : MonoBehaviour
 
     /// <summary>
     /// Maps the fighter's Darklings standing (Idle) hurtbox onto the drawn character's visible pixels.
-    /// Every other frame's hurtbox (crouch, attacks...) gets the same scale and shift.
+    /// Every other frame's hurtbox (crouch, attacks...) and his attack hitboxes get the same scale and shift.
     /// </summary>
     private static void FitHurtboxes(Player player, FighterSkin skin)
     {
@@ -220,7 +220,7 @@ public class CyberNetBattleLoader : MonoBehaviour
         float shiftX = body.center.x - box.offset.x * sx;
         float shiftY = body.center.y - box.offset.y * sy;
         int index = player.IsPlayerOne ? 0 : 1;
-        GameSimulation.HurtboxFits[index] = new GameSimulation.HurtboxFit
+        GameSimulation.FighterBoxFits[index] = new GameSimulation.FighterBoxFit
         {
             scale = new DemonVector2((DemonFloat)sx, (DemonFloat)sy),
             shift = new DemonVector2((DemonFloat)shiftX, (DemonFloat)shiftY),

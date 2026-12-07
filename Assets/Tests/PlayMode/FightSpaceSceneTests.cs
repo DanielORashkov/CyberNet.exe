@@ -208,6 +208,69 @@ public class FightSpaceSceneTests
                 Assert.AreEqual(expectCenter.y, b.center.y, 0.5f, $"P{i + 1} box y on the character");
             }
 
+            // Attack hitboxes are drawn too (yellow), exactly where the simulation has them.
+            {
+                var fireballPower = (FireballPower)user.Inventory.Items[0];
+                int fdir = user.FacingRight ? 1 : -1;
+                Fireball shot = Fireball.Spawn(user, fireballPower, user.HandPosition(14f, 16f), fdir, 40f, Color.red,
+                    fireballPower.HitFor(user.Player.playerStats, AttackButton.Light));
+                yield return null;
+                Assert.IsNotNull(shot, "Fireball vanished at once");
+                Assert.IsNotNull(shot.HitboxView, "Fireball hitbox not drawn");
+                SpriteRenderer fb = shot.HitboxView.Outline;
+                Bounds fbBounds = fb.bounds;
+                ColliderNetwork fbBox = shot.Hitbox;
+                Debug.Log($"[Hitbox] fireball box center={(Vector2)fbBounds.center} size={(Vector2)fbBounds.size} sim center=({(float)fbBox.position.x},{(float)fbBox.position.y}) size=({(float)fbBox.size.x},{(float)fbBox.size.y}) color={fb.color}");
+                Assert.IsTrue(fb.enabled, "Fireball hitbox hidden");
+                Assert.AreEqual(CollisionVisualizer.AttackboxColor, fb.color, "Attack hitboxes should be yellow");
+                Assert.AreEqual((float)fbBox.position.x, fbBounds.center.x, 0.05f);
+                Assert.AreEqual((float)fbBox.position.y, fbBounds.center.y, 0.05f);
+                Assert.AreEqual((float)fbBox.size.x, fbBounds.size.x, 0.05f);
+                Assert.AreEqual((float)fbBox.size.y, fbBounds.size.y, 0.05f);
+                string shotDir = System.Environment.GetEnvironmentVariable("CYBERNET_SHOT_DIR");
+                if (!string.IsNullOrEmpty(shotDir))
+                    File.WriteAllBytes(Path.Combine(shotDir, "hitbox_fireball.png"), RenderAllCameras(1600, 900).EncodeToPNG());
+                while (shot != null) yield return null;
+            }
+            {
+                // Wait for one of the (CPU) fighters to swing.
+                bool checkedSwing = false;
+                float swingWait = Time.realtimeSinceStartup + 25f;
+                while (Time.realtimeSinceStartup < swingWait && !checkedSwing)
+                {
+                    yield return null;
+                    for (int i = 0; i < 2 && !checkedSwing; i++)
+                    {
+                        PlayerNetwork sim = GameSimulation._players[i];
+                        SpriteRenderer hit = fighters[i].PlayerSimulation.HitboxVisualizer.Outline;
+                        if (!sim.hitbox.active || !hit.enabled) continue;
+                        Bounds hb = hit.bounds;
+                        Debug.Log($"[Hitbox] P{i + 1} {sim.animation} box center={(Vector2)hb.center} size={(Vector2)hb.size} sim center=({(float)sim.hitbox.position.x},{(float)sim.hitbox.position.y}) size=({(float)sim.hitbox.size.x},{(float)sim.hitbox.size.y}) color={hit.color} layer={LayerMask.LayerToName(hit.gameObject.layer)}");
+                        Assert.AreEqual(CollisionVisualizer.AttackboxColor, hit.color, "Attack hitboxes should be yellow");
+                        // Shrunk like the fighter: the Darklings box times this fighter's fit.
+                        GameSimulation.FighterBoxFit fit = GameSimulation.FighterBoxFits[i];
+                        Assert.IsTrue(fit.active, $"P{i + 1} has no box fit");
+                        AnimationBox raw = fighters[i].PlayerAnimator.GetHitboxes(sim.animation, sim.animationFrames)[0];
+                        Debug.Log($"[Hitbox] P{i + 1} Darklings box {raw.size} x fit ({(float)fit.scale.x:0.00},{(float)fit.scale.y:0.00})");
+                        Assert.AreEqual(raw.size.x * (float)fit.scale.x, (float)sim.hitbox.size.x, 0.05f, "attack box width not scaled");
+                        Assert.AreEqual(raw.size.y * (float)fit.scale.y, (float)sim.hitbox.size.y, 0.05f, "attack box height not scaled");
+                        Assert.AreEqual((float)sim.hitbox.position.x, hb.center.x, 0.05f, "attack box x");
+                        Assert.AreEqual((float)sim.hitbox.position.y, hb.center.y, 0.05f, "attack box y");
+                        Assert.AreEqual((float)sim.hitbox.size.x, hb.size.x, 0.05f, "attack box width");
+                        Assert.AreEqual((float)sim.hitbox.size.y, hb.size.y, 0.05f, "attack box height");
+                        bool camSees = false;
+                        foreach (var cam in Camera.allCameras)
+                            if ((cam.cullingMask & (1 << hit.gameObject.layer)) != 0) camSees = true;
+                        Assert.IsTrue(camSees, "No camera draws the attack hitbox layer");
+                        string shotDir = System.Environment.GetEnvironmentVariable("CYBERNET_SHOT_DIR");
+                        if (!string.IsNullOrEmpty(shotDir))
+                            File.WriteAllBytes(Path.Combine(shotDir, "hitbox_attack.png"), RenderAllCameras(1600, 900).EncodeToPNG());
+                        checkedSwing = true;
+                    }
+                }
+                Assert.IsTrue(checkedSwing, "No fighter attacked within 25 s, so no attack hitbox was checked");
+            }
+
             // A fireball overlapping the opponent turns his box red; afterwards it goes back to green.
             var power = (FireballPower)user.Inventory.Items[0];
             Player opponent = user.Opponent;

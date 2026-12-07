@@ -117,12 +117,26 @@ public class GameSimulationView : MonoBehaviour, IGameView
                         projectileObjects[j].transform.position = new Vector2((int)projectiles[i].position.x, (int)projectiles[i].position.y);
                         projectileObjects[j].GetComponent<SpriteRenderer>().flipX = projectiles[i].flip;
                         projectileObjects[j].GetComponent<DemonicsAnimator>().SetAnimation("Idle", projectiles[i].animationFrames);
-                        projectileObjects[j].transform.GetChild(0).GetComponent<CollisionVisualizer>().ShowBox(projectiles[i].hitbox);
+                        ShowAttack(projectileObjects[j].transform.GetChild(0).GetComponent<CollisionVisualizer>(), projectiles[i].hitbox);
                     }
                 }
             }
         }
     }
+    /// <summary>Attack hitbox of a projectile / assist: yellow in the hurtbox view (key 5), else the training view.</summary>
+    private static void ShowAttack(CollisionVisualizer visualizer, ColliderNetwork hitbox)
+    {
+        if (visualizer == null)
+            return;
+        if (TrainingSettings.ShowHurtboxes)
+            visualizer.ShowAttackBox(hitbox);
+        else
+        {
+            visualizer.HideHurtbox();
+            visualizer.ShowBox(hitbox);
+        }
+    }
+
     private void UpdateAssists(int index, ShadowNetwork shadow)
     {
         GameObject assistObject = ObjectPoolingManager.Instance.GetAssistPool(index, shadow.projectile.name);
@@ -135,7 +149,7 @@ public class GameSimulationView : MonoBehaviour, IGameView
                 assistObject.transform.right = new Vector2((float)shadow.spawnRotation.x, (float)shadow.spawnRotation.y * shadow.flip);
                 assistObject.GetComponent<SpriteRenderer>().flipX = shadow.projectile.flip;
                 assistObject.GetComponent<DemonicsAnimator>().SetAnimation("Idle", shadow.projectile.animationFrames);
-                assistObject.transform.GetChild(0).GetComponent<CollisionVisualizer>().ShowBox(shadow.projectile.hitbox);
+                ShowAttack(assistObject.transform.GetChild(0).GetComponent<CollisionVisualizer>(), shadow.projectile.hitbox);
             }
         }
     }

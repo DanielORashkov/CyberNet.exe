@@ -16,10 +16,13 @@ public class Fireball : MonoBehaviour
     private float _range;
     private float _travelled;
     private AttackNetwork _hit;
+    private CollisionVisualizer _hitboxView;
 
     public float Travelled => _travelled;
     public float Range => _range;
     public int Damage => _hit.damage;
+    /// <summary>Draws this fireball's hitbox in the hurtbox view (key 5); null until first shown.</summary>
+    public CollisionVisualizer HitboxView => _hitboxView;
 
     public static int CountActive(PowerUser owner, FireballPower power)
     {
@@ -65,6 +68,7 @@ public class Fireball : MonoBehaviour
         transform.position += Vector3.right * (_direction * step);
         _travelled += step;
 
+        UpdateHitboxView();
         if (TouchesOpponent())
         {
             HitOpponent();
@@ -114,7 +118,28 @@ public class Fireball : MonoBehaviour
         return target != null && DemonicsCollider.Colliding(Hitbox, target.hurtbox);
     }
 
-    private void OnDestroy() => Active.Remove(this);
+    /// <summary>In the hurtbox view (key 5) the fireball's hitbox is drawn like every other attack's (yellow).</summary>
+    private void UpdateHitboxView()
+    {
+        if (!TrainingSettings.ShowHurtboxes)
+        {
+            if (_hitboxView != null) _hitboxView.HideHurtbox();
+            return;
+        }
+        if (_hitboxView == null)
+        {
+            CollisionVisualizer template = _owner != null && _owner.Player != null && _owner.Player.PlayerSimulation != null
+                ? _owner.Player.PlayerSimulation.HitboxVisualizer : null;
+            _hitboxView = CollisionVisualizer.Create($"{name}_hitbox", template, gameObject.scene);
+        }
+        _hitboxView.ShowAttackBox(Hitbox);
+    }
+
+    private void OnDestroy()
+    {
+        Active.Remove(this);
+        if (_hitboxView != null) Destroy(_hitboxView.gameObject);
+    }
 
     private static Sprite Circle()
     {

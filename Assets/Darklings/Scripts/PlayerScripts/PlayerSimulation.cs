@@ -39,18 +39,23 @@ public class PlayerSimulation : MonoBehaviour
         _playerAnimator.SetAnimation(playerGs.animation, playerGs.animationFrames);
         _playerAnimator.SetInvinsible(playerGs.invisible);
         _playerAnimator.SetSpriteOrder(playerGs.spriteOrder);
-        _hitBoxVisualizer.ShowBox(playerGs.hitbox);
         _pushBoxVisualizer.ShowBox(playerGs.pushbox);
         if (TrainingSettings.ShowHurtboxes)
+        {
             _hurtBoxVisualizer.ShowHurtbox(playerGs.hurtbox, IsUnderAttack(playerGs));
+            _hitBoxVisualizer.ShowAttackBox(playerGs.hitbox);
+        }
         else
         {
+            _hitBoxVisualizer.HideHurtbox();
+            _hitBoxVisualizer.ShowBox(playerGs.hitbox);
             _hurtBoxVisualizer.HideHurtbox();
             _hurtBoxVisualizer.ShowBox(playerGs.hurtbox);
         }
     }
 
     public CollisionVisualizer HurtboxVisualizer => _hurtBoxVisualizer;
+    public CollisionVisualizer HitboxVisualizer => _hitBoxVisualizer;
 
     /// <summary>
     /// True while any attack of the other fighter overlaps this fighter's hurtbox: his attack hitbox, his
