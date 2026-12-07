@@ -354,6 +354,28 @@ public class FightSpaceSceneTests
         yield return null;
         Assert.AreEqual(0.25f, loader.PlayerOneBurstFill.fillAmount, 0.01f, "Player 1's bar should show a quarter gauge");
         Assert.AreEqual(1f, loader.PlayerTwoBurstFill.fillAmount, 0.01f, "Player 2's bar should be full");
+
+        // A full bar flashes (towards white and back); a bar still charging keeps its own colour.
+        Color baseOne = loader.BurstBaseColor(0), baseTwo = loader.BurstBaseColor(1);
+        float nearest = float.MaxValue, farthest = 0f;
+        float watch = Time.realtimeSinceStartup + 1f;
+        while (Time.realtimeSinceStartup < watch)
+        {
+            yield return null;
+            Assert.AreEqual(baseOne, loader.PlayerOneBurstFill.color, "A bar that is not full should not flash");
+            Color c = loader.PlayerTwoBurstFill.color;
+            float d = Mathf.Abs(c.r - baseTwo.r) + Mathf.Abs(c.g - baseTwo.g) + Mathf.Abs(c.b - baseTwo.b);
+            nearest = Mathf.Min(nearest, d);
+            farthest = Mathf.Max(farthest, d);
+        }
+        float full = Mathf.Abs(1 - baseTwo.r) + Mathf.Abs(1 - baseTwo.g) + Mathf.Abs(1 - baseTwo.b);
+        Debug.Log($"[Burst flash] base {baseTwo} distance {nearest:0.00}..{farthest:0.00} of {full:0.00}");
+        Assert.Greater(farthest, full * 0.8f, "The full bar never flashed bright");
+        Assert.Less(nearest, full * 0.2f, "The full bar never went back to its colour");
+        GameSimulation._players[1].shadowGauge = GameSimulation.maxShadowGauge / 2;
+        yield return null;
+        yield return null;
+        Assert.AreEqual(baseTwo, loader.PlayerTwoBurstFill.color, "After bursting the bar should stop flashing");
         GameSimulation._players[0].usedPsychicBurst = false;
         GameSimulation._players[1].usedPsychicBurst = false;
     }

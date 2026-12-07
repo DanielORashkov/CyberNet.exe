@@ -72,6 +72,10 @@ public class CyberNetBattleLoader : MonoBehaviour
     [SerializeField] private Image _playerTwoBurstFill = default;
     [Tooltip("Names of the burst bar objects to look for when the fills above are not set.")]
     [SerializeField] private string[] _burstBarNames = { "HPbarP1(2)", "HPbarP1(3)" };
+    [Tooltip("While the burst is ready, the bar flashes between its own colour and this one.")]
+    [SerializeField] private Color _burstReadyFlashColor = Color.white;
+    [Tooltip("Flashes per second while the burst is ready.")]
+    [SerializeField, Min(0.1f)] private float _burstReadyFlashRate = 3f;
     [Tooltip("Hide the Darklings player HUD (health, arcana, names). The round timer stays.")]
     [SerializeField] private bool _hideDarklingsPlayerHud = true;
 
@@ -96,6 +100,8 @@ public class CyberNetBattleLoader : MonoBehaviour
         SetupHealthFill(_playerOneHealthFill, Image.OriginHorizontal.Right);
         SetupHealthFill(_playerTwoHealthFill, Image.OriginHorizontal.Left);
         FindBurstFills();
+        _burstBaseColors[0] = _playerOneBurstFill != null ? _playerOneBurstFill.color : Color.white;
+        _burstBaseColors[1] = _playerTwoBurstFill != null ? _playerTwoBurstFill.color : Color.white;
         SetupHealthFill(_playerOneBurstFill, Image.OriginHorizontal.Right);
         SetupHealthFill(_playerTwoBurstFill, Image.OriginHorizontal.Left);
 
@@ -284,10 +290,24 @@ public class CyberNetBattleLoader : MonoBehaviour
         return Mathf.Clamp01(sim[index].shadowGauge / (float)GameSimulation.maxShadowGauge);
     }
 
-    private static void UpdateBurst(int index, Image fill)
+    private readonly Color[] _burstBaseColors = { Color.white, Color.white };
+
+    /// <summary>The bar's own colour (as set in the scene), shown while the burst is charging.</summary>
+    public Color BurstBaseColor(int index) => _burstBaseColors[index];
+
+    private void UpdateBurst(int index, Image fill)
     {
         if (fill == null || GameSimulation._players == null) return;
-        fill.fillAmount = BurstFraction(index);
+        float fraction = BurstFraction(index);
+        fill.fillAmount = fraction;
+        if (fraction >= 1f)
+        {
+            // Burst ready: flash between the bar's colour and the flash colour.
+            float t = 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * _burstReadyFlashRate * 2f * Mathf.PI);
+            fill.color = Color.Lerp(_burstBaseColors[index], _burstReadyFlashColor, t);
+        }
+        else
+            fill.color = _burstBaseColors[index];
     }
 
     /// <summary>
