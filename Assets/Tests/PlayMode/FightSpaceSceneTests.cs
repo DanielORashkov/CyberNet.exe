@@ -51,6 +51,79 @@ public class FightSpaceSceneTests
             File.WriteAllBytes(Path.Combine(dir, "fightspace.png"), RenderAllCameras(1600, 900).EncodeToPNG());
     }
 
+    [UnityTest]
+    public IEnumerator RematchButton_AtMatchEnd_StartsANewMatch()
+    {
+        SceneManager.LoadScene("FightSpace");
+        yield return null; // let the previous test's scenes unload first
+        yield return null;
+        float timeout = Time.realtimeSinceStartup + 20f;
+        while (Time.realtimeSinceStartup < timeout)
+        {
+            var g = GameplayManager.Instance;
+            if (g != null && g.PlayerOne != null)
+            {
+                if (g.IsDialogueRunning) g.SkipIntro();
+                if (g.HasGameStarted) break;
+            }
+            yield return null;
+        }
+        GameplayManager gm = GameplayManager.Instance;
+        Assert.IsTrue(gm.HasGameStarted, "Fight never started");
+
+        // Player 1 wins two rounds on time (the CPU has less health) -> match over.
+        for (int round = 1; round <= 2; round++)
+        {
+            timeout = Time.realtimeSinceStartup + 20f;
+            while (!gm.HasGameStarted && Time.realtimeSinceStartup < timeout) yield return null;
+            Assert.IsTrue(gm.HasGameStarted, $"Round {round} never started");
+            GameSimulation._players[1].health = 4000;
+            gm.RoundOver(true);
+            timeout = Time.realtimeSinceStartup + 20f;
+            while (gm.HasGameStarted && Time.realtimeSinceStartup < timeout) yield return null;
+            if (round == 1)
+            {
+                while (!gm.HasGameStarted && Time.timeScale > 0f && Time.realtimeSinceStartup < timeout) yield return null;
+                Debug.Log($"[Rematch] after round 1: started={gm.HasGameStarted} lives={gm.PlayerOne.Lives}-{gm.PlayerTwo.Lives}");
+            }
+        }
+        timeout = Time.realtimeSinceStartup + 20f;
+        GameObject rematch = null;
+        while (Time.realtimeSinceStartup < timeout)
+        {
+            rematch = GameObject.Find("Rematch_button");
+            if (rematch != null && Time.timeScale == 0f) break;
+            yield return null;
+        }
+        Assert.IsNotNull(rematch, "Match-over menu with the Rematch button never showed");
+        Debug.Log($"[Rematch] match over: lives={gm.PlayerOne.Lives}-{gm.PlayerTwo.Lives} timeScale={Time.timeScale} eventSystem={UnityEngine.EventSystems.EventSystem.current?.name}");
+
+        // Click it like a player (pointer click on the button).
+        var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { button = UnityEngine.EventSystems.PointerEventData.InputButton.Left };
+        UnityEngine.EventSystems.ExecuteEvents.Execute(rematch, pointer, UnityEngine.EventSystems.ExecuteEvents.pointerDownHandler);
+        UnityEngine.EventSystems.ExecuteEvents.Execute(rematch, pointer, UnityEngine.EventSystems.ExecuteEvents.pointerUpHandler);
+        UnityEngine.EventSystems.ExecuteEvents.Execute(rematch, pointer, UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+
+        timeout = Time.realtimeSinceStartup + 20f;
+        while (!gm.HasGameStarted && Time.realtimeSinceStartup < timeout) yield return null;
+        Debug.Log($"[Rematch] after click: started={gm.HasGameStarted} timeScale={Time.timeScale} lives={gm.PlayerOne.Lives}-{gm.PlayerTwo.Lives} hp={GameSimulation._players[0].health}/{GameSimulation._players[1].health} menu={(GameObject.Find("Rematch_button") != null)}");
+        Assert.IsTrue(gm.HasGameStarted, "Rematch did not start a new match");
+        Assert.AreEqual(1f, Time.timeScale, "Game still paused after rematch");
+        Assert.IsNull(GameObject.Find("Rematch_button"), "Match-over menu still showing");
+        Assert.AreEqual(2, gm.PlayerOne.Lives);
+        Assert.AreEqual(2, gm.PlayerTwo.Lives);
+        Assert.AreEqual(GameSimulation._players[1].playerStats.maxHealth, GameSimulation._players[1].health, "CPU health not reset");
+
+        // And the new match plays: rounds still end normally.
+        GameSimulation._players[1].health = 4000;
+        gm.RoundOver(true);
+        timeout = Time.realtimeSinceStartup + 20f;
+        while (gm.HasGameStarted && Time.realtimeSinceStartup < timeout) yield return null;
+        while (!gm.HasGameStarted && Time.realtimeSinceStartup < timeout) yield return null;
+        Assert.IsTrue(gm.HasGameStarted, "Next round after the rematch never started");
+        Assert.AreEqual(1, gm.PlayerTwo.Lives);
+    }
+
     // Batchmode has no end-of-frame screen, so draw every camera (and overlay canvases) into a texture.
     private static Texture2D RenderAllCameras(int w, int h)
     {

@@ -1032,6 +1032,7 @@ public class GameplayManager : MonoBehaviour
         _matchOverMenu.Hide();
         PlayerOne.ResetLives();
         PlayerTwo.ResetLives();
+        ResetFightersForRematch();
         CurrentMusic.Stop();
         if (SceneSettings.MusicName == "Random")
         {
@@ -1043,6 +1044,26 @@ public class GameplayManager : MonoBehaviour
             CurrentMusic.Play();
         }
         StartRound();
+    }
+
+    /// <summary>
+    /// Rematch: the fighters may still be lying in their KO / time-up state, which only restores health
+    /// (and gets them up) seconds later. Reset them now so the new match starts fresh.
+    /// </summary>
+    private void ResetFightersForRematch()
+    {
+        if (GameSimulation._players == null)
+            return;
+        foreach (PlayerNetwork fighter in GameSimulation._players)
+        {
+            if (fighter == null || fighter.CurrentState == null)
+                continue;
+            fighter.invincible = false;
+            fighter.CurrentState.ResetPlayer(fighter);
+            fighter.CurrentState.EnterState(fighter, "Taunt");
+        }
+        GameSimulation.Timer = GameSimulation._timerMax;
+        ExternalHits.Clear();
     }
 
     public void PauseMusic()
@@ -1082,13 +1103,17 @@ public class GameplayManager : MonoBehaviour
         }
         if (skipSwitch)
             return;
+        // A CPU has no device (e.g. no keyboard connected): keep the menu's current scheme.
+        InputDevice menuDevice = isPlayerOne ? PlayerOneController.InputDevice : PlayerTwoController.InputDevice;
+        if (menuDevice == null)
+            return;
         if (isPlayerOne)
         {
-            _uiInput.SwitchCurrentControlScheme(SceneSettings.ControllerOneScheme, PlayerOneController.InputDevice);
+            _uiInput.SwitchCurrentControlScheme(SceneSettings.ControllerOneScheme, menuDevice);
         }
         else
         {
-            _uiInput.SwitchCurrentControlScheme(SceneSettings.ControllerTwoScheme, PlayerTwoController.InputDevice);
+            _uiInput.SwitchCurrentControlScheme(SceneSettings.ControllerTwoScheme, menuDevice);
         }
     }
     public PlayerInput PlayerInput { get; set; }

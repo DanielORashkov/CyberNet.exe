@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -37,9 +36,9 @@ public class BaseButton : MonoBehaviour, ISelectHandler, IDeselectHandler, IPoin
 
     protected virtual void Awake()
     {
-#if UNITY_EDITOR
-        HandleUtility.AddDefaultControl(GUIUtility.GetControlID(FocusType.Passive));
-#endif
+        // (Darklings called HandleUtility.AddDefaultControl(GUIUtility.GetControlID(...)) here in the editor.
+        // Outside OnGUI that throws, so buttons first enabled at runtime, like the match-over menu,
+        // never finished Awake and their clicks did nothing.)
         _audio = GetComponent<Audio>();
         _button = GetComponent<Button>();
         _animator = GetComponent<Animator>();
