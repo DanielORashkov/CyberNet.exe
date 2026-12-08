@@ -108,7 +108,12 @@ public class CyberNetBattleLoader : MonoBehaviour
         SetupHealthFill(_playerTwoBurstFill, Image.OriginHorizontal.Left);
 
         if (!SceneManager.GetSceneByName(_battleScene).isLoaded)
+        {
+            if (!Application.CanStreamedLevelBeLoaded(_battleScene))
+                Debug.LogError($"[CyberNet] The fight scene '{_battleScene}' is not in the build, so only the HUD shows. " +
+                               "Tick it in File > Build Profiles > Scene List (FightSpace first).");
             SceneManager.LoadScene(_battleScene, LoadSceneMode.Additive);
+        }
         StartCoroutine(SetupWhenBattleReady());
     }
 

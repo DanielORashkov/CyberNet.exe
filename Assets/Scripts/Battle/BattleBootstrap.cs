@@ -1,11 +1,14 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Configures a singleplayer Darklings battle before any of the battle managers wake up,
-/// so pressing Play in the BattleTest scene starts the fight immediately.
+/// Configures a singleplayer Darklings battle before any of the battle managers wake up.
 /// Player 1 = keyboard (or first gamepad), Player 2 = CPU.
+///
+/// The game is played only from the FightSpace scene, which loads this battle scene on top of itself.
+/// Started on its own (Play in BattleTest, or BattleTest first in a build), it hands over to FightSpace.
 ///
 /// Later, the rest of CyberNet can call <see cref="Configure"/> before loading the battle scene
 /// and set <see cref="SceneSettings.ExitSceneName"/> to return somewhere after the match.
@@ -35,6 +38,9 @@ public class BattleBootstrap : MonoBehaviour
     [Tooltip("Darklings' own URP asset; swapped in for this scene only and restored afterwards.")]
     [SerializeField] private RenderPipelineAsset _battlePipeline = default;
 
+    /// <summary>The only scene the game is played from; it loads the battle scene additively.</summary>
+    public const string EntryScene = "FightSpace";
+
     /// <summary>Set by Configure() from other scenes; overrides the inspector values once.</summary>
     private static bool _configuredExternally;
     private RenderPipelineAsset _previousPipeline;
@@ -53,6 +59,16 @@ public class BattleBootstrap : MonoBehaviour
 
     private void Awake()
     {
+        if (!_configuredExternally && !SceneManager.GetSceneByName(EntryScene).isLoaded)
+        {
+            // Not started from FightSpace: switch this scene off before its managers wake up, and go there.
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+                root.SetActive(false);
+            Debug.Log($"[CyberNet] The game is played from {EntryScene}: loading it.");
+            SceneManager.LoadScene(EntryScene);
+            return;
+        }
+
         if (_battlePipeline != null)
         {
             _previousPipeline = QualitySettings.renderPipeline;

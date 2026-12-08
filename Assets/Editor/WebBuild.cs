@@ -31,6 +31,7 @@ public static class WebBuild
 
     private static bool Run()
     {
+        BuildScenes.Ensure();
         string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
         if (scenes.Length == 0)
         {
@@ -56,5 +57,47 @@ public static class WebBuild
         BuildSummary summary = report.summary;
         Debug.Log($"[WebBuild] {summary.result}: {summary.totalErrors} errors, {summary.totalSize / (1024 * 1024)} MB, {summary.totalTime} -> {Path.GetFullPath(OutputFolder)}");
         return summary.result == BuildResult.Succeeded;
+    }
+}
+
+/// <summary>
+/// The game is played only from FightSpace: it must be the first scene in the build, and BattleTest (the fight
+/// that FightSpace loads on top of itself) must be in the build too, or the built game shows only the HUD.
+/// Kept that way whenever the editor loads or the scene list changes (e.g. a scene unticked in Build Profiles).
+/// </summary>
+[InitializeOnLoad]
+public static class BuildScenes
+{
+    public const string EntryScene = "Assets/Scenes/FightSpace.unity";
+    public const string BattleScene = "Assets/Scenes/BattleTest.unity";
+
+    static BuildScenes()
+    {
+        EditorBuildSettings.sceneListChanged += Ensure;
+        EditorApplication.delayCall += Ensure;
+    }
+
+    /// <summary>FightSpace first and on, BattleTest on. Other scenes are left as they are.</summary>
+    public static void Ensure()
+    {
+        var scenes = EditorBuildSettings.scenes.ToList();
+        bool changed = false;
+        changed |= Put(scenes, EntryScene, 0);
+        int battle = scenes.FindIndex(s => s.path == BattleScene);
+        changed |= Put(scenes, BattleScene, battle < 0 ? scenes.Count : battle);
+        if (!changed) return;
+        EditorBuildSettings.scenes = scenes.ToArray();
+        Debug.Log($"[CyberNet] Build scenes: {Path.GetFileNameWithoutExtension(EntryScene)} is the scene the game starts in, " +
+                  $"and {Path.GetFileNameWithoutExtension(BattleScene)} (the fight it loads) stays in the build.");
+    }
+
+    private static bool Put(System.Collections.Generic.List<EditorBuildSettingsScene> scenes, string path, int index)
+    {
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null) return false;
+        int at = scenes.FindIndex(s => s.path == path);
+        if (at == index && scenes[at].enabled) return false;
+        if (at >= 0) scenes.RemoveAt(at);
+        scenes.Insert(Mathf.Min(index, scenes.Count), new EditorBuildSettingsScene(path, true));
+        return true;
     }
 }
