@@ -541,29 +541,36 @@ public class FireballPowerTests
     private static IEnumerator Combo(PlayerNetwork target, AttackNetwork hit, int hits, System.Collections.Generic.List<string> seen = null)
     {
         int landed = 0;
+        bool burst = false;
         float timeout = Time.realtimeSinceStartup + 10f;
-        while (landed < hits && Time.realtimeSinceStartup < timeout)
+        void Watch()
         {
-            target.shadowGauge = target.state == PsychicBurstState.MoveName ? target.shadowGauge : GameSimulation.maxShadowGauge;
+            if (target.state == PsychicBurstState.MoveName) burst = true;
+            if (seen != null && (seen.Count == 0 || seen[seen.Count - 1] != target.state)) seen.Add(target.state);
+        }
+        while (landed < hits && !burst && Time.realtimeSinceStartup < timeout)
+        {
+            target.shadowGauge = GameSimulation.maxShadowGauge;
             int health = target.health;
             ExternalHits.Queue(target, hit, target.position);
             float wait = Time.realtimeSinceStartup + 1f;
-            while (target.health == health && Time.realtimeSinceStartup < wait)
+            while (target.health == health && !burst && Time.realtimeSinceStartup < wait)
             {
-                if (seen != null && (seen.Count == 0 || seen[seen.Count - 1] != target.state)) seen.Add(target.state);
+                Watch();
                 yield return null;
             }
-            if (target.health == health) break; // burst (invulnerable) or out of reach
+            if (burst) break; // invulnerable now
+            if (target.health == health) continue; // blocked (the CPU was walking back): try again
             landed++;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 4 && !burst; i++)
             {
-                if (seen != null && (seen.Count == 0 || seen[seen.Count - 1] != target.state)) seen.Add(target.state);
+                Watch();
                 yield return null;
             }
         }
         for (int i = 0; i < 20 && seen != null; i++)
         {
-            if (seen.Count == 0 || seen[seen.Count - 1] != target.state) seen.Add(target.state);
+            Watch();
             yield return null;
         }
     }
