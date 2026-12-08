@@ -227,6 +227,21 @@ public class FireballPowerTests
     }
 
     [Test]
+    public void OnlyTheSuperFireball_CostsSuperMeter()
+    {
+#if UNITY_EDITOR
+        var power = UnityEditor.AssetDatabase.LoadAssetAtPath<FireballPower>("Assets/Powers/Fireball.asset");
+        Assert.IsNotNull(power, "Fireball.asset not found");
+        Assert.AreEqual(PlayerStatsSO.ARCANA_MULTIPLIER, power.SuperCost, "The super fireball should cost one stock");
+        Assert.AreEqual(power.SuperCost, power.MeterCostFor(AttackButton.MediumHeavy));
+        foreach (var button in new[] { AttackButton.Light, AttackButton.Medium, AttackButton.Heavy })
+            Assert.AreEqual(0, power.MeterCostFor(button), button + " fireball should be free");
+#else
+        Assert.Ignore("Needs the editor's AssetDatabase");
+#endif
+    }
+
+    [Test]
     public void MediumHeavyFireball_KnocksDown_WithHeavyRangeAndDamage()
     {
         PlayerStatsSO fighter = null;
@@ -278,13 +293,29 @@ public class FireballPowerTests
         Assert.IsNull(Object.FindAnyObjectByType<Fireball>(), "No fireball without the motion");
         NetworkInput.ONE_HEAVY_INPUT = false;
 
-        // With the motion: the knockdown fireball, and neither normal attack.
+        // With the motion but not enough super meter: still just the heavy attack, no meter spent.
         timeout = Time.realtimeSinceStartup + 5f;
         while (!user.CanAct() && Time.realtimeSinceStartup < timeout) yield return null;
+        PlayerNetwork me = user.SimPlayer;
+        me.arcanaGauge = power.SuperCost - 1;
+        NetworkInput.ONE_MEDIUM_INPUT = true;
+        NetworkInput.ONE_HEAVY_INPUT = true;
+        Assert.IsNull(Fire(user, AttackButton.MediumHeavy), "Super fireball without enough super meter");
+        Assert.IsFalse(NetworkInput.ONE_MEDIUM_INPUT, "Medium should be dropped");
+        Assert.IsTrue(NetworkInput.ONE_HEAVY_INPUT, "Heavy attack should go through");
+        Assert.AreEqual(power.SuperCost - 1, me.arcanaGauge, "Meter spent on a fireball that never fired");
+        NetworkInput.ONE_HEAVY_INPUT = false;
+
+        // With the motion and a stock of meter: the knockdown fireball, and neither normal attack.
+        timeout = Time.realtimeSinceStartup + 5f;
+        while (!user.CanAct() && Time.realtimeSinceStartup < timeout) yield return null;
+        Assert.IsTrue(user.CanAct(), "The heavy attack never ended");
+        me.arcanaGauge = power.SuperCost * 2;
         NetworkInput.ONE_MEDIUM_INPUT = true;
         NetworkInput.ONE_HEAVY_INPUT = true;
         Fireball fireball = Fire(user, AttackButton.MediumHeavy);
         Assert.IsNotNull(fireball, "No fireball for M+H");
+        Assert.AreEqual(power.SuperCost, me.arcanaGauge, "The super fireball should cost one stock");
         Assert.AreEqual(power.RangeFor(AttackButton.Heavy), fireball.Range);
         Assert.IsFalse(NetworkInput.ONE_MEDIUM_INPUT, "Medium attack not cancelled");
         Assert.IsFalse(NetworkInput.ONE_HEAVY_INPUT, "Heavy attack not cancelled");

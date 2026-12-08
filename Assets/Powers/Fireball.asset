@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _displayName: Fireball
   _description: "Plain red fireball, shot straight ahead.
-Quarter circle back + J / K / L: J flies short, K medium, L far. K+L together (O): far, and knocks down."
+Quarter circle back + J / K / L: J flies short, K medium, L far. K+L together (O): the super fireball, far and knocks down; costs 1 stock of super meter."
   _icon: {fileID: 0}
   _motion: 0
   _cooldown: 0.75
@@ -31,3 +31,4 @@ Quarter circle back + J / K / L: J flies short, K medium, L far. K+L together (O
   _knockdownArc: 52
   _knockdownForce: 58
   _knockdownDuration: 35
+  _superCost: 1000

@@ -26,6 +26,17 @@ public class PowerUser : MonoBehaviour
     public PowerInventory Inventory => _inventory;
     public FighterSkin Skin => _skin;
     public bool FacingRight => _player.transform.localScale.x >= 0f;
+    /// <summary>This fighter in the Darklings simulation (null before the battle runs).</summary>
+    public PlayerNetwork SimPlayer
+    {
+        get
+        {
+            var sim = GameSimulation._players;
+            return sim != null && _index < sim.Length ? sim[_index] : null;
+        }
+    }
+    /// <summary>Super meter: the Darklings arcana gauge. It fills when this fighter hits, gets hit or blocks.</summary>
+    public int SuperMeter => SimPlayer != null ? SimPlayer.arcanaGauge : 0;
     /// <summary>Raised after a power fires (item, button).</summary>
     public event Action<PowerItem, AttackButton> OnPowerUsed;
 

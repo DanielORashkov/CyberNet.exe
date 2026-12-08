@@ -3,7 +3,8 @@ using UnityEngine;
 /// <summary>
 /// First power: a plain red fireball shot straight ahead.
 /// Quarter circle back + J / K / L: the button decides how far it flies before it disappears.
-/// Quarter circle back + K and L together (O): heavy range and damage, and it knocks the opponent down.
+/// Quarter circle back + K and L together (O): the super fireball. Heavy range and damage, it knocks the
+/// opponent down, and it costs super meter; without enough meter O is just the heavy attack.
 /// </summary>
 [CreateAssetMenu(fileName = "Fireball", menuName = "CyberNet/Powers/Fireball")]
 public class FireballPower : PowerItem
@@ -28,6 +29,8 @@ public class FireballPower : PowerItem
     [SerializeField] private float _knockdownForce = 58f;
     [Tooltip("Frames the launch lasts (Darklings knockback duration).")]
     [SerializeField] private int _knockdownDuration = 35;
+    [Tooltip("Super meter the O fireball costs. One stock = 1000; a fighter holds up to 3 stocks.")]
+    [Min(0)][SerializeField] private int _superCost = PlayerStatsSO.ARCANA_MULTIPLIER;
 
     public float Speed => _speed;
     public float Radius => _radius;
@@ -36,6 +39,10 @@ public class FireballPower : PowerItem
     /// <summary>Medium + Heavy together makes the fireball knock down.</summary>
     public static bool KnocksDown(AttackButton button) => button == AttackButton.MediumHeavy;
     public float DamageFactor => _damageFactor;
+    /// <summary>Super meter one super (O) fireball costs.</summary>
+    public int SuperCost => _superCost;
+    /// <summary>What this button's fireball costs in super meter (only the super fireball costs any).</summary>
+    public int MeterCostFor(AttackButton button) => KnocksDown(button) ? _superCost : 0;
 
     /// <summary>The villain's standing normal for this button (its hit data is reused for the fireball). Medium + Heavy = heavy.</summary>
     public static AttackSO NormalFor(PlayerStatsSO stats, AttackButton button)
@@ -81,6 +88,10 @@ public class FireballPower : PowerItem
     public override bool TryActivate(PowerUser user, AttackButton button)
     {
         if (Fireball.CountActive(user, this) >= _maxActive) return false;
+        int cost = MeterCostFor(button);
+        PlayerNetwork me = user.SimPlayer;
+        if (cost > 0 && (me == null || me.arcanaGauge < cost)) return false; // not enough super meter
+        if (cost > 0) me.arcanaGauge -= cost;
         Vector3 start = user.HandPosition(_spawnOffset.x, _spawnOffset.y);
         Fireball.Spawn(user, this, start, user.FacingRight ? 1 : -1, RangeFor(button), _color,
             HitFor(user.Player.playerStats, button));

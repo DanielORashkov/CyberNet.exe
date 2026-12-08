@@ -1060,6 +1060,7 @@ public class GameplayManager : MonoBehaviour
                 continue;
             fighter.invincible = false;
             fighter.CurrentState.ResetPlayer(fighter);
+            fighter.arcanaGauge = 0; // super meter carries over between rounds, not into a new match
             fighter.CurrentState.EnterState(fighter, "Taunt");
         }
         GameSimulation.Timer = GameSimulation._timerMax;

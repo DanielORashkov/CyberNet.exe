@@ -78,6 +78,8 @@ public class CyberNetBattleLoader : MonoBehaviour
     [SerializeField, Min(0.1f)] private float _burstReadyFlashRate = 3f;
     [Tooltip("Hide the Darklings player HUD (health, arcana, names). The round timer stays.")]
     [SerializeField] private bool _hideDarklingsPlayerHud = true;
+    [Tooltip("Keep the Darklings purple Arcana bar (and its stock counter) visible: it is the super meter.")]
+    [SerializeField] private bool _showSuperMeter = true;
 
     private Player _playerOne;
     private Player _playerTwo;
@@ -264,8 +266,9 @@ public class CyberNetBattleLoader : MonoBehaviour
         {
             if (ui.gameObject.scene != battleScene) continue;
             // Only stop drawing it: Darklings code keeps updating these values.
+            // The purple Arcana bar stays: it is the super meter (the O super fireball costs a stock).
             foreach (Graphic g in ui.GetComponentsInChildren<Graphic>(true))
-                g.enabled = false;
+                g.enabled = _showSuperMeter && ui.IsSuperMeterGraphic(g);
         }
     }
 

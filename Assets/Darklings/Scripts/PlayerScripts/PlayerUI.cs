@@ -171,6 +171,22 @@ public class PlayerUI : MonoBehaviour
         _playerName.text = PlayerName;
     }
 
+    /// <summary>The Arcana bar, which CyberNet uses as the super meter (one stock = PlayerStatsSO.ARCANA_MULTIPLIER).</summary>
+    public Slider ArcanaSlider => _arcanaSlider;
+    /// <summary>The number of full stocks, shown next to the Arcana bar.</summary>
+    public TextMeshProUGUI ArcanaAmountText => _arcanaAmountText;
+
+    /// <summary>Part of the Arcana (super meter) bar: the bar itself, its background, stock counter or "max" text.</summary>
+    public bool IsSuperMeterGraphic(Graphic graphic)
+    {
+        if (graphic == null) return false;
+        Transform t = graphic.transform;
+        return (_arcanaSlider != null && t.IsChildOf(_arcanaSlider.transform))
+            || (_arcanaBackground != null && t == _arcanaBackground.transform)
+            || (_arcanaAmountText != null && t.IsChildOf(_arcanaAmountText.transform))
+            || (_maxArcanaText != null && t.IsChildOf(_maxArcanaText.transform));
+    }
+
     public void SetAssistName(string name)
     {
         _assistName.text = name;

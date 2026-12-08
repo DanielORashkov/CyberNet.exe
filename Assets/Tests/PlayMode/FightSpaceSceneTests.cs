@@ -378,6 +378,37 @@ public class FightSpaceSceneTests
         Assert.AreEqual(baseTwo, loader.PlayerTwoBurstFill.color, "After bursting the bar should stop flashing");
         GameSimulation._players[0].usedPsychicBurst = false;
         GameSimulation._players[1].usedPsychicBurst = false;
+
+        // Super meter: the Darklings purple Arcana bar (and its stock counter) stays visible; the rest of that HUD is hidden.
+        int stock = PlayerStatsSO.ARCANA_MULTIPLIER;
+        GameSimulation._players[0].arcanaGauge = stock + stock / 2;
+        GameSimulation._players[1].arcanaGauge = stock * 2;
+        yield return null;
+        yield return null;
+        var gm = GameplayManager.Instance;
+        int[] expectedStocks = { 1, 2 };
+        Player[] fighters = { gm.PlayerOne, gm.PlayerTwo };
+        for (int i = 0; i < 2; i++)
+        {
+            PlayerUI hud = fighters[i].PlayerUI;
+            UnityEngine.UI.Slider bar = hud.ArcanaSlider;
+            Assert.IsNotNull(bar, $"P{i + 1} has no Arcana (super meter) bar");
+            Assert.IsTrue(bar.gameObject.activeInHierarchy, $"P{i + 1}'s super meter bar is inactive");
+            Assert.IsTrue(bar.fillRect.GetComponent<UnityEngine.UI.Graphic>().enabled, $"P{i + 1}'s super meter bar is hidden");
+            Assert.AreEqual(expectedStocks[i], int.Parse(hud.ArcanaAmountText.text), $"P{i + 1}'s stock counter");
+            Assert.IsTrue(hud.ArcanaAmountText.enabled, $"P{i + 1}'s stock counter is hidden");
+            int hiddenOthers = 0, shownOthers = 0;
+            foreach (var g in hud.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                if (!hud.IsSuperMeterGraphic(g)) { if (g.enabled) shownOthers++; else hiddenOthers++; }
+            Assert.AreEqual(0, shownOthers, $"P{i + 1}: the rest of the Darklings HUD should stay hidden");
+            Assert.Greater(hiddenOthers, 0);
+        }
+        Assert.AreEqual(stock / 2, fighters[0].PlayerUI.ArcanaSlider.value, 1f, "1.5 stocks: the bar shows the half-full next stock");
+        string shotDir = System.Environment.GetEnvironmentVariable("CYBERNET_SHOT_DIR");
+        if (!string.IsNullOrEmpty(shotDir))
+        {
+            File.WriteAllBytes(Path.Combine(shotDir, "hud_bars.png"), RenderAllCameras(1600, 900).EncodeToPNG());
+        }
     }
 
     private static IEnumerator PressKey(UnityEngine.InputSystem.Keyboard keyboard, UnityEngine.InputSystem.Key key)
