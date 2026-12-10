@@ -254,6 +254,7 @@ public class FireballPowerTests
         AttackNetwork knockdown = power.HitFor(fighter, AttackButton.MediumHeavy);
         Assert.IsTrue(knockdown.hardKnockdown, "M+H fireball should knock down");
         Assert.Greater(knockdown.knockbackArc, 0, "Knockdown needs a launch arc");
+        Assert.IsTrue(knockdown.singleHit, "The wall bounce should not deal the damage again");
         Assert.AreEqual(power.DamageFor(fighter, AttackButton.Heavy), knockdown.damage, "M+H uses the heavy damage");
         Assert.AreEqual(power.RangeFor(AttackButton.Heavy), power.RangeFor(AttackButton.MediumHeavy), "M+H uses the heavy range");
 

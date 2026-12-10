@@ -23,6 +23,10 @@ public class AttackSO : ScriptableObject
     public bool jumpCancelable;
     public bool causesKnockdown;
     public bool causesSoftKnockdown;
+    [Tooltip("CyberNet special moves: on hit or block it can't be cancelled into a normal attack, so its recovery always plays out.")]
+    public bool noCancel;
+    [Tooltip("Does its damage only once, even if the opponent bounces off the wall (the wall bounce normally deals it again).")]
+    public bool singleHit;
     [Header("Sounds")]
     public string attackSound;
     public string impactSound;

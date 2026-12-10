@@ -88,6 +88,8 @@ public class State
             comboTimerStarter = input == InputEnum.Heavy ? ComboTimerStarterEnum.Red : ComboTimerStarterEnum.Yellow,
             attackType = attack.attackTypeEnum,
             superArmor = attack.superArmor,
+            noCancel = attack.noCancel,
+            singleHit = attack.singleHit,
         };
         if (attack.cameraShaker != null)
         {

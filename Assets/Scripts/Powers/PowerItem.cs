@@ -11,6 +11,8 @@ public enum MotionInput
 {
     /// <summary>Quarter circle back: down, down-back, back (2-1-4) + button.</summary>
     QuarterCircleBack,
+    /// <summary>Down, forward - towards the opponent (2-6, or 2-3 with down still held) + button.</summary>
+    DownForward,
 }
 
 /// <summary>

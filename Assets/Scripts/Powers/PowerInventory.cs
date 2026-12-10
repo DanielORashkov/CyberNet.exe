@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// The villain's inventory: the items / augments he carries. Every item is one of his powers.
-/// Put PowerItem assets in the list in the Inspector; order = priority when two share a motion.
+/// Put PowerItem assets in the list in the Inspector; order = priority when two share a motion
+/// (with different motions, the motion finished last wins).
 /// </summary>
 public class PowerInventory : MonoBehaviour
 {

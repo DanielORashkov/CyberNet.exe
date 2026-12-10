@@ -78,6 +78,7 @@ public class FireballPower : PowerItem
             // Same as a Darklings knockdown attack: launched in an arc, then lies on the floor.
             hit.hardKnockdown = true;
             hit.softKnockdown = false;
+            hit.singleHit = true; // the wall bounce must not deal the damage again
             hit.knockbackArc = _knockdownArc;
             hit.knockbackForce = (DemonFloat)_knockdownForce;
             hit.knockbackDuration = _knockdownDuration;

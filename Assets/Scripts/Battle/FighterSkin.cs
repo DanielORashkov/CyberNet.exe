@@ -22,6 +22,8 @@ public class FighterSkin : MonoBehaviour
     private bool _spriteFacesRight;
     private float _height;
     private float _labelGap;
+    private Vector3 _spriteScale = Vector3.one;
+    private Vector3 _spritePosition;
 
     public static FighterSkin Create(Player player, Sprite sprite, Material material, bool spriteFacesRight,
         float worldHeight, float labelFontSize, Color labelColor)
@@ -66,6 +68,8 @@ public class FighterSkin : MonoBehaviour
             // Put the bottom of the sprite at our origin (the fighter's feet).
             spriteGo.transform.localPosition = new Vector3(-b.center.x * scale, -b.min.y * scale, 0f);
         }
+        _spriteScale = spriteGo.transform.localScale;
+        _spritePosition = spriteGo.transform.localPosition;
 
         // Animation-name label above the head.
         var labelGo = new GameObject("AnimationLabel");
@@ -129,6 +133,23 @@ public class FighterSkin : MonoBehaviour
         _actionText = text;
         _actionUntil = Time.time + seconds;
     }
+
+    /// <summary>
+    /// Squash / stretch and lean the drawn character around his feet (degrees, positive = towards where he
+    /// faces) for moves that have no animation of their own. Only looks; ClearPose stands him up again.
+    /// </summary>
+    public void SetPose(Vector2 stretch, float lean)
+    {
+        if (_skinRenderer == null) return;
+        bool facingRight = _player == null || _player.transform.localScale.x >= 0f;
+        Quaternion rotation = Quaternion.Euler(0f, 0f, facingRight ? -lean : lean);
+        Transform t = _skinRenderer.transform;
+        t.localScale = new Vector3(_spriteScale.x * stretch.x, _spriteScale.y * stretch.y, _spriteScale.z);
+        t.localPosition = rotation * new Vector3(_spritePosition.x * stretch.x, _spritePosition.y * stretch.y, _spritePosition.z);
+        t.localRotation = rotation;
+    }
+
+    public void ClearPose() => SetPose(Vector2.one, 0f);
 
     private void LateUpdate()
     {

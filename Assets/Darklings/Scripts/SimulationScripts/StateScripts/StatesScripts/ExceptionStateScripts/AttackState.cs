@@ -116,7 +116,7 @@ public class AttackState : State
     {
         player.animationFrames++;
         player.attackFrames--;
-        if (player.canChainAttack)
+        if (player.canChainAttack && !player.attackNetwork.noCancel)
         {
             InputItemNetwork input = player.inputBuffer.CurrentTrigger();
             if (input.frame == 0)

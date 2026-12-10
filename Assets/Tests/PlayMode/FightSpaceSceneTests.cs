@@ -421,7 +421,7 @@ public class FightSpaceSceneTests
     }
 
     // Batchmode has no end-of-frame screen, so draw every camera (and overlay canvases) into a texture.
-    private static Texture2D RenderAllCameras(int w, int h)
+    internal static Texture2D RenderAllCameras(int w, int h)
     {
         var rt = new RenderTexture(w, h, 24);
         var cams = new System.Collections.Generic.List<Camera>(Camera.allCameras);

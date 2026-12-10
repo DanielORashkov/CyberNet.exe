@@ -21,6 +21,9 @@ public class PowerUser : MonoBehaviour
     /// <summary>Anti-spam: when each power can be used again (Time.time).</summary>
     private readonly System.Collections.Generic.Dictionary<PowerItem, float> _readyAt = new System.Collections.Generic.Dictionary<PowerItem, float>();
 
+    /// <summary>Powers whose motion was just done, latest motion first (reused list).</summary>
+    private readonly System.Collections.Generic.List<(PowerItem item, float completedAt)> _performed = new System.Collections.Generic.List<(PowerItem, float)>();
+
     public readonly MotionInputReader Motion = new MotionInputReader();
     public Player Player => _player;
     public PowerInventory Inventory => _inventory;
@@ -73,7 +76,8 @@ public class PowerUser : MonoBehaviour
     }
 
     /// <summary>
-    /// A button was pressed: fire the first inventory power whose motion was just done.
+    /// A button was pressed: fire the power whose motion was just done. If the inputs fit more than one
+    /// motion, the one finished last wins; for the same motion, the first in the inventory.
     /// Medium + Heavy with no power going off is just the heavy attack (the medium press is dropped).
     /// </summary>
     public bool HandleButton(AttackButton button, float time)
@@ -87,9 +91,18 @@ public class PowerUser : MonoBehaviour
     private bool TryPowers(AttackButton button, float time)
     {
         if (_inventory == null || !CanAct()) return false;
+        _performed.Clear();
         foreach (PowerItem item in _inventory.Items)
         {
-            if (item == null || !Motion.Performed(item.Motion, time)) continue;
+            if (item == null) continue;
+            float completedAt = Motion.CompletedAt(item.Motion, time);
+            if (completedAt == MotionInputReader.NotPerformed) continue;
+            int i = _performed.Count;
+            while (i > 0 && _performed[i - 1].completedAt < completedAt) i--;
+            _performed.Insert(i, (item, completedAt));
+        }
+        foreach ((PowerItem item, _) in _performed)
+        {
             if (CooldownLeft(item, time) > 0f) continue;
             if (!item.TryActivate(this, button)) continue;
             _readyAt[item] = time + item.Cooldown;

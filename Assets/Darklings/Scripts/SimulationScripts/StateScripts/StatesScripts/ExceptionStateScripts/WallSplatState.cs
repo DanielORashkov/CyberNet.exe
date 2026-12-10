@@ -21,6 +21,9 @@ public class WallSplatState : State
             player.animationFrames = 0;
             player.attackHurtNetwork.knockbackArc = 35;
             player.attackHurtNetwork.knockbackDuration = 27;
+            // CyberNet: bouncing off enters Airborne again, which takes the attack's damage a second time.
+            if (player.attackHurtNetwork.singleHit)
+                player.attackHurtNetwork.damage = 0;
             return;
         }
         player.animationFrames++;

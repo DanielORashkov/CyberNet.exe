@@ -31,7 +31,9 @@ public class HurtParentState : State
         player.player.OtherPlayerUI.SetComboTimerActive(true);
         player.combo++;
         TakeDamage(player);
-        player.healthRecoverable -= CalculateRecoverableDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
+        // CyberNet: not for a wall bounce without damage (AttackNetwork.singleHit), it would give recoverable health back.
+        if (player.attackHurtNetwork.damage > 0)
+            player.healthRecoverable -= CalculateRecoverableDamage(player, player.attackHurtNetwork.damage, player.playerStats.Defense);
         player.player.StartShakeContact();
         player.player.PlayerUI.Damaged();
         player.player.OtherPlayerUI.IncreaseCombo(player.combo);

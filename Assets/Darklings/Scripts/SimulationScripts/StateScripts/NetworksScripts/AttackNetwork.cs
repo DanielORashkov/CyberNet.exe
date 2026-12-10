@@ -37,6 +37,8 @@ public struct AttackNetwork
     public bool guardBreak;
     public int superArmor;
     public bool projectileDestroyOnHit;
+    public bool noCancel;
+    public bool singleHit;
 
     public void Serialize(BinaryWriter bw)
     {
@@ -68,6 +70,8 @@ public struct AttackNetwork
         bw.Write(superArmor);
         bw.Write(guardBreak);
         cameraShakerNetwork.Serialize(bw);
+        bw.Write(noCancel);
+        bw.Write(singleHit);
     }
 
     public void Deserialize(BinaryReader br)
@@ -100,5 +104,7 @@ public struct AttackNetwork
         superArmor = br.ReadInt32();
         guardBreak = br.ReadBoolean();
         cameraShakerNetwork.Deserialize(br);
+        noCancel = br.ReadBoolean();
+        singleHit = br.ReadBoolean();
     }
 };

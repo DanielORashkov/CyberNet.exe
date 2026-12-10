@@ -14,6 +14,9 @@ public class MotionInputReader
     /// <summary>The button must come at most this long after the motion's last direction.</summary>
     public float ButtonWindow = 0.25f;
 
+    /// <summary>CompletedAt's answer when the motion was not just done.</summary>
+    public const float NotPerformed = float.NegativeInfinity;
+
     private readonly List<Entry> _history = new List<Entry>();
     private int _current = 5;
 
@@ -36,20 +39,28 @@ public class MotionInputReader
             _history.RemoveAt(0);
     }
 
-    public bool Performed(MotionInput motion, float time)
+    public bool Performed(MotionInput motion, float time) => CompletedAt(motion, time) != NotPerformed;
+
+    /// <summary>When the motion's last direction was entered, or NotPerformed if it was not just done.</summary>
+    public float CompletedAt(MotionInput motion, float time)
     {
         switch (motion)
         {
             case MotionInput.QuarterCircleBack: return Sequence(time, 2, 1, 4);
-            default: return false;
+            // Forward counts with down still held (3) too: on a keyboard the keys overlap when pressed quickly.
+            case MotionInput.DownForward: return System.Math.Max(Sequence(time, 2, 6), Sequence(time, 2, 3));
+            default: return NotPerformed;
         }
     }
 
-    /// <summary>The given directions happened in this order, recently enough, and the last one just now.</summary>
-    private bool Sequence(float time, params int[] dirs)
+    /// <summary>
+    /// The given directions happened in this order, recently enough, and the last one just now.
+    /// Returns when the last one was entered, else NotPerformed.
+    /// </summary>
+    private float Sequence(float time, params int[] dirs)
     {
         int need = dirs.Length - 1;
-        float lastTime = -1f;
+        float lastTime = NotPerformed;
         for (int i = _history.Count - 1; i >= 0 && need >= 0; i--)
         {
             Entry e = _history[i];
@@ -58,15 +69,15 @@ public class MotionInputReader
             {
                 if (need == dirs.Length - 1)
                 {
-                    if (time - e.time > ButtonWindow) return false;
+                    if (time - e.time > ButtonWindow) return NotPerformed;
                     lastTime = e.time;
                 }
                 // The whole motion (first to last direction) must fit in the motion window.
-                if (lastTime - e.time > MotionWindow) return false;
+                if (lastTime - e.time > MotionWindow) return NotPerformed;
                 need--;
             }
         }
-        return need < 0;
+        return need < 0 ? lastTime : NotPerformed;
     }
 
     public void Clear()

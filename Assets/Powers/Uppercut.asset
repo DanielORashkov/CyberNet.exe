@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 559022f5e2bf4fb68a37a4e93547fecb, type: 3}
+  m_Name: Uppercut
+  m_EditorClassIdentifier: 
+  _displayName: Uppercut
+  _description: "Rising punch that only reaches an opponent right in front of him, and launches him into a knockdown. Down, forward + L."
+  _icon: {fileID: 0}
+  _motion: 1
+  _cooldown: 1
+  _attack: {fileID: 11400000, guid: 467cf0f45c4441979a3050057b7b6cc3, type: 2}
+  _swingColor: {r: 1, g: 0, b: 0, a: 1}
+  _windUpSquash: 0.2
+  _riseStretch: 0.16
+  _lean: 12
