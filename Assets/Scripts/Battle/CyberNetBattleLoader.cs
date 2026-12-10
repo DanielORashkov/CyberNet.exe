@@ -83,6 +83,7 @@ public class CyberNetBattleLoader : MonoBehaviour
 
     private Player _playerOne;
     private Player _playerTwo;
+    private float _backgroundTop = float.MaxValue;
     private InputAction _toggleHurtboxes;
 
     private void Awake()
@@ -135,6 +136,7 @@ public class CyberNetBattleLoader : MonoBehaviour
             FitHurtboxes(_playerTwo, skinTwo);
         }
         GivePowers(_villainIsPlayerOne ? _playerOne : _playerTwo, _villainIsPlayerOne ? skinOne : skinTwo);
+        FrameBigLaunches(skinOne);
         if (_levelCharactersRoot != null) _levelCharactersRoot.gameObject.SetActive(false);
         if (_hideDarklingsPlayerHud) HideDarklingsPlayerHud(gm.gameObject.scene);
         if (_hideDarklingsAttackVisuals) HideDarklingsAttackVisuals();
@@ -166,6 +168,7 @@ public class CyberNetBattleLoader : MonoBehaviour
         {
             Bounds map = pieces[0].bounds;
             foreach (SpriteRenderer piece in pieces) map.Encapsulate(piece.bounds);
+            _backgroundTop = map.max.y;
             float halfWidth = Mathf.Max(60f, Mathf.Min(map.max.x - _wallMargin, -(map.min.x + _wallMargin)));
             DemonicsPhysics.ARENA_HALF_WIDTH = (DemonFloat)halfWidth;
             DemonicsPhysics.WALL_LEFT_POINT = -DemonicsPhysics.ARENA_HALF_WIDTH;
@@ -217,6 +220,16 @@ public class CyberNetBattleLoader : MonoBehaviour
     {
         if (villain == null || _villainInventory == null) return;
         villain.gameObject.AddComponent<PowerUser>().Init(villain, _villainInventory, skin);
+    }
+
+    /// <summary>The super uppercut launches almost to the top of the screen: the camera has to keep both fighters in.</summary>
+    private void FrameBigLaunches(FighterSkin skin)
+    {
+        if (CameraShake.Instance == null || skin == null) return;
+        Image healthBar = _playerOneHealthFill;
+        if (healthBar != null && healthBar.transform.parent != null && healthBar.transform.parent.TryGetComponent(out Image frame)) healthBar = frame;
+        Image clock = GameplayManager.Instance != null ? GameplayManager.Instance.RoundClock : null;
+        CameraShake.Instance.gameObject.AddComponent<LaunchCamera>().Init(skin.TotalHeight, _backgroundTop, healthBar, clock);
     }
 
     /// <summary>
@@ -271,7 +284,7 @@ public class CyberNetBattleLoader : MonoBehaviour
         {
             if (ui.gameObject.scene != battleScene) continue;
             // Only stop drawing it: Darklings code keeps updating these values.
-            // The purple Arcana bar stays: it is the super meter (the O super fireball costs a stock).
+            // The purple Arcana bar stays: it is the super meter (the O super fireball costs half a stock, the O super uppercut a whole one).
             foreach (Graphic g in ui.GetComponentsInChildren<Graphic>(true))
                 g.enabled = _showSuperMeter && ui.IsSuperMeterGraphic(g);
         }

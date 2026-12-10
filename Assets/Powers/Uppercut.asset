@@ -13,12 +13,26 @@ MonoBehaviour:
   m_Name: Uppercut
   m_EditorClassIdentifier: 
   _displayName: Uppercut
-  _description: "Rising punch that only reaches an opponent right in front of him, and launches him into a knockdown. Down, forward + L."
+  _description: "Rising punch that only reaches an opponent right in front of him, and knocks him onto his back. Down, forward + L. K+L together (O) is the super uppercut: faster and stronger, it launches him almost to the top of the screen and costs one bar of super meter."
   _icon: {fileID: 0}
   _motion: 1
   _cooldown: 1
   _attack: {fileID: 11400000, guid: 467cf0f45c4441979a3050057b7b6cc3, type: 2}
-  _swingColor: {r: 1, g: 0, b: 0, a: 1}
-  _windUpSquash: 0.2
-  _riseStretch: 0.16
-  _lean: 12
+  _looks:
+    swingColor: {r: 1, g: 0, b: 0, a: 1}
+    windUpSquash: 0.2
+    riseStretch: 0.16
+    lean: 12
+    glowColor: {r: 0, g: 0, b: 0, a: 0}
+    stageDim: 0
+    hitSound:
+  _superAttack: {fileID: 11400000, guid: 4ca4977088134a56b520e861da6048cf, type: 2}
+  _superCost: 1000
+  _superLooks:
+    swingColor: {r: 1, g: 0.62, b: 0.08, a: 1}
+    windUpSquash: 0.32
+    riseStretch: 0.3
+    lean: 18
+    glowColor: {r: 1, g: 0.97, b: 0.8, a: 1}
+    stageDim: 0.6
+    hitSound: Shadowbreak

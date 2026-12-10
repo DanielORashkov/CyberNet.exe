@@ -24,6 +24,8 @@ public class FighterSkin : MonoBehaviour
     private float _labelGap;
     private Vector3 _spriteScale = Vector3.one;
     private Vector3 _spritePosition;
+    private Vector2 _spriteCenter;
+    private Vector2[] _outline = System.Array.Empty<Vector2>();
 
     public static FighterSkin Create(Player player, Sprite sprite, Material material, bool spriteFacesRight,
         float worldHeight, float labelFontSize, Color labelColor)
@@ -67,6 +69,8 @@ public class FighterSkin : MonoBehaviour
             spriteGo.transform.localScale = Vector3.one * scale;
             // Put the bottom of the sprite at our origin (the fighter's feet).
             spriteGo.transform.localPosition = new Vector3(-b.center.x * scale, -b.min.y * scale, 0f);
+            _spriteCenter = b.center;
+            _outline = sprite.vertices;
         }
         _spriteScale = spriteGo.transform.localScale;
         _spritePosition = spriteGo.transform.localPosition;
@@ -93,6 +97,8 @@ public class FighterSkin : MonoBehaviour
         _labelGap = worldHeight * 0.08f;
         labelGo.transform.localPosition = new Vector3(0f, worldHeight + _labelGap, 0f);
 
+        gameObject.AddComponent<KnockdownPose>().Init(player, this);
+
         HideDarklingsArt();
         LateUpdate();
     }
@@ -106,6 +112,9 @@ public class FighterSkin : MonoBehaviour
     }
 
     public SpriteRenderer Renderer => _skinRenderer;
+
+    /// <summary>The fighter with the label above his head, in battle units.</summary>
+    public float TotalHeight => _height + 3f * _labelGap;
 
     /// <summary>
     /// Tight box around the character's visible pixels, relative to the feet, as drawn when facing right.
@@ -150,6 +159,28 @@ public class FighterSkin : MonoBehaviour
     }
 
     public void ClearPose() => SetPose(Vector2.one, 0f);
+
+    /// <summary>
+    /// Draw him falling over backwards: turned this far around the middle of his body (0 = standing, 90 = flat on
+    /// his back, head away from where he faces), always with his lowest point exactly at the fighter's feet, so he
+    /// neither hovers nor sinks into the floor. Stretch is along his own width and height.
+    /// </summary>
+    public void SetFallPose(float degrees, Vector2 stretch, bool facingRight)
+    {
+        if (_skinRenderer == null || _outline.Length == 0) return;
+        _skinRenderer.flipX = facingRight != _spriteFacesRight;
+        Quaternion rotation = Quaternion.Euler(0f, 0f, facingRight ? degrees : -degrees);
+        float mirror = _skinRenderer.flipX ? -1f : 1f;
+        Vector2 scale = new Vector2(_spriteScale.x * stretch.x, _spriteScale.y * stretch.y);
+        float lowest = float.MaxValue;
+        foreach (Vector2 v in _outline)
+            lowest = Mathf.Min(lowest, (rotation * new Vector3(v.x * mirror * scale.x, v.y * scale.y)).y);
+        Vector3 center = rotation * new Vector3(_spriteCenter.x * scale.x, _spriteCenter.y * scale.y);
+        Transform t = _skinRenderer.transform;
+        t.localScale = new Vector3(scale.x, scale.y, _spriteScale.z);
+        t.localRotation = rotation;
+        t.localPosition = new Vector3(-center.x, -lowest, _spritePosition.z);
+    }
 
     private void LateUpdate()
     {

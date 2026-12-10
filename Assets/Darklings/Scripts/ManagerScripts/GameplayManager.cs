@@ -435,6 +435,9 @@ public class GameplayManager : MonoBehaviour
         RunRoundOver();
     }
 
+    /// <summary>CyberNet: the round clock at the top of the screen.</summary>
+    public UnityEngine.UI.Image RoundClock => _countdownText != null ? _countdownText.transform.parent.GetComponentInChildren<UnityEngine.UI.Image>() : null;
+
     public void SetCountdown(int timer)
     {
         if (!_isTrainingMode && GameSimulation.Run)

@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dc38aa9bd105964ea227944394dc39b, type: 3}
+  m_Name: 8H
+  m_EditorClassIdentifier: 
+  damage: 900
+  attackTypeEnum: 2
+  hitStun: 30
+  blockStun: 18
+  travelDistance: {x: 0.5, y: 0}
+  knockbackForce: {x: 30, y: 0}
+  knockbackDuration: 40
+  knockbackArc: 70
+  superArmor: 0
+  isAirAttack: 0
+  isProjectile: 0
+  isArcana: 0
+  jumpCancelable: 0
+  causesKnockdown: 1
+  causesSoftKnockdown: 0
+  noCancel: 1
+  singleHit: 1
+  knockdownFrames: 30
+  getUpFrames: 20
+  bigLaunch: 1
+  leapHeight: 26
+  leapFrames: 26
+  attackSound: Shadow
+  impactSound: Impact6
+  hitstop: 24
+  hitEffect: {fileID: 3782010356200484119, guid: 47b4915fae0034c45b98dedc650be9af, type: 3}
+  hitEffectPosition: {x: 1, y: 1.5}
+  hitEffectRotation: 50
+  hurtEffect: HurtArcana
+  hurtEffectPosition: {x: -35.7512, y: -40}
+  hurtEffectRotation: 0
+  cameraShaker: {fileID: 11400000, guid: 8c3cac6be5e04162a33f80db530d6f65, type: 2}
+  moveName: Super Uppercut
+  moveDescription: 
+  moveVideo: {fileID: 0}

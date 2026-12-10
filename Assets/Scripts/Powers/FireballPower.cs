@@ -23,14 +23,18 @@ public class FireballPower : PowerItem
     [Range(0f, 1f)][SerializeField] private float _damageFactor = 0.85f;
 
     [Header("Medium + Heavy (O): knockdown fireball")]
-    [Tooltip("How high the opponent is launched before landing on the floor (Darklings knockback arc).")]
-    [SerializeField] private int _knockdownArc = 52;
+    [Tooltip("How high the opponent pops up before landing on their back, in battle units (a fighter is 28 tall).")]
+    [SerializeField] private int _knockdownArc = 10;
     [Tooltip("How far the opponent is pushed back (Darklings knockback force).")]
-    [SerializeField] private float _knockdownForce = 58f;
-    [Tooltip("Frames the launch lasts (Darklings knockback duration).")]
-    [SerializeField] private int _knockdownDuration = 35;
+    [SerializeField] private float _knockdownForce = 22f;
+    [Tooltip("Frames the pop lasts (Darklings knockback duration).")]
+    [SerializeField] private int _knockdownDuration = 17;
+    [Tooltip("Frames the opponent lies on their back (60 = 1 second). 0 = the long Darklings knockdown with a floor and wall bounce.")]
+    [Min(0)][SerializeField] private int _knockdownFrames = 24;
+    [Tooltip("Frames the opponent takes to get up again. 0 = as long as the WakeUp animation.")]
+    [Min(0)][SerializeField] private int _getUpFrames = 20;
     [Tooltip("Super meter the O fireball costs. One stock = 1000; a fighter holds up to 3 stocks.")]
-    [Min(0)][SerializeField] private int _superCost = PlayerStatsSO.ARCANA_MULTIPLIER;
+    [Min(0)][SerializeField] private int _superCost = PlayerStatsSO.ARCANA_MULTIPLIER / 2;
 
     public float Speed => _speed;
     public float Radius => _radius;
@@ -75,13 +79,15 @@ public class FireballPower : PowerItem
         hit.name = name;
         if (KnocksDown(button))
         {
-            // Same as a Darklings knockdown attack: launched in an arc, then lies on the floor.
+            // Same as the uppercut's short knockdown: a small pop up and back, then flat on their back.
             hit.hardKnockdown = true;
             hit.softKnockdown = false;
             hit.singleHit = true; // the wall bounce must not deal the damage again
             hit.knockbackArc = _knockdownArc;
             hit.knockbackForce = (DemonFloat)_knockdownForce;
             hit.knockbackDuration = _knockdownDuration;
+            hit.knockdownFrames = _knockdownFrames;
+            hit.getUpFrames = _getUpFrames;
         }
         return hit;
     }

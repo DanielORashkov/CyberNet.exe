@@ -232,7 +232,7 @@ public class FireballPowerTests
 #if UNITY_EDITOR
         var power = UnityEditor.AssetDatabase.LoadAssetAtPath<FireballPower>("Assets/Powers/Fireball.asset");
         Assert.IsNotNull(power, "Fireball.asset not found");
-        Assert.AreEqual(PlayerStatsSO.ARCANA_MULTIPLIER, power.SuperCost, "The super fireball should cost one stock");
+        Assert.AreEqual(PlayerStatsSO.ARCANA_MULTIPLIER / 2, power.SuperCost, "The super fireball should cost half a bar");
         Assert.AreEqual(power.SuperCost, power.MeterCostFor(AttackButton.MediumHeavy));
         foreach (var button in new[] { AttackButton.Light, AttackButton.Medium, AttackButton.Heavy })
             Assert.AreEqual(0, power.MeterCostFor(button), button + " fireball should be free");
@@ -307,7 +307,7 @@ public class FireballPowerTests
         Assert.AreEqual(power.SuperCost - 1, me.arcanaGauge, "Meter spent on a fireball that never fired");
         NetworkInput.ONE_HEAVY_INPUT = false;
 
-        // With the motion and a stock of meter: the knockdown fireball, and neither normal attack.
+        // With the motion and enough meter: the knockdown fireball, and neither normal attack.
         timeout = Time.realtimeSinceStartup + 5f;
         while (!user.CanAct() && Time.realtimeSinceStartup < timeout) yield return null;
         Assert.IsTrue(user.CanAct(), "The heavy attack never ended");
@@ -316,7 +316,7 @@ public class FireballPowerTests
         NetworkInput.ONE_HEAVY_INPUT = true;
         Fireball fireball = Fire(user, AttackButton.MediumHeavy);
         Assert.IsNotNull(fireball, "No fireball for M+H");
-        Assert.AreEqual(power.SuperCost, me.arcanaGauge, "The super fireball should cost one stock");
+        Assert.AreEqual(power.SuperCost, me.arcanaGauge, "The super fireball should cost its price once");
         Assert.AreEqual(power.RangeFor(AttackButton.Heavy), fireball.Range);
         Assert.IsFalse(NetworkInput.ONE_MEDIUM_INPUT, "Medium attack not cancelled");
         Assert.IsFalse(NetworkInput.ONE_HEAVY_INPUT, "Heavy attack not cancelled");

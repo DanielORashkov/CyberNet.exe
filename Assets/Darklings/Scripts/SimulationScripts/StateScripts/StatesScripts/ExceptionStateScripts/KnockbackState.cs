@@ -9,6 +9,7 @@ public class KnockbackState : State
             player.enter = true;
             player.animationFrames = 0;
             player.knockback = 0;
+            player.attackHurtNetwork.knockdownFrames = 0; // not from a hit: never reuse the last hit's short knockdown
             player.pushbackStart = player.position;
             player.pushbackEnd = new DemonVector2(player.pushbackStart.x + (20 * -player.flip), player.pushbackStart.y + 20);
             return;

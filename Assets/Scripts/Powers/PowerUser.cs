@@ -77,7 +77,8 @@ public class PowerUser : MonoBehaviour
 
     /// <summary>
     /// A button was pressed: fire the power whose motion was just done. If the inputs fit more than one
-    /// motion, the one finished last wins; for the same motion, the first in the inventory.
+    /// motion, the one finished last wins; for the same motion, the first in the inventory. With Medium + Heavy
+    /// only the motion finished last counts: a super he can't pay for must not turn into a different one.
     /// Medium + Heavy with no power going off is just the heavy attack (the medium press is dropped).
     /// </summary>
     public bool HandleButton(AttackButton button, float time)
@@ -103,6 +104,7 @@ public class PowerUser : MonoBehaviour
         }
         foreach ((PowerItem item, _) in _performed)
         {
+            if (button == AttackButton.MediumHeavy && item.Motion != _performed[0].item.Motion) break;
             if (CooldownLeft(item, time) > 0f) continue;
             if (!item.TryActivate(this, button)) continue;
             _readyAt[item] = time + item.Cooldown;

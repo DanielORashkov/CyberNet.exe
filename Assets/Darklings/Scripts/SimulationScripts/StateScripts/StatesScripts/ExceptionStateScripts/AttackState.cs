@@ -78,12 +78,30 @@ public class AttackState : State
                     player.position = new DemonVector2(DemonicsPhysics.WALL_LEFT_POINT, player.position.y);
             }
         }
+        Leap(player);
         UpdateFramedata(player);
         ToJumpForwardState(player);
         ToJumpState(player);
         ToIdleState(player);
         ToIdleFallState(player);
         ToHurtState(player);
+    }
+
+    /// <summary>CyberNet: the attacker jumps with the punch (AttackSO.leapHeight) and lands before the attack is over.</summary>
+    private void Leap(PlayerNetwork player)
+    {
+        AttackNetwork attack = player.attackNetwork;
+        int frame = player.animationFrames - attack.leapStart;
+        if (attack.leapHeight <= 0 || attack.leapFrames <= 0 || player.isAir || player.hitstop || frame < 0 || frame > attack.leapFrames)
+            return;
+        DemonFloat ratio = (DemonFloat)frame / (DemonFloat)attack.leapFrames;
+        DemonFloat height = (DemonFloat)(4 * attack.leapHeight) * ratio * ((DemonFloat)1 - ratio);
+        player.position = new DemonVector2(player.position.x, DemonicsPhysics.GROUND_POINT + height);
+        if (frame == attack.leapFrames)
+        {
+            player.SetParticle("Fall", player.position);
+            player.sound = "Landed";
+        }
     }
 
     private void Dash(PlayerNetwork player)

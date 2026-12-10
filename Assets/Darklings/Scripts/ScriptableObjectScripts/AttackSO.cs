@@ -27,6 +27,18 @@ public class AttackSO : ScriptableObject
     public bool noCancel;
     [Tooltip("Does its damage only once, even if the opponent bounces off the wall (the wall bounce normally deals it again).")]
     public bool singleHit;
+    [Header("Short knockdown (with Causes Knockdown)")]
+    [Tooltip("0 = the normal knockdown (floor bounce, 60 frames down, bounces off walls). More = a short one: the opponent drops straight onto their back and lies there this many frames, with no floor or wall bounce. Knockback Arc, Force and Duration are then how high, how far and how long the pop is.")]
+    [Min(0)] public int knockdownFrames;
+    [Tooltip("Short knockdown only: frames to get up again. 0 = as long as the fighter's WakeUp animation.")]
+    [Min(0)] public int getUpFrames;
+    [Tooltip("Short knockdown only: the spectacular version. Knockback Arc is then the height above the floor, also for an opponent who is hit in the air, so the launch always ends at the same place on the screen. He tumbles and lands harder, and the camera keeps both fighters in the picture.")]
+    public bool bigLaunch;
+    [Header("Leap")]
+    [Tooltip("The attacker jumps this high with the punch, in battle units (a fighter is 28 tall). 0 = stays on the ground. He takes off with the first frame that has a hitbox.")]
+    [Min(0)] public int leapHeight;
+    [Tooltip("Frames from taking off to landing. Keep it shorter than what is left of the animation.")]
+    [Min(0)] public int leapFrames;
     [Header("Sounds")]
     public string attackSound;
     public string impactSound;

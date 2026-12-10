@@ -420,26 +420,93 @@ public class FightSpaceSceneTests
         yield return null;
     }
 
-    // Batchmode has no end-of-frame screen, so draw every camera (and overlay canvases) into a texture.
+    /// <summary>Batchmode has no end-of-frame screen, so draw every camera, and the HUD over it, into a picture of this size.</summary>
     internal static Texture2D RenderAllCameras(int w, int h)
     {
-        var rt = new RenderTexture(w, h, 24);
         var cams = new System.Collections.Generic.List<Camera>(Camera.allCameras);
         cams.Sort((a, b) => a.depth.CompareTo(b.depth));
-        Camera top = cams[cams.Count - 1];
-        var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
-        var changed = new System.Collections.Generic.List<Canvas>();
-        foreach (var c in canvases)
-            if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = top; c.planeDistance = top.nearClipPlane + 1f; changed.Add(c); }
+
+        // The HUD canvases are laid out far above the stage, one unit per pixel, in front of a camera of their own.
+        var origin = new Vector3(0f, 100000f, 0f);
+        var hudCamera = new GameObject("HudCamera").AddComponent<Camera>();
+        hudCamera.enabled = false;
+        hudCamera.clearFlags = CameraClearFlags.SolidColor;
+        hudCamera.backgroundColor = Color.clear;
+        hudCamera.allowHDR = hudCamera.allowMSAA = false;
+        hudCamera.orthographic = true;
+        hudCamera.orthographicSize = h / 2f;
+        hudCamera.aspect = w / (float)h;
+        hudCamera.transform.position = origin + new Vector3(w / 2f, h / 2f, -100f);
+        var restore = new System.Collections.Generic.List<System.Action>();
+        foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            if (canvas.isRootCanvas && canvas.enabled && (canvas.renderMode == RenderMode.ScreenSpaceOverlay
+                || canvas.renderMode == RenderMode.ScreenSpaceCamera && cams.Contains(canvas.worldCamera)))
+                restore.Add(LayOut(canvas, w, h, origin));
         Canvas.ForceUpdateCanvases();
+
+        var picture = new RenderTexture(w, h, 24);
         foreach (var cam in cams)
         {
-            var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = prev;
+            var prev = cam.targetTexture; cam.targetTexture = picture; cam.Render(); cam.targetTexture = prev;
         }
-        foreach (var c in changed) c.renderMode = RenderMode.ScreenSpaceOverlay;
-        RenderTexture.active = rt;
-        var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-        tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+        var hud = new RenderTexture(w, h, 24);
+        hudCamera.targetTexture = hud;
+        hudCamera.Render();
+        hudCamera.targetTexture = null;
+        foreach (System.Action undo in restore) undo();
+        Object.DestroyImmediate(hudCamera.gameObject);
+
+        Texture2D tex = Read(picture), over = Read(hud);
+        Color32[] pixels = tex.GetPixels32(), bars = over.GetPixels32();
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            int left = 255 - bars[i].a;
+            pixels[i] = new Color32((byte)Mathf.Min(255, bars[i].r + pixels[i].r * left / 255), (byte)Mathf.Min(255, bars[i].g + pixels[i].g * left / 255),
+                (byte)Mathf.Min(255, bars[i].b + pixels[i].b * left / 255), 255);
+        }
+        tex.SetPixels32(pixels);
+        tex.Apply();
+        Object.Destroy(over);
+        Object.Destroy(picture);
+        Object.Destroy(hud);
+        return tex;
+    }
+
+    /// <summary>Puts a screen canvas into the world as it would be on a screen of this size. Returns how to undo it.</summary>
+    private static System.Action LayOut(Canvas canvas, int w, int h, Vector3 origin)
+    {
+        RenderMode mode = canvas.renderMode;
+        Camera camera = canvas.worldCamera;
+        var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+        bool scales = scaler != null && scaler.enabled;
+        float scale = 1f;
+        if (scales && scaler.uiScaleMode == UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize)
+            scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(w / scaler.referenceResolution.x, 2f), Mathf.Log(h / scaler.referenceResolution.y, 2f), scaler.matchWidthOrHeight));
+        else if (scales)
+            scale = scaler.scaleFactor;
+        if (scales) scaler.enabled = false;
+        canvas.renderMode = RenderMode.WorldSpace;
+        var rect = (RectTransform)canvas.transform;
+        Vector3 parent = rect.parent != null ? rect.parent.lossyScale : Vector3.one; // player 1's HUD hangs on a mirrored one
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(w / scale, h / scale);
+        rect.rotation = Quaternion.identity;
+        rect.localScale = new Vector3(scale / parent.x, scale / parent.y, 1f);
+        rect.position = origin + new Vector3(w / 2f, h / 2f, 0f);
+        return () =>
+        {
+            canvas.renderMode = mode;
+            canvas.worldCamera = camera;
+            if (scales) scaler.enabled = true;
+        };
+    }
+
+    private static Texture2D Read(RenderTexture from)
+    {
+        RenderTexture.active = from;
+        var tex = new Texture2D(from.width, from.height, TextureFormat.RGBA32, false);
+        tex.ReadPixels(new Rect(0, 0, from.width, from.height), 0, 0);
+        tex.Apply();
         RenderTexture.active = null;
         return tex;
     }

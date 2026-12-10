@@ -17,9 +17,9 @@ MonoBehaviour:
   hitStun: 30
   blockStun: 16
   travelDistance: {x: 0.4, y: 0}
-  knockbackForce: {x: 50, y: 0}
-  knockbackDuration: 36
-  knockbackArc: 60
+  knockbackForce: {x: 18, y: 0}
+  knockbackDuration: 22
+  knockbackArc: 18
   superArmor: 0
   isAirAttack: 0
   isProjectile: 0
@@ -29,6 +29,11 @@ MonoBehaviour:
   causesSoftKnockdown: 0
   noCancel: 1
   singleHit: 1
+  knockdownFrames: 24
+  getUpFrames: 20
+  bigLaunch: 0
+  leapHeight: 0
+  leapFrames: 0
   attackSound: Hit
   impactSound: Impact5
   hitstop: 16

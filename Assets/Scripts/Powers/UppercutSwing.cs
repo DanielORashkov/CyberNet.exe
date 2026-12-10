@@ -1,9 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// What the uppercut looks like: the villain ducks, springs up with the punch and settles again, and a red
-/// swing sweeps up through the hitbox. Only looks: it follows the attack in the Darklings simulation (so it
-/// also freezes in hitstop) and disappears as soon as that ends or is interrupted.
+/// What the uppercut looks like: the villain ducks, springs up with the punch and settles again, and a
+/// swing sweeps up through the hitbox. The super uppercut's swing also has a bright core, he leaves a trail
+/// while he leaps, and the stage goes dark when it hits (UppercutPower.Looks). Only looks: it follows the attack
+/// in the Darklings simulation (so it also freezes in hitstop) and disappears as soon as that ends or is interrupted.
 /// </summary>
 [DefaultExecutionOrder(100)] // after FighterSkin has followed the fighter this frame
 public class UppercutSwing : MonoBehaviour
@@ -11,27 +12,33 @@ public class UppercutSwing : MonoBehaviour
     /// <summary>The swing's arc in front of him (degrees, 0 = straight ahead): from the floor to over his head.</summary>
     private const float TailDegrees = -15f, TopDegrees = 85f;
     private const int StepCount = 5, FadeFrames = 10;
+    private const int TrailEveryFrames = 2;
+    private const float CoreSize = 0.82f, DimFadeSeconds = 0.35f;
 
     private static Sprite[] _steps;
 
     private PowerUser _user;
-    private UppercutPower _power;
+    private AttackSO _attack;
+    private UppercutPower.Looks _looks;
     private UppercutPower.Timing _timing;
     private string _label;
     private int _lastFrame = -1;
-    private bool _dust;
+    private bool _dust, _connected;
     private float _offsetY;
-    private SpriteRenderer _renderer;
+    private SpriteRenderer _renderer, _core;
 
     public SpriteRenderer Renderer => _renderer;
+    /// <summary>The bright inside of the super uppercut's swing (null for the normal one).</summary>
+    public SpriteRenderer Core => _core;
 
-    public static UppercutSwing Spawn(PowerUser owner, UppercutPower power, UppercutPower.Timing timing, string label)
+    public static UppercutSwing Spawn(PowerUser owner, AttackSO attack, UppercutPower.Looks looks, UppercutPower.Timing timing, string label)
     {
-        var go = new GameObject($"{power.name}_swing");
+        var go = new GameObject($"{attack.name}_swing");
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, owner.gameObject.scene);
         var swing = go.AddComponent<UppercutSwing>();
         swing._user = owner;
-        swing._power = power;
+        swing._attack = attack;
+        swing._looks = looks;
         swing._timing = timing;
         swing._label = label;
 
@@ -47,6 +54,16 @@ public class UppercutSwing : MonoBehaviour
             swing._renderer.sortingLayerID = skin.sortingLayerID;
             swing._renderer.sortingOrder = skin.sortingOrder + 5;
         }
+        if (looks.glowColor.a > 0f)
+        {
+            var core = new GameObject("core") { layer = go.layer };
+            core.transform.SetParent(go.transform, false);
+            core.transform.localScale = new Vector3(CoreSize, CoreSize, 1f);
+            swing._core = core.AddComponent<SpriteRenderer>();
+            swing._core.enabled = false;
+            swing._core.sortingLayerID = swing._renderer.sortingLayerID;
+            swing._core.sortingOrder = swing._renderer.sortingOrder + 1;
+        }
         return swing;
     }
 
@@ -54,18 +71,44 @@ public class UppercutSwing : MonoBehaviour
     {
         PlayerNetwork me = _user != null ? _user.SimPlayer : null;
         // Over, interrupted (hit out of it) or already the next uppercut.
-        if (me == null || me.state != "Attack" || me.attackNetwork.name != _power.Attack.name || me.animationFrames < _lastFrame)
+        if (me == null || me.state != "Attack" || me.attackNetwork.name != _attack.name || me.animationFrames < _lastFrame)
         {
             Destroy(gameObject);
             return;
         }
-        int frame = _lastFrame = me.animationFrames;
+        int frame = me.animationFrames;
+        bool moved = frame != _lastFrame; // not during the impact freeze
+        _lastFrame = frame;
         if (_user.Skin != null)
         {
             _user.Skin.ShowAction(_label, 0.1f);
             Pose(frame);
         }
         if (frame >= _timing.startup) Swing(me, frame - _timing.startup);
+        if (moved) Trail(me, frame);
+        if (!_connected) Connect(me);
+    }
+
+    /// <summary>Copies of him that stay behind while he leaps.</summary>
+    private void Trail(PlayerNetwork me, int frame)
+    {
+        if (_looks.glowColor.a <= 0f || _user.Skin == null || frame % TrailEveryFrames != 0) return;
+        int leap = frame - _timing.startup;
+        if (leap < 0 || leap > _attack.leapFrames * 2 / 3) return;
+        Color color = _looks.swingColor;
+        color.a = 0.5f;
+        Afterimage.Spawn(_user.Skin.Renderer, color);
+    }
+
+    /// <summary>The moment it hits (not when it is blocked).</summary>
+    private void Connect(PlayerNetwork me)
+    {
+        PlayerNetwork foe = me.otherPlayer;
+        if (foe == null || foe.state != "Airborne" || foe.attackHurtNetwork.name != _attack.name || foe.knockback > 1) return;
+        _connected = true;
+        if (!string.IsNullOrEmpty(_looks.hitSound)) me.sound = _looks.hitSound;
+        if (_looks.stageDim > 0f)
+            StageDim.Play(gameObject.scene, _looks.stageDim, DimFadeSeconds, () => foe.hitstop);
     }
 
     private void Pose(int frame)
@@ -74,22 +117,22 @@ public class UppercutSwing : MonoBehaviour
         if (frame < _timing.startup)
         {
             float t = Mathf.SmoothStep(0f, 1f, (frame + 1f) / _timing.startup);
-            height = 1f - _power.WindUpSquash * t;
-            lean = _power.Lean * t;
+            height = 1f - _looks.windUpSquash * t;
+            lean = _looks.lean * t;
         }
         else if (frame < _timing.startup + _timing.active)
         {
             // Snaps from the duck to fully stretched within two frames.
             float t = Mathf.Clamp01((frame - _timing.startup + 1f) / 2f);
-            height = Mathf.Lerp(1f - _power.WindUpSquash, 1f + _power.RiseStretch, t);
-            lean = Mathf.Lerp(_power.Lean, -_power.Lean, t);
+            height = Mathf.Lerp(1f - _looks.windUpSquash, 1f + _looks.riseStretch, t);
+            lean = Mathf.Lerp(_looks.lean, -_looks.lean, t);
         }
         else
         {
             float t = (frame - _timing.startup - _timing.active + 1f) / Mathf.Max(1, _timing.recovery);
             float left = 1f - Mathf.SmoothStep(0f, 1f, t);
-            height = 1f + _power.RiseStretch * left;
-            lean = -_power.Lean * left;
+            height = 1f + _looks.riseStretch * left;
+            lean = -_looks.lean * left;
         }
         // Wider when he ducks, slimmer when he stretches.
         _user.Skin.SetPose(new Vector2(1f + (1f - height) * 0.6f, height), lean);
@@ -117,9 +160,16 @@ public class UppercutSwing : MonoBehaviour
         transform.position = new Vector3((float)me.position.x, (float)me.position.y + _offsetY, 0f);
         int step = Mathf.CeilToInt(StepCount * (frame + 1f) / _timing.active) - 1;
         _renderer.sprite = SwingSteps()[Mathf.Clamp(step, 0, StepCount - 1)];
-        Color color = _power.SwingColor;
-        color.a *= 1f - Mathf.Clamp01((frame - _timing.active) / (float)FadeFrames);
+        float fade = 1f - Mathf.Clamp01((frame - _timing.active) / (float)FadeFrames);
+        Color color = _looks.swingColor;
+        color.a *= fade;
         _renderer.color = color;
+        if (_core == null) return;
+        _core.enabled = _renderer.enabled;
+        _core.sprite = _renderer.sprite;
+        color = _looks.glowColor;
+        color.a *= fade * fade; // the core burns out first
+        _core.color = color;
     }
 
     private void OnDestroy()

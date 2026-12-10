@@ -39,6 +39,17 @@ public struct AttackNetwork
     public bool projectileDestroyOnHit;
     public bool noCancel;
     public bool singleHit;
+    public int knockdownFrames;
+    public int getUpFrames;
+    public bool bigLaunch;
+    public int leapHeight;
+    public int leapFrames;
+    /// <summary>The animation frame the attacker takes off on. Set by whoever starts the attack: it depends on the animation.</summary>
+    public int leapStart;
+    /// <summary>A hard knockdown straight onto the back, with its own timings (see AttackSO.knockdownFrames).</summary>
+    public readonly bool IsShortKnockdown => hardKnockdown && knockdownFrames > 0;
+    /// <summary>The spectacular short knockdown (see AttackSO.bigLaunch).</summary>
+    public readonly bool IsBigLaunch => IsShortKnockdown && bigLaunch;
 
     public void Serialize(BinaryWriter bw)
     {
@@ -72,6 +83,12 @@ public struct AttackNetwork
         cameraShakerNetwork.Serialize(bw);
         bw.Write(noCancel);
         bw.Write(singleHit);
+        bw.Write(knockdownFrames);
+        bw.Write(getUpFrames);
+        bw.Write(bigLaunch);
+        bw.Write(leapHeight);
+        bw.Write(leapFrames);
+        bw.Write(leapStart);
     }
 
     public void Deserialize(BinaryReader br)
@@ -106,5 +123,11 @@ public struct AttackNetwork
         cameraShakerNetwork.Deserialize(br);
         noCancel = br.ReadBoolean();
         singleHit = br.ReadBoolean();
+        knockdownFrames = br.ReadInt32();
+        getUpFrames = br.ReadInt32();
+        bigLaunch = br.ReadBoolean();
+        leapHeight = br.ReadInt32();
+        leapFrames = br.ReadInt32();
+        leapStart = br.ReadInt32();
     }
 };

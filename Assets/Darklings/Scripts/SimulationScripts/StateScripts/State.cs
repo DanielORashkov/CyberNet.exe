@@ -90,6 +90,11 @@ public class State
             superArmor = attack.superArmor,
             noCancel = attack.noCancel,
             singleHit = attack.singleHit,
+            knockdownFrames = attack.knockdownFrames,
+            getUpFrames = attack.getUpFrames,
+            bigLaunch = attack.bigLaunch,
+            leapHeight = attack.leapHeight,
+            leapFrames = attack.leapFrames,
         };
         if (attack.cameraShaker != null)
         {
