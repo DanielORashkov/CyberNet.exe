@@ -66,8 +66,8 @@ public class ProjectilesSimulation
         {
             DemonVector2 t = (new DemonVector2((DemonFloat)player.shadow.spawnRotation.x * (DemonFloat)player.shadow.flip, (DemonFloat)player.shadow.spawnRotation.y) * (DemonFloat)player.shadow.projectile.speed);
             player.shadow.projectile.position = new DemonVector2(player.shadow.projectile.position.x + t.x, player.shadow.projectile.position.y + t.y);
-            AnimationBox[] hitboxes = ObjectPoolingManager.Instance.GetAssistPoolAnimation(index, player.shadow.projectile.name).GetHitboxes("Idle", player.shadow.projectile.animationFrames);
-            if (hitboxes.Length > 0)
+            List<AnimationBox> hitboxes = ObjectPoolingManager.Instance.GetAssistPoolAnimation(index, player.shadow.projectile.name).GetHitboxes("Idle", player.shadow.projectile.animationFrames);
+            if (hitboxes.Count > 0)
             {
                 player.shadow.projectile.hitbox.size = new DemonVector2((DemonFloat)hitboxes[0].size.x, (DemonFloat)hitboxes[0].size.y);
                 player.shadow.projectile.hitbox.offset = new DemonVector2((DemonFloat)hitboxes[0].offset.x, (DemonFloat)hitboxes[0].offset.y);
@@ -112,8 +112,8 @@ public class ProjectilesSimulation
         if (player.projectiles[i].active)
         {
             player.projectiles[i].position = new DemonVector2(player.projectiles[i].position.x + (player.projectiles[i].speed * player.flip), player.projectiles[i].position.y);
-            AnimationBox[] hitboxes = ObjectPoolingManager.Instance.GetObjectPoolAnimation(index, player.projectiles[i].name).GetHitboxes("Idle", player.projectiles[i].animationFrames);
-            if (hitboxes.Length > 0)
+            List<AnimationBox> hitboxes = ObjectPoolingManager.Instance.GetObjectPoolAnimation(index, player.projectiles[i].name).GetHitboxes("Idle", player.projectiles[i].animationFrames);
+            if (hitboxes.Count > 0)
             {
                 player.projectiles[i].hitbox.size = new DemonVector2((DemonFloat)hitboxes[0].size.x, (DemonFloat)hitboxes[0].size.y);
                 player.projectiles[i].hitbox.offset = new DemonVector2((DemonFloat)hitboxes[0].offset.x, (DemonFloat)hitboxes[0].offset.y);

@@ -1,6 +1,7 @@
 using Demonics.Manager;
 using SharedGame;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class GameSimulationView : MonoBehaviour, IGameView
@@ -43,9 +44,24 @@ public class GameSimulationView : MonoBehaviour, IGameView
             {
                 _trainingMenu.SetState(i, playersGss[i].state);
                 _trainingMenu.FramedataValue(i, playersGss[i].resultAttack);
-                if (!playersGss[i].hitstop)
-                    _trainingMenu.FramedataMeterValue(i, playersGss[i].framedataEnum);
             }
+        }
+    }
+
+    private void OnEnable() => GameManager.AfterFrame += AfterFrame;
+    private void OnDisable() => GameManager.AfterFrame -= AfterFrame;
+
+    /// <summary>CyberNet: what has to see every fight frame, also when several of them run before the next drawn one.</summary>
+    private void AfterFrame()
+    {
+        var playersGss = GameSimulation._players;
+        if (playerViews.Length != playersGss.Length)
+            return;
+        for (int i = 0; i < playersGss.Length; ++i)
+        {
+            playerViews[i].PlayerSimulation.AfterFrame(playersGss[i]);
+            if (SceneSettings.IsTrainingMode && !playersGss[i].hitstop)
+                _trainingMenu.FramedataMeterValue(i, playersGss[i].framedataEnum);
         }
         if (SceneSettings.IsTrainingMode)
         {
@@ -57,10 +73,10 @@ public class GameSimulationView : MonoBehaviour, IGameView
     {
         for (int i = 0; i < effects.Length; i++)
         {
-            GameObject[] effectObjects = ObjectPoolingManager.Instance.GetPool(index, effects[i].name);
-            if (effectObjects.Length > 0)
+            List<GameObject> effectObjects = ObjectPoolingManager.Instance.GetPool(index, effects[i].name);
+            if (effectObjects.Count > 0)
             {
-                for (int j = 0; j < effectObjects.Length; j++)
+                for (int j = 0; j < effectObjects.Count; j++)
                 {
                     effectObjects[j].SetActive(effects[i].effectGroups[j].active);
                     if (!effectObjects[j].activeSelf)
@@ -72,7 +88,7 @@ public class GameSimulationView : MonoBehaviour, IGameView
                     }
                     else
                     {
-                        effectObjects[j].transform.position = new Vector2((int)effects[i].effectGroups[j].position.x, (int)effects[i].effectGroups[j].position.y);
+                        effectObjects[j].transform.position = new Vector2((float)effects[i].effectGroups[j].position.x, (float)effects[i].effectGroups[j].position.y);
                         effectObjects[j].GetComponent<SpriteRenderer>().flipX = effects[i].effectGroups[j].flip;
                         if (!effectObjects[j].TryGetComponent(out PlayerGhost playerGhost))
                         {
@@ -86,15 +102,15 @@ public class GameSimulationView : MonoBehaviour, IGameView
 
     public static void UpdateParticles(int index, EffectNetwork particle, DemonVector2 position, Vector3 flip = default)
     {
-        GameObject[] particlesObjects = ObjectPoolingManager.Instance.GetParticlePool(index, particle.name);
-        if (particlesObjects.Length > 0)
+        List<GameObject> particlesObjects = ObjectPoolingManager.Instance.GetParticlePool(index, particle.name);
+        if (particlesObjects.Count > 0)
         {
-            for (int i = 0; i < particlesObjects.Length; i++)
+            for (int i = 0; i < particlesObjects.Count; i++)
             {
                 if (!particlesObjects[i].activeSelf)
                 {
                     particlesObjects[i].SetActive(true);
-                    particlesObjects[i].transform.position = new Vector2((int)position.x, (int)position.y);
+                    particlesObjects[i].transform.position = new Vector2((float)position.x, (float)position.y);
                     if (flip != default)
                         particlesObjects[i].transform.localRotation = Quaternion.Euler(flip.x, flip.y, flip.z);
                     return;
@@ -106,15 +122,15 @@ public class GameSimulationView : MonoBehaviour, IGameView
     {
         for (int i = 0; i < projectiles.Length; i++)
         {
-            GameObject[] projectileObjects = ObjectPoolingManager.Instance.GetProjectilePool(index, projectiles[i].name);
-            if (projectileObjects.Length > 0)
+            List<GameObject> projectileObjects = ObjectPoolingManager.Instance.GetProjectilePool(index, projectiles[i].name);
+            if (projectileObjects.Count > 0)
             {
-                for (int j = 0; j < projectileObjects.Length; j++)
+                for (int j = 0; j < projectileObjects.Count; j++)
                 {
                     projectileObjects[j].SetActive(projectiles[i].active);
                     if (projectiles[i].active)
                     {
-                        projectileObjects[j].transform.position = new Vector2((int)projectiles[i].position.x, (int)projectiles[i].position.y);
+                        projectileObjects[j].transform.position = new Vector2((float)projectiles[i].position.x, (float)projectiles[i].position.y);
                         projectileObjects[j].GetComponent<SpriteRenderer>().flipX = projectiles[i].flip;
                         projectileObjects[j].GetComponent<DemonicsAnimator>().SetAnimation("Idle", projectiles[i].animationFrames);
                         ShowAttack(projectileObjects[j].transform.GetChild(0).GetComponent<CollisionVisualizer>(), projectiles[i].hitbox);
@@ -145,7 +161,7 @@ public class GameSimulationView : MonoBehaviour, IGameView
             assistObject.SetActive(shadow.projectile.active);
             if (shadow.projectile.active)
             {
-                assistObject.transform.position = new Vector2((int)shadow.projectile.position.x, (int)shadow.projectile.position.y);
+                assistObject.transform.position = new Vector2((float)shadow.projectile.position.x, (float)shadow.projectile.position.y);
                 assistObject.transform.right = new Vector2((float)shadow.spawnRotation.x, (float)shadow.spawnRotation.y * shadow.flip);
                 assistObject.GetComponent<SpriteRenderer>().flipX = shadow.projectile.flip;
                 assistObject.GetComponent<DemonicsAnimator>().SetAnimation("Idle", shadow.projectile.animationFrames);

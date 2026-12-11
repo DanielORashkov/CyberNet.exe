@@ -37,8 +37,9 @@ public class InputHistoryImage : MonoBehaviour
 
     public void UpdateFramesDisplay()
     {
-        if (_frame < 99)
-            _frame++;
+        if (_frame >= 99)
+            return;
+        _frame++;
         _framesText.text = _frame.ToString();
     }
 }

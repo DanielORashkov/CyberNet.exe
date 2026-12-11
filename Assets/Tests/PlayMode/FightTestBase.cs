@@ -14,7 +14,8 @@ public enum Move { Uppercut, SuperFireball, SuperUppercut }
 public abstract class FightTestBase
 {
     protected const string Attack = "6H", SuperAttack = "8H";
-    protected const float Close = 24f, OutOfRange = 60f;
+    /// <summary>The uppercuts don't reach him out of range; far away no attack at all does (the medium ones slide forward).</summary>
+    protected const float Close = 24f, OutOfRange = 60f, FarAway = 100f;
 
     protected Keyboard _keyboard;
     protected InputSettings.BackgroundBehavior _oldBackground;
@@ -182,6 +183,27 @@ public abstract class FightTestBase
         yield return Frames(4); // face each other
         Assert.AreEqual(facing, _me.flip, "Facing");
         Assert.AreEqual(facing > 0, _user.FacingRight, "Facing");
+    }
+
+    /// <summary>Fight frames so far.</summary>
+    protected static int Now => DemonicsWorld.Frame;
+
+    protected static bool IsFree(PlayerNetwork p) => p.state is "Idle" or "Walk" or "Crouch";
+
+    /// <summary>Place, for the tests that do it many times: with a full burst gauge, no super meter and the clock wound back.</summary>
+    protected IEnumerator Ready(float distance)
+    {
+        GameSimulation.Timer = GameSimulation._timerMax;
+        yield return Place(distance);
+        _me.shadowGauge = _foe.shadowGauge = GameSimulation.maxShadowGauge;
+        _me.arcanaGauge = 0;
+        yield return Frames(10);
+    }
+
+    protected IEnumerator Until(System.Func<bool> condition, string what, int frames = 400)
+    {
+        for (int i = 0; i < frames && !condition(); i++) yield return null;
+        Assert.IsTrue(condition(), $"{what}: not within {frames} frames ({_me.state}, {_foe.state})");
     }
 
     protected static void ReleaseFoe()

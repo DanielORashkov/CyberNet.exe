@@ -4,6 +4,7 @@ public class HurtState : HurtParentState
 {
     public override void UpdateLogic(PlayerNetwork player)
     {
+        player.animation = "Hurt";
         if (!player.enter)
         {
             OnEnter(player);
@@ -15,12 +16,12 @@ public class HurtState : HurtParentState
                 player.animationFrames++;
             }
         base.UpdateLogic(player);
-        player.animation = "Hurt";
         player.velocity = DemonVector2.Zero;
 
         ToIdleState(player);
         ToHurtState(player);
-        ToPsychicBurstState(player);
+        if (!Left(player))
+            ToPsychicBurstState(player);
     }
     private void ToIdleState(PlayerNetwork player)
     {
@@ -92,7 +93,7 @@ public class HurtState : HurtParentState
         DemonVector2 nextPosition = DemonVector2.Zero;
         if (player.attackHurtNetwork.knockbackArc == 0 || player.attackHurtNetwork.softKnockdown)
         {
-            nextPosition = new DemonVector2(nextX, player.position.y);
+            nextPosition = new DemonVector2(DemonFloat.Lerp(player.pushbackStart.x, player.pushbackEnd.x, Shoved(ratio)), player.position.y);
         }
         else
         {

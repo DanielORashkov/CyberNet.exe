@@ -63,7 +63,7 @@ public class Fireball : MonoBehaviour
 
     private void Update()
     {
-        float step = _power.Speed * Time.deltaTime;
+        float step = _power.Speed * FightClock.Main.Seconds; // as fast as the rest of the fight
         step = Mathf.Min(step, _range - _travelled);
         transform.position += Vector3.right * (_direction * step);
         _travelled += step;

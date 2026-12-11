@@ -36,7 +36,7 @@ public class UppercutPower : PowerItem
         public string hitSound = "";
     }
 
-    private static readonly string[] NeutralStates = { "Idle", "Walk", "Crouch" };
+    private static readonly string[] NeutralStates = { "Idle", "Walk", "Crouch", "Run" };
 
     [Tooltip("The attack's values (damage, knockback, stun, sounds). The fighter's AnimationSO needs an animation with the same name: its cels are the timing and the hitbox.")]
     [SerializeField] private AttackSO _attack = default;
@@ -64,10 +64,13 @@ public class UppercutPower : PowerItem
     /// <summary>Only the heavy button, alone or together with medium (O).</summary>
     public static bool UsesButton(AttackButton button) => button == AttackButton.Heavy || button == AttackButton.MediumHeavy;
 
+    public override bool IsReady(PowerUser user, AttackButton button) =>
+        AttackFor(button) != null && UsesButton(button) && user.SuperMeter >= MeterCostFor(button);
+
     public override bool TryActivate(PowerUser user, AttackButton button)
     {
+        if (!IsReady(user, button)) return false;
         AttackSO attack = AttackFor(button);
-        if (attack == null || !UsesButton(button)) return false;
         PlayerNetwork me = user.SimPlayer;
         // The simulation has the last word: not while being hit, not before the round starts or after a KO.
         if (me == null || !GameSimulation.Run || Array.IndexOf(NeutralStates, me.state) < 0) return false;
@@ -76,9 +79,7 @@ public class UppercutPower : PowerItem
             Debug.LogWarning($"[CyberNet] {me.playerStats.name} has no '{attack.name}' animation with a hitbox, so he can't use {DisplayName}.");
             return false;
         }
-        int cost = MeterCostFor(button);
-        if (me.arcanaGauge < cost) return false; // not enough super meter
-        me.arcanaGauge -= cost;
+        me.arcanaGauge -= MeterCostFor(button);
 
         // The same steps as State.Attack, with this power's attack instead of the standing / crouching normal.
         me.pushbackDuration = 0;

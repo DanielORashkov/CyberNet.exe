@@ -1,51 +1,70 @@
-
 using UnityEngine;
 
 public class GroundParentState : State
 {
+    /// <summary>CyberNet: a double tap only starts a dash from standing or walking.</summary>
+    protected virtual bool CanDash => false;
+
     public override void UpdateLogic(PlayerNetwork player)
     {
         base.UpdateLogic(player);
         player.canDoubleJump = true;
         player.hasJumped = false;
         player.canJump = true;
+        player.juggleBounce = false;
         // CyberNet: Arcana, Blue / Red Frenzy and the Assist are removed; M is the Psychic Burst.
         if (ToPsychicBurstState(player))
             return;
-        ToGrabState(player);
-        if (ToAttackState(player))
+        if (ToPressedMove(player))
             return;
         ToHurtState(player);
     }
 
-    public bool ToAttackState(PlayerNetwork player)
+    /// <summary>CyberNet: the newest attack, throw or dash that was pressed now or a moment too early.</summary>
+    private bool ToPressedMove(PlayerNetwork player)
     {
-        if (player.inputBuffer.CurrentTrigger().pressed)
+        int buttons = InputBufferNetwork.Attacks | InputBufferNetwork.Throws;
+        if (CanDash)
+            buttons |= InputBufferNetwork.Dashes;
+        int press = player.inputBuffer.Find(buttons, EarlyPress(player));
+        if (press < 0)
+            return false;
+        switch (player.inputBuffer.triggers[press].inputEnum)
         {
-            Attack(player);
-            return true;
+            case InputEnum.Throw:
+                player.inputBuffer.Use(press);
+                player.attackNetwork = SetAttack(player.attackInput, PlayerComboSystem.GetThrow(player.playerStats));
+                EnterState(player, "Grab");
+                break;
+            case InputEnum.ForwardDash:
+            case InputEnum.BackDash:
+                player.dashDirection = player.inputBuffer.triggers[press].inputEnum == InputEnum.ForwardDash ? 1 : -1;
+                player.inputBuffer.Use(press);
+                EnterState(player, "Dash");
+                break;
+            default:
+                Attack(player, press);
+                break;
         }
-        return false;
+        return Left(player);
     }
 
-    private void ToGrabState(PlayerNetwork player)
+    /// <summary>CyberNet: up is held, or was tapped a moment too early.</summary>
+    protected bool ToPreJumpState(PlayerNetwork player)
     {
-        if (player.inputBuffer.CurrentTrigger().pressed && player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Throw)
-        {
-            AttackSO attack = PlayerComboSystem.GetThrow(player.playerStats);
-            player.attackNetwork = SetAttack(player.attackInput, attack);
-            EnterState(player, "Grab");
-        }
+        int x = 0;
+        if (player.direction.y <= 0 && (player.isAi || !player.inputBuffer.FindJump(FightTiming.EarlyJump, out x)))
+            return false;
+        player.jumpDirection = player.direction.x != 0 ? player.direction.x : x;
+        player.runJump = false;
+        EnterState(player, "PreJump");
+        return true;
     }
+
     private void ToHurtState(PlayerNetwork player)
     {
         if (IsColliding(player))
         {
-            if (player.attackHurtNetwork.attackType == AttackTypeEnum.Throw)
-            {
-                EnterState(player, "Grabbed");
-                return;
-            }
             if (player.attackHurtNetwork.attackType == AttackTypeEnum.Throw)
             {
                 EnterState(player, "Grabbed");

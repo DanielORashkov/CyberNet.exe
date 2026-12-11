@@ -10,6 +10,7 @@ public class GiveUpState : State
             GameSimulation.GlobalHitstop = 1;
             player.velocity = DemonVector2.Zero;
             player.enter = true;
+            player.animation = "Death";
             player.animationFrames = 0;
             player.player.StopShakeCoroutine();
             GameplayManager.Instance.RoundOver(true);

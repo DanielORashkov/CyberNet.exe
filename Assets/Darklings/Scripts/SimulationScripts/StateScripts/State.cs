@@ -42,26 +42,55 @@ public class State
             return true;
         return false;
     }
-    protected void Attack(PlayerNetwork player, bool air = false)
+    /// <summary>CyberNet: he went into another state during this fight frame, so this one is over.</summary>
+    protected bool Left(PlayerNetwork player) => player.CurrentState != this;
+
+    /// <summary>
+    /// CyberNet: how old a press may be and still start a move: for the player a moment too early counts as well,
+    /// for the CPU only the frame itself and the next one, as before.
+    /// </summary>
+    protected static int EarlyPress(PlayerNetwork player) => player.isAi ? 1 : FightTiming.EarlyPress;
+
+    /// <summary>
+    /// Starts the attack of this press (from inputBuffer.Find). It is a crouching one if down is held now or was held
+    /// together with the button.
+    /// </summary>
+    protected void Attack(PlayerNetwork player, int press, bool air = false)
     {
-        if ((player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Light || player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Medium
-        || player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Heavy))
-        {
-            player.pushbackDuration = 0;
-            player.attackInput = player.inputBuffer.CurrentTrigger().inputEnum;
-            player.isCrouch = false;
-            player.isAir = air;
-            if ((player.direction.y < 0) || player.inputBuffer.RecentDownInput())
-                player.isCrouch = true;
-            if (player.isAir)
-                player.isCrouch = false;
-            AttackSO attack = PlayerComboSystem.GetComboAttack(player.playerStats, player.attackInput, new Vector2(player.direction.x * player.flip, player.direction.y), player.isAir);
-            if (attack != null)
-            {
-                player.attackNetwork = SetAttack(player.attackInput, attack);
-                EnterState(player, "Attack");
-            }
-        }
+        InputItemNetwork input = player.inputBuffer.triggers[press];
+        bool crouch = player.direction.y < 0 || input.crouch && !player.isAi;
+        AttackSO attack = PlayerComboSystem.GetComboAttack(player.playerStats, input.inputEnum, new Vector2(player.direction.x * player.flip, crouch ? -1 : 0), air);
+        if (attack == null)
+            return;
+        player.inputBuffer.Use(press);
+        player.pushbackDuration = 0;
+        player.attackInput = input.inputEnum;
+        player.isAir = air;
+        player.isCrouch = crouch && !air;
+        player.attackNetwork = SetAttack(player.attackInput, attack);
+        EnterState(player, "Attack");
+    }
+
+    /// <summary>CyberNet: a hop up into the air over a few frames, so that he does not jump from one spot to the next.</summary>
+    protected static void Rise(PlayerNetwork player)
+    {
+        if (player.rise <= (DemonFloat)0)
+            return;
+        DemonFloat step = player.rise / 2;
+        if (step < (DemonFloat)1)
+            step = player.rise < (DemonFloat)1 ? player.rise : (DemonFloat)1;
+        player.position = new DemonVector2(player.position.x, player.position.y + step);
+        player.rise -= step;
+    }
+
+    /// <summary>
+    /// CyberNet: the share of the way he has been pushed after this share of the time (0 to 1): a hard shove at first that
+    /// slows down until he stands, instead of one speed that starts and stops dead. The distance and the time stay the same.
+    /// </summary>
+    protected static DemonFloat Shoved(DemonFloat time)
+    {
+        DemonFloat rest = (DemonFloat)1 - time;
+        return (DemonFloat)1 - rest * rest;
     }
     public static AttackNetwork SetAttack(InputEnum input, AttackSO attack)
     {
@@ -235,6 +264,7 @@ public class State
             player.framedataEnum = Demonics.FramedataTypesEnum.None;
             player.enter = skipEnter;
             player.state = name;
+            player.statesEntered++;
             StateSimulation.SetState(player);
             player.CurrentState.UpdateLogic(player);
         }
@@ -302,7 +332,8 @@ public class State
         player.comboLocked = false;
         CheckTrainingComboEnd(player);
     }
-    protected bool IsColliding(PlayerNetwork player)
+    /// <param name="throwable">CyberNet: false = a throw goes past him (in the air, or in a back dash).</param>
+    protected bool IsColliding(PlayerNetwork player, bool throwable = true)
     {
         if (player.invincible && player.health <= 0)
             return false;
@@ -366,7 +397,7 @@ public class State
         }
         if (DemonicsCollider.Colliding(player.otherPlayer.hitbox, player.hurtbox) && !player.otherPlayer.hitbox.enter)
         {
-            if (player.otherPlayer.attackNetwork.attackType == AttackTypeEnum.Throw && player.stunFrames == 0 && (DemonFloat)player.position.y > DemonicsPhysics.GROUND_POINT)
+            if (player.otherPlayer.attackNetwork.attackType == AttackTypeEnum.Throw && (!throwable || player.stunFrames == 0 && (DemonFloat)player.position.y > DemonicsPhysics.GROUND_POINT))
                 return false;
             player.attackHurtNetwork = player.otherPlayer.attackNetwork;
             GameSimulation.Hitstop = player.attackHurtNetwork.hitstop;
@@ -424,10 +455,12 @@ public class State
     /// <summary>Psychic Burst on the burst button (M) with a full gauge: from hitstun, blockstun or neutral.</summary>
     protected bool ToPsychicBurstState(PlayerNetwork player)
     {
-        if (player.inputBuffer.CurrentTrigger().pressed && player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Assist)
+        int press = player.inputBuffer.Find(InputBufferNetwork.Bursts, EarlyPress(player));
+        if (press >= 0)
         {
             if (player.shadowGauge >= GameSimulation.maxShadowGauge)
             {
+                player.inputBuffer.Use(press);
                 ResetCombo(player);
                 player.player.PlayerUI.UpdateHealthDamaged(player.healthRecoverable);
                 player.velocity = DemonVector2.Zero;

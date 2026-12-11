@@ -13,6 +13,8 @@ public class UppercutSwing : MonoBehaviour
     private const float TailDegrees = -15f, TopDegrees = 85f;
     private const int StepCount = 5, FadeFrames = 10;
     private const int TrailEveryFrames = 2;
+    /// <summary>Frames from the duck to fully stretched. The first one comes before he can hit, the second one can.</summary>
+    private const int SpringFrames = 3;
     private const float CoreSize = 0.82f, DimFadeSeconds = 0.35f;
 
     private static Sprite[] _steps;
@@ -23,6 +25,7 @@ public class UppercutSwing : MonoBehaviour
     private UppercutPower.Timing _timing;
     private string _label;
     private int _lastFrame = -1;
+    private float _poseFrame;
     private bool _dust, _connected;
     private float _offsetY;
     private SpriteRenderer _renderer, _core;
@@ -82,7 +85,9 @@ public class UppercutSwing : MonoBehaviour
         if (_user.Skin != null)
         {
             _user.Skin.ShowAction(_label, 0.1f);
-            Pose(frame);
+            // One frame at a time, also when the screen shows more pictures than that.
+            _poseFrame = Mathf.MoveTowards(_poseFrame, frame, FightClock.Main.Frames);
+            Pose(_poseFrame);
         }
         if (frame >= _timing.startup) Swing(me, frame - _timing.startup);
         if (moved) Trail(me, frame);
@@ -111,19 +116,19 @@ public class UppercutSwing : MonoBehaviour
             StageDim.Play(gameObject.scene, _looks.stageDim, DimFadeSeconds, () => foe.hitstop);
     }
 
-    private void Pose(int frame)
+    private void Pose(float frame)
     {
         float height, lean;
-        if (frame < _timing.startup)
+        float ducked = _timing.startup - 2f; // he springs up from this frame on
+        if (frame < ducked)
         {
-            float t = Mathf.SmoothStep(0f, 1f, (frame + 1f) / _timing.startup);
+            float t = Mathf.SmoothStep(0f, 1f, (frame + 1f) / (ducked + 1f));
             height = 1f - _looks.windUpSquash * t;
             lean = _looks.lean * t;
         }
         else if (frame < _timing.startup + _timing.active)
         {
-            // Snaps from the duck to fully stretched within two frames.
-            float t = Mathf.Clamp01((frame - _timing.startup + 1f) / 2f);
+            float t = Mathf.Clamp01((frame - ducked) / SpringFrames);
             height = Mathf.Lerp(1f - _looks.windUpSquash, 1f + _looks.riseStretch, t);
             lean = Mathf.Lerp(_looks.lean, -_looks.lean, t);
         }
@@ -157,7 +162,7 @@ public class UppercutSwing : MonoBehaviour
                 me.SetParticle("Jump", me.position); // he pushes off the ground
             }
         }
-        transform.position = new Vector3((float)me.position.x, (float)me.position.y + _offsetY, 0f);
+        transform.position = me.DrawnPosition + new Vector2(0f, _offsetY);
         int step = Mathf.CeilToInt(StepCount * (frame + 1f) / _timing.active) - 1;
         _renderer.sprite = SwingSteps()[Mathf.Clamp(step, 0, StepCount - 1)];
         float fade = 1f - Mathf.Clamp01((frame - _timing.active) / (float)FadeFrames);
@@ -170,11 +175,6 @@ public class UppercutSwing : MonoBehaviour
         color = _looks.glowColor;
         color.a *= fade * fade; // the core burns out first
         _core.color = color;
-    }
-
-    private void OnDestroy()
-    {
-        if (_user != null && _user.Skin != null) _user.Skin.ClearPose();
     }
 
     /// <summary>The swing at each step of the way up: a crescent with a thin tail and a thick head, 1 unit across.</summary>

@@ -34,9 +34,8 @@ public class PlayerMovement : MonoBehaviour
         CheckKnockback();
     }
 
-    public void SetPosition(DemonVector2 position)
+    public void SetPosition(Vector2 position)
     {
-        Vector2Int fixedPosition = new Vector2Int((int)(position.x * 1) / 1, (int)(position.y * 1) / 1);
         Physics.SetPositionWithRender(new DemonVector2((DemonFloat)position.x, (DemonFloat)position.y));
     }
 

@@ -39,9 +39,13 @@ public class Player : MonoBehaviour, IHitstop
     public DemonFloat ArcanaGauge { get; set; }
     public Assist Assist { get { return _assist; } private set { } }
     private Audio _audio;
+    private float _cameraHeight;
+    private Vector2 _cameraAt, _cameraSpeed, _drawnAt;
+    private bool _cameraPlaced;
 
     void Awake()
     {
+        _cameraHeight = _cameraPoint.localPosition.y;
         _playerMovement = GetComponent<PlayerMovement>();
         _playerComboSystem = GetComponent<PlayerComboSystem>();
         PlayerSimulation = GetComponent<PlayerSimulation>();
@@ -245,12 +249,37 @@ public class Player : MonoBehaviour, IHitstop
     public int ConnectionProgress { get; private set; }
     public void Simulate(PlayerNetwork playerGs, PlayerConnectionInfo info)
     {
-        _playerMovement.SetPosition(playerGs.position);
+        _playerMovement.SetPosition(playerGs.DrawnPosition);
         _playerUI.SetHealth(playerGs.health);
         _playerUI.SetRecoverableHealth(playerGs.healthRecoverable);
         _playerUI.SetAssist(playerGs.shadowGauge);
         Flip(playerGs.flip);
+        MoveCameraPoint(playerGs);
         NetworkDebug(info);
+    }
+
+    /// <summary>
+    /// CyberNet: the camera looks at the middle between this point of both fighters. The point glides after him, or every
+    /// hit, dash and landing would jerk the whole picture. While he is thrown it waits where he is going to land.
+    /// </summary>
+    private void MoveCameraPoint(PlayerNetwork playerGs)
+    {
+        Vector2 drawn = playerGs.DrawnPosition;
+        bool thrown = playerGs.state == "Grabbed" && playerGs.otherPlayer.state == "Throw";
+        Vector2 wanted = thrown ? ThrowState.Landing(playerGs.otherPlayer) : drawn;
+        float glide = thrown ? 2f * FightTiming.CameraGlide : FightTiming.CameraGlide; // he takes a while to get there
+        // No fighter is this fast: he was put somewhere else, for a new round.
+        float far = 40f * Mathf.Max(1f, FightClock.Main.Frames);
+        if (!_cameraPlaced || (drawn - _drawnAt).sqrMagnitude > far * far)
+        {
+            _cameraAt = wanted;
+            _cameraSpeed = Vector2.zero;
+            _cameraPlaced = true;
+        }
+        else if (FightClock.Main.Frames > 0f)
+            _cameraAt = Vector2.SmoothDamp(_cameraAt, wanted, ref _cameraSpeed, glide / FightTiming.FramesPerSecond, Mathf.Infinity, FightClock.Main.Seconds);
+        _drawnAt = drawn;
+        _cameraPoint.position = new Vector3(_cameraAt.x, _cameraAt.y + _cameraHeight, 0f);
     }
 
     private void NetworkDebug(PlayerConnectionInfo info)

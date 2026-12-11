@@ -13,6 +13,8 @@ public class PsychicBurstState : State
     /// <summary>Frames from the start of the burst during which nothing can hit the user.</summary>
     public const int InvulnerableFrames = 30;
     public const int DurationFrames = 60;
+    /// <summary>He hops off the ground (or higher up) with the blast.</summary>
+    private const int HopHeight = 15;
 
     public override void UpdateLogic(PlayerNetwork player)
     {
@@ -39,20 +41,24 @@ public class PsychicBurstState : State
             SetTopPriority(player);
             CheckFlip(player);
             player.enter = true;
+            player.animation = "Shadowbreak";
             player.animationFrames = 0;
             player.sound = "Shadowbreak";
             player.canChainAttack = false;
             player.usedPsychicBurst = true;
-            player.position = new DemonVector2(player.position.x, player.position.y + 15);
+            DemonFloat blastHeight = player.position.y + HopHeight + player.pushbox.size.y;
+            player.rise = (DemonFloat)HopHeight;
+            Rise(player);
             if (player.player.IsPlayerOne)
                 GameplayManager.Instance.SetCameraTargets(0.8f, 0.2f);
             else
                 GameplayManager.Instance.SetCameraTargets(0.2f, 0.8f);
             player.InitializeProjectile("Shadowbreak", player.attackNetwork, (DemonFloat)0, 0, false);
-            player.SetProjectile("Shadowbreak", new DemonVector2(player.position.x, player.position.y + player.pushbox.size.y), false);
+            player.SetProjectile("Shadowbreak", new DemonVector2(player.position.x, blastHeight), false);
             CameraShake.Instance.Shake(player.attackNetwork.cameraShakerNetwork);
             return;
         }
+        Rise(player);
         player.velocity = DemonVector2.Zero;
         player.animation = "Shadowbreak";
         player.animationFrames++;
@@ -60,7 +66,8 @@ public class PsychicBurstState : State
             ExternalHits.Discard(player); // invulnerable: hits pass through
         else
             ToHurtState(player);
-        ToFallState(player);
+        if (!Left(player))
+            ToFallState(player);
     }
     private void ToFallState(PlayerNetwork player)
     {

@@ -6,11 +6,13 @@ using UnityEngine.InputSystem;
 /// Added to the villain's fighter at runtime. Reads his stick + J/K/L, detects motions and fires the
 /// matching power from his inventory. When a power goes off, the Darklings normal attack for that
 /// button press is cancelled, like a special move replacing a normal in a fighting game.
+/// A motion + button that comes a moment too early, while he is still busy with the move before, is kept and goes off
+/// as soon as he is free (FightTiming.EarlyPower).
 /// </summary>
 [DefaultExecutionOrder(-600)] // before GameManager (-500) reads the Darklings input flags this frame
 public class PowerUser : MonoBehaviour
 {
-    private static readonly string[] ActingAnimations = { "Idle", "WalkForward", "WalkBackward", "Crouch" };
+    private static readonly string[] ActingAnimations = { "Idle", "WalkForward", "WalkBackward", "Crouch", "Run" };
 
     private Player _player;
     private PowerInventory _inventory;
@@ -23,6 +25,11 @@ public class PowerUser : MonoBehaviour
 
     /// <summary>Powers whose motion was just done, latest motion first (reused list).</summary>
     private readonly System.Collections.Generic.List<(PowerItem item, float completedAt)> _performed = new System.Collections.Generic.List<(PowerItem, float)>();
+
+    /// <summary>Powers pressed too early, waiting until he is free (empty = none), the button and the fight frame it was pressed in.</summary>
+    private readonly System.Collections.Generic.List<(PowerItem item, float completedAt)> _early = new System.Collections.Generic.List<(PowerItem, float)>();
+    private AttackButton _earlyButton;
+    private int _earlySince, _earlyFrame;
 
     public readonly MotionInputReader Motion = new MotionInputReader();
     public Player Player => _player;
@@ -57,14 +64,38 @@ public class PowerUser : MonoBehaviour
             _medium = _playerInput.actions.FindAction("Medium");
             _heavy = _playerInput.actions.FindAction("Heavy");
         }
+        if (_move != null)
+        {
+            _move.performed += FeedMotion;
+            _move.canceled += FeedMotion;
+        }
+    }
+
+    private void OnEnable() => SharedGame.GameManager.BeforeFrame += TryEarlyPower;
+
+    private void OnDisable() => SharedGame.GameManager.BeforeFrame -= TryEarlyPower;
+
+    private void OnDestroy()
+    {
+        if (_move == null) return;
+        _move.performed -= FeedMotion;
+        _move.canceled -= FeedMotion;
+    }
+
+    /// <summary>Every change of direction, also when two come between two drawn frames: a quick motion must not lose a step.</summary>
+    private void FeedMotion(InputAction.CallbackContext context) => FeedMotion(context.ReadValue<Vector2>());
+
+    private void FeedMotion(Vector2 stick)
+    {
+        if (_player != null)
+            Motion.Feed(MotionInputReader.ToNumpad(Mathf.RoundToInt(stick.x), Mathf.RoundToInt(stick.y), FacingRight), Time.time);
     }
 
     private void Update()
     {
         if (_player == null || _move == null) return;
 
-        Vector2 stick = _move.ReadValue<Vector2>();
-        Motion.Feed(MotionInputReader.ToNumpad(Mathf.RoundToInt(stick.x), Mathf.RoundToInt(stick.y), FacingRight), Time.time);
+        FeedMotion(_move.ReadValue<Vector2>());
 
         bool mediumPressed = _medium != null && _medium.WasPressedThisFrame();
         bool heavyPressed = _heavy != null && _heavy.WasPressedThisFrame();
@@ -83,16 +114,20 @@ public class PowerUser : MonoBehaviour
     /// </summary>
     public bool HandleButton(AttackButton button, float time)
     {
-        bool fired = TryPowers(button, time);
+        _early.Clear(); // the newest press counts
+        FindPerformed(time);
+        bool canAct = CanAct();
+        bool fired = canAct && TryPowers(button, _performed, time);
+        if (!canAct) KeepForLater(button, time);
         if (!fired && button == AttackButton.MediumHeavy)
             ClearDarklingsFlag(AttackButton.Medium);
         return fired;
     }
 
-    private bool TryPowers(AttackButton button, float time)
+    private void FindPerformed(float time)
     {
-        if (_inventory == null || !CanAct()) return false;
         _performed.Clear();
+        if (_inventory == null) return;
         foreach (PowerItem item in _inventory.Items)
         {
             if (item == null) continue;
@@ -102,9 +137,43 @@ public class PowerUser : MonoBehaviour
             while (i > 0 && _performed[i - 1].completedAt < completedAt) i--;
             _performed.Insert(i, (item, completedAt));
         }
-        foreach ((PowerItem item, _) in _performed)
+    }
+
+    /// <summary>He is still busy: remember the powers that would go off if he were free.</summary>
+    private void KeepForLater(AttackButton button, float time)
+    {
+        foreach ((PowerItem item, float completedAt) in _performed)
         {
             if (button == AttackButton.MediumHeavy && item.Motion != _performed[0].item.Motion) break;
+            if (CooldownLeft(item, time) <= 0f && item.IsReady(this, button)) _early.Add((item, completedAt));
+        }
+        _earlyButton = button;
+        _earlySince = _earlyFrame = GameSimulation.FramesStatic;
+    }
+
+    /// <summary>Before every fight frame, so it comes before the normal attack that waits for the same moment.</summary>
+    private void TryEarlyPower()
+    {
+        if (_early.Count == 0) return;
+        PlayerNetwork me = SimPlayer;
+        // Too long ago, or the press has become a normal attack after all (a chain, or an attack in the air).
+        if (me == null || !GameSimulation.Run || GameSimulation.FramesStatic - _earlyFrame > FightTiming.EarlyPower
+            || me.inputBuffer.WasUsed(PowerItem.InputOf(_earlyButton), _earlySince))
+        {
+            _early.Clear();
+            return;
+        }
+        if (me.state == "Dash") _earlyFrame = GameSimulation.FramesStatic; // like the normal attacks: right after the dash
+        if (!CanAct()) return;
+        TryPowers(_earlyButton, _early, Time.time);
+        _early.Clear();
+    }
+
+    private bool TryPowers(AttackButton button, System.Collections.Generic.List<(PowerItem item, float completedAt)> powers, float time)
+    {
+        foreach ((PowerItem item, _) in powers)
+        {
+            if (button == AttackButton.MediumHeavy && item.Motion != powers[0].item.Motion) break;
             if (CooldownLeft(item, time) > 0f) continue;
             if (!item.TryActivate(this, button)) continue;
             _readyAt[item] = time + item.Cooldown;
@@ -135,6 +204,13 @@ public class PowerUser : MonoBehaviour
 
     private void CancelDarklingsButton(AttackButton button)
     {
+        // A press from before this frame already waits in the simulation: it must not become a normal attack as well.
+        PlayerNetwork me = SimPlayer;
+        if (me != null)
+        {
+            int press = me.inputBuffer.Find(InputBufferNetwork.Attacks, FightTiming.ChainPress);
+            if (press >= 0) me.inputBuffer.Use(press);
+        }
         if (button == AttackButton.MediumHeavy)
         {
             ClearDarklingsFlag(AttackButton.Medium);
@@ -153,6 +229,7 @@ public class PowerUser : MonoBehaviour
             case AttackButton.Medium: if (one) NetworkInput.ONE_MEDIUM_INPUT = false; else NetworkInput.TWO_MEDIUM_INPUT = false; break;
             case AttackButton.Heavy: if (one) NetworkInput.ONE_HEAVY_INPUT = false; else NetworkInput.TWO_HEAVY_INPUT = false; break;
         }
+        NetworkInput.Unpress(one, button == AttackButton.Light ? NetworkInput.LIGHT_BYTE : button == AttackButton.Medium ? NetworkInput.MEDIUM_BYTE : NetworkInput.HEAVY_BYTE);
     }
 
     /// <summary>Where the villain's hands are, roughly (world units).</summary>

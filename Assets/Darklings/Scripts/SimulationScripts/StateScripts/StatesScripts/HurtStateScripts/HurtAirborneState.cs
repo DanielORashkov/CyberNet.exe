@@ -7,6 +7,7 @@ public class HurtAirborneState : HurtParentState
 
     public override void UpdateLogic(PlayerNetwork player)
     {
+        player.animation = "HurtAir";
         if (!player.enter)
         {
             OnEnter(player);
@@ -18,10 +19,12 @@ public class HurtAirborneState : HurtParentState
                 player.animationFrames++;
             }
         base.UpdateLogic(player);
-        player.animation = "HurtAir";
         ToHurtState(player);
+        if (Left(player))
+            return;
         ToKnockdownState(player);
-        ToWallSplatState(player);
+        if (!Left(player))
+            ToWallSplatState(player);
     }
 
     protected override void OnEnter(PlayerNetwork player)

@@ -8,10 +8,42 @@ public class AirParentState : State
         if (ToPsychicBurstState(player))
             return;
         ToHurtState(player);
-        ToAttackState(player);
-        ToDashAirState(player);
+        if (Left(player))
+            return;
+        ToPressedMove(player);
+        if (Left(player))
+            return;
         ToJumpForwardState(player);
+        if (Left(player))
+            return;
         ToJumpState(player);
+    }
+
+    /// <summary>CyberNet: the attack of a press from before the take-off comes out with the jump.</summary>
+    protected void ToAttackAtTakeOff(PlayerNetwork player)
+    {
+        // A jump that cancels an attack takes along what was pressed during it.
+        int frames = player.juggleBounce || player.isAi ? FightTiming.ChainPress : FightTiming.EarlyPress;
+        int press = player.inputBuffer.Find(InputBufferNetwork.Attacks, frames);
+        if (press >= 0)
+            Attack(player, press, true);
+    }
+
+    /// <summary>CyberNet: the newest attack or dash that was pressed now or a moment too early.</summary>
+    private void ToPressedMove(PlayerNetwork player)
+    {
+        int press = player.inputBuffer.Find(InputBufferNetwork.Attacks | InputBufferNetwork.Dashes, EarlyPress(player));
+        if (press < 0)
+            return;
+        InputEnum button = player.inputBuffer.triggers[press].inputEnum;
+        if (button != InputEnum.ForwardDash && button != InputEnum.BackDash)
+            Attack(player, press, true);
+        else if (player.canDoubleJump)
+        {
+            player.inputBuffer.Use(press);
+            player.dashDirection = button == InputEnum.ForwardDash ? 1 : -1;
+            EnterState(player, "DashAir");
+        }
     }
 
     private void ToJumpState(PlayerNetwork player)
@@ -47,46 +79,20 @@ public class AirParentState : State
             }
         }
     }
-    private void ToDashAirState(PlayerNetwork player)
-    {
-        if (player.canDoubleJump && player.inputBuffer.CurrentTrigger().pressed)
-        {
-            if (player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.ForwardDash)
-            {
-                player.dashDirection = 1;
-                EnterState(player, "DashAir");
-            }
-            else if (player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.BackDash)
-            {
-                player.dashDirection = -1;
-                EnterState(player, "DashAir");
-            }
-        }
-    }
-    public bool ToAttackState(PlayerNetwork player)
-    {
-        if (player.inputBuffer.CurrentTrigger().pressed)
-        {
-            Attack(player, true);
-            return true;
-        }
-        return false;
-    }
     protected void ToHurtState(PlayerNetwork player)
     {
-        if (player.attackHurtNetwork.attackType != AttackTypeEnum.Throw)
+        // CyberNet: a throw can't catch him in the air. (This looked at the last hit he took before, so after being
+        // thrown once nothing could hit him in the air any more.)
+        if (IsColliding(player, false))
         {
-            if (IsColliding(player))
+            if (IsBlocking(player))
+                EnterState(player, "BlockAir");
+            else
             {
-                if (IsBlocking(player))
-                    EnterState(player, "BlockAir");
+                if (player.attackHurtNetwork.hardKnockdown || player.attackHurtNetwork.moveName == PsychicBurstState.MoveName || player.attackHurtNetwork.softKnockdown && player.position.y > DemonicsPhysics.GROUND_POINT)
+                    EnterState(player, "Airborne");
                 else
-                {
-                    if (player.attackHurtNetwork.hardKnockdown || player.attackHurtNetwork.moveName == PsychicBurstState.MoveName || player.attackHurtNetwork.softKnockdown && player.position.y > DemonicsPhysics.GROUND_POINT)
-                        EnterState(player, "Airborne");
-                    else
-                        EnterState(player, "HurtAir");
-                }
+                    EnterState(player, "HurtAir");
             }
         }
     }

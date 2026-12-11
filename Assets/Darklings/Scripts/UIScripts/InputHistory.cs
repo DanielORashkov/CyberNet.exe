@@ -7,16 +7,27 @@ public class InputHistory : MonoBehaviour
     [SerializeField] Transform _inputHistoryContainer = default;
     private InputHistoryImage _inputHistoryImage;
     public PlayerController PlayerController { get; set; }
+    private List<int> triggers = new();
     private List<int> previousTriggers = new();
     private int previousSequence = -1;
-    public List<InputItemNetwork> Inputs { get; set; } = new();
-    public InputItemNetwork[] Sequences { get; set; }
+    private InputBufferNetwork _inputBuffer;
+
+    /// <summary>Everything pressed so far, for a replay. (CyberNet: put together only when it is asked for, not every frame.)</summary>
+    public List<InputItemNetwork> GetInputs()
+    {
+        List<InputItemNetwork> inputs = new();
+        if (_inputBuffer.triggers != null)
+        {
+            inputs.AddRange(_inputBuffer.triggers);
+            inputs.AddRange(_inputBuffer.sequences);
+        }
+        return inputs;
+    }
+
     public void UpdateDisplay(InputList inputList, InputBufferNetwork inputBuffer)
     {
-        Inputs.Clear();
-        Inputs.AddRange(inputBuffer.triggers);
-        Inputs.AddRange(inputBuffer.sequences);
-        List<int> triggers = new();
+        _inputBuffer = inputBuffer;
+        triggers.Clear();
         for (int i = 0; i < inputList.inputTriggers.Length; i++)
             if (inputList.inputTriggers[i].held && !inputList.inputTriggers[i].sequence)
                 if (!triggers.Contains(i))
@@ -36,6 +47,6 @@ public class InputHistory : MonoBehaviour
         if (_inputHistoryImage != null)
             _inputHistoryImage.UpdateFramesDisplay();
         previousSequence = sequence;
-        previousTriggers = triggers;
+        (triggers, previousTriggers) = (previousTriggers, triggers);
     }
 }

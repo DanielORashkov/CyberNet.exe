@@ -182,7 +182,7 @@ public class ShortKnockdownTests : FightTestBase
         {
             if (s.state == "Airborne") launched = Mathf.Max(launched, s.height);
             if (s.state == "HardKnockdown") bounce = Mathf.Max(bounce, s.height);
-            Assert.AreEqual(0f, s.degrees, "Only short knockdowns are drawn lying down");
+            Assert.AreEqual(0f, s.degrees, "The fast fall (KnockdownPose) is only for short knockdowns, the rest is FighterPose's");
         }
         Assert.AreEqual(60f, launched, 1f, "Launch height");
         Assert.AreEqual(10.4f, bounce, 1f, "Floor bounce");

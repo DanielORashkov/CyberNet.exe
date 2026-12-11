@@ -7,11 +7,11 @@ public class AttackState : State
     {
         if (!player.enter)
         {
-            if (player.juggleBounce & player.isAir)
-            {
-                player.position = new DemonVector2(player.position.x, player.position.y + 7);
+            // CyberNet: up over a few frames, done before the attack hits.
+            player.rise = (DemonFloat)(player.juggleBounce && player.isAir ? 7 : 0);
+            if (player.isAir)
                 player.juggleBounce = false;
-            }
+            Rise(player);
             player.attackNetwork.guardBreak = false;
             if (player.attackNetwork.attackType == AttackTypeEnum.Break && !player.isAir)
             {
@@ -45,8 +45,6 @@ public class AttackState : State
             UpdateFramedata(player);
             return;
         }
-        if (player.animationFrames == 0)
-            player.inputBuffer.triggers[player.inputBuffer.indexTrigger].frame = 0;
         if (player.dashFrames <= 0)
             player.dashDirection = 0;
         if (!player.isAir)
@@ -62,12 +60,15 @@ public class AttackState : State
             }
         }
         if (!player.hitstop)
+        {
+            Rise(player);
             AttackCancel(player);
+        }
         if (!player.isAir)
         {
             if (player.pushbackDuration > 0 && player.knockback <= player.pushbackDuration)
             {
-                DemonFloat ratio = (DemonFloat)player.knockback / (DemonFloat)player.pushbackDuration;
+                DemonFloat ratio = Shoved((DemonFloat)player.knockback / (DemonFloat)player.pushbackDuration);
                 DemonFloat nextX = DemonFloat.Lerp(player.pushbackStart.x, player.pushbackEnd.x, ratio);
                 DemonVector2 nextPosition = new DemonVector2(nextX, player.position.y);
                 player.position = nextPosition;
@@ -80,11 +81,19 @@ public class AttackState : State
         }
         Leap(player);
         UpdateFramedata(player);
-        ToJumpForwardState(player);
-        ToJumpState(player);
-        ToIdleState(player);
-        ToIdleFallState(player);
         ToHurtState(player);
+        if (Left(player) || player.gotHit) // gotHit: super armor took the hit
+            return;
+        ToJumpForwardState(player);
+        if (Left(player))
+            return;
+        ToJumpState(player);
+        if (Left(player))
+            return;
+        ToIdleState(player);
+        if (Left(player))
+            return;
+        ToIdleFallState(player);
     }
 
     /// <summary>CyberNet: the attacker jumps with the punch (AttackSO.leapHeight) and lands before the attack is over.</summary>
@@ -136,12 +145,12 @@ public class AttackState : State
         player.attackFrames--;
         if (player.canChainAttack && !player.attackNetwork.noCancel)
         {
-            InputItemNetwork input = player.inputBuffer.CurrentTrigger();
-            if (input.frame == 0)
+            int press = player.inputBuffer.Find(InputBufferNetwork.AnyButton, FightTiming.ChainPress);
+            if (press < 0)
                 return;
-
-            if (input.inputEnum == InputEnum.Throw)
-                return;
+            InputItemNetwork input = player.inputBuffer.triggers[press];
+            if ((InputBufferNetwork.Attacks & 1 << (int)input.inputEnum) == 0)
+                return; // a throw, dash or burst has to wait until the attack is over
             if ((DemonFloat)player.position.y > DemonicsPhysics.GROUND_POINT)
                 player.isAir = true;
             if (!player.isAir)
@@ -161,7 +170,7 @@ public class AttackState : State
                 return;
             if (!(player.attackInput == InputEnum.Medium && player.isCrouch))
                 if (!(player.attackInput == InputEnum.Heavy && !player.isCrouch && input.inputEnum == InputEnum.Heavy && player.direction.y >= 0))
-                    Attack(player, player.isAir);
+                    Attack(player, press, player.isAir);
 
         }
     }
@@ -210,6 +219,9 @@ public class AttackState : State
         if (!player.hitstop)
             if (player.isAir && (DemonFloat)player.position.y <= DemonicsPhysics.GROUND_POINT && (DemonFloat)player.velocity.y <= (DemonFloat)0)
             {
+                // CyberNet: landed before the attack could hit anything. The press was meant for the landing then.
+                if (player.player.PlayerAnimator.GetFramedata(player.animation, player.animationFrames) == Demonics.FramedataTypesEnum.StartUp)
+                    player.inputBuffer.GiveBack(player.attackInput, EarlyPress(player));
                 player.canChainAttack = false;
                 player.SetParticle("Fall", player.position);
                 player.sound = "Landed";

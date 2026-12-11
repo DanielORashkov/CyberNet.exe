@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Demonics;
 using UnityEngine;
 
@@ -68,6 +69,19 @@ public class PlayerAnimator : DemonicsAnimator
     {
         Vector2 grabPoint = GetEvent(name, frame, out _).grabPoint;
         return new DemonVector2((DemonFloat)grabPoint.x, (DemonFloat)grabPoint.y);
+    }
+
+    /// <summary>CyberNet: the picture of a throw that is shown in this frame, the grab points before and in it, and how much of the way between them is done (0 to 1).</summary>
+    public DemonFloat GetGrabPath(string name, int frame, out int cel, out DemonVector2 from, out DemonVector2 to)
+    {
+        List<AnimationCel> cels = _animation.GetGroup(_animation.GetGroupId(name)).animationCel;
+        cel = 0;
+        while (cel < cels.Count - 1 && frame >= cels[cel].frames)
+            frame -= cels[cel++].frames;
+        Vector2 last = cels[Mathf.Max(0, cel - 1)].animationEvent.grabPoint, next = cels[cel].animationEvent.grabPoint;
+        from = new DemonVector2((DemonFloat)last.x, (DemonFloat)last.y);
+        to = new DemonVector2((DemonFloat)next.x, (DemonFloat)next.y);
+        return frame >= cels[cel].frames ? (DemonFloat)1 : (DemonFloat)frame / (DemonFloat)cels[cel].frames;
     }
 
     public override void SetAnimation(string name, int frame)

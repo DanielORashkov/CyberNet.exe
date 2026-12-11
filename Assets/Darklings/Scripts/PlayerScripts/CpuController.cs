@@ -10,7 +10,8 @@ public class CpuController : BaseController
     private float _movementTimer;
     private bool _crouch;
     private bool _jump;
-    private bool _reset;
+    /// <summary>Nothing is pressed.</summary>
+    private bool _reset = true;
     [Header("Psychic Burst")]
     [Tooltip("Chance to burst out of a combo when the burst gauge is full.")]
     [SerializeField, Range(0f, 1f)] private float _burstChance = 0.5f;
@@ -27,24 +28,26 @@ public class CpuController : BaseController
         _otherPlayer = otherPlayer;
     }
 
-    void FixedUpdate()
+    // CyberNet: the CPU thinks once per fight frame, so it is just as quick on every computer.
+    private const float FrameSeconds = 1f / FightTiming.FramesPerSecond;
+
+    private void OnEnable() => SharedGame.GameManager.BeforeFrame += Think;
+
+    private void OnDisable()
     {
+        SharedGame.GameManager.BeforeFrame -= Think;
+        LetGo();
+    }
+
+    private void Think()
+    {
+        if (SceneSettings.ReplayMode || GameplayManager.Instance == null || _otherPlayer == null)
+            return;
         if (GameplayManager.Instance.HasGameStarted)
         {
             if (!TrainingSettings.CpuOff || !SceneSettings.IsTrainingMode)
             {
-                NetworkInput.ONE_LIGHT_INPUT = false;
-                NetworkInput.ONE_MEDIUM_INPUT = false;
-                NetworkInput.ONE_HEAVY_INPUT = false;
-                NetworkInput.ONE_ARCANA_INPUT = false;
-                NetworkInput.ONE_GRAB_INPUT = false;
-                NetworkInput.ONE_SHADOW_INPUT = false;
-                NetworkInput.TWO_LIGHT_INPUT = false;
-                NetworkInput.TWO_MEDIUM_INPUT = false;
-                NetworkInput.TWO_HEAVY_INPUT = false;
-                NetworkInput.TWO_ARCANA_INPUT = false;
-                NetworkInput.TWO_GRAB_INPUT = false;
-                NetworkInput.TWO_SHADOW_INPUT = false;
+                LetGoOfButtons();
                 _reset = false;
                 Movement();
                 bool attacked = true;
@@ -56,39 +59,52 @@ public class CpuController : BaseController
 
             }
             else
-            {
-                if (!_reset)
-                {
-                    if (_player.IsPlayerOne)
-                    {
-                        NetworkInput.ONE_UP_INPUT = false;
-                        NetworkInput.ONE_DOWN_INPUT = false;
-                        NetworkInput.ONE_RIGHT_INPUT = false;
-                        NetworkInput.ONE_LEFT_INPUT = false;
-                    }
-                    else
-                    {
-                        NetworkInput.TWO_UP_INPUT = false;
-                        NetworkInput.TWO_DOWN_INPUT = false;
-                        NetworkInput.TWO_RIGHT_INPUT = false;
-                        NetworkInput.TWO_LEFT_INPUT = false;
-                    }
+                LetGo();
+        }
+        else
+            LetGo();
+    }
 
-                    _reset = true;
-                    InputDirection = Vector2Int.zero;
-                }
-            }
+    /// <summary>CyberNet: lets go of everything, so that he does not walk on by himself once the CPU stops steering him.</summary>
+    private void LetGo()
+    {
+        if (_reset || _player == null)
+            return;
+        _reset = true;
+        InputDirection = Vector2Int.zero;
+        LetGoOfButtons();
+        NetworkInput.HoldDirection(_player.IsPlayerOne, Vector2Int.zero); // until it thinks again
+    }
+
+    /// <summary>CyberNet: only its own ones. (It also let go of the other fighter's.)</summary>
+    private void LetGoOfButtons()
+    {
+        if (_player.IsPlayerOne)
+        {
+            NetworkInput.ONE_LIGHT_INPUT = false;
+            NetworkInput.ONE_MEDIUM_INPUT = false;
+            NetworkInput.ONE_HEAVY_INPUT = false;
+            NetworkInput.ONE_ARCANA_INPUT = false;
+            NetworkInput.ONE_GRAB_INPUT = false;
+            NetworkInput.ONE_SHADOW_INPUT = false;
+            NetworkInput.ONE_NEUTRAL_INPUT = false;
         }
         else
         {
-            InputDirection = Vector2Int.zero;
+            NetworkInput.TWO_LIGHT_INPUT = false;
+            NetworkInput.TWO_MEDIUM_INPUT = false;
+            NetworkInput.TWO_HEAVY_INPUT = false;
+            NetworkInput.TWO_ARCANA_INPUT = false;
+            NetworkInput.TWO_GRAB_INPUT = false;
+            NetworkInput.TWO_SHADOW_INPUT = false;
+            NetworkInput.TWO_NEUTRAL_INPUT = false;
         }
     }
 
     private void Movement()
     {
         _distance = Mathf.Abs(_otherPlayer.transform.position.x - transform.position.x);
-        _movementTimer -= Time.deltaTime;
+        _movementTimer -= FrameSeconds;
         _jump = false;
         if (_movementTimer < 0)
         {
@@ -232,7 +248,7 @@ public class CpuController : BaseController
     {
         if (IsControllerEnabled)
         {
-            _attackTimer -= Time.deltaTime;
+            _attackTimer -= FrameSeconds;
             if (_attackTimer < 0)
             {
                 int lowRandom = Random.Range(0, 2);
@@ -381,7 +397,7 @@ public class CpuController : BaseController
     {
         if (IsControllerEnabled)
         {
-            _arcanaTimer -= Time.deltaTime;
+            _arcanaTimer -= FrameSeconds;
             if (_arcanaTimer < 0)
             {
                 int arcanaRandom = Random.Range(0, 2);

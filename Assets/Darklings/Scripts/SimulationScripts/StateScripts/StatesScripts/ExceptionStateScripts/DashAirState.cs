@@ -30,17 +30,15 @@ public class DashAirState : State
         }
         player.animationFrames++;
         Dash(player);
-        ToAttackState(player);
+        if (!Left(player))
+            ToAttackState(player);
     }
 
-    public bool ToAttackState(PlayerNetwork player)
+    private void ToAttackState(PlayerNetwork player)
     {
-        if (player.inputBuffer.CurrentTrigger().pressed)
-        {
-            Attack(player, true);
-            return true;
-        }
-        return false;
+        int press = player.inputBuffer.Find(InputBufferNetwork.Attacks, EarlyPress(player));
+        if (press >= 0)
+            Attack(player, press, true);
     }
 
     private void Dash(PlayerNetwork player)

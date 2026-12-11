@@ -572,7 +572,8 @@ public class PlayerUI : MonoBehaviour
 
     IEnumerator ResetComboCoroutine()
     {
-        _comboAnimator.Play("ComboEnded");
+        if (_comboAnimator.isActiveAndEnabled)
+            _comboAnimator.Play("ComboEnded");
         yield return new WaitForSeconds(1.0f);
         _hitsNumberText.transform.parent.parent.gameObject.SetActive(false);
         CurrentComboCount = 0;

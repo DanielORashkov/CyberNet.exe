@@ -138,6 +138,7 @@ namespace SharedGame
 
         private Stopwatch frameWatch = new Stopwatch();
         private Stopwatch idleWatch = new Stopwatch();
+        private readonly long[] _inputs = new long[2];
 
         public void Idle(int ms)
         {
@@ -149,12 +150,11 @@ namespace SharedGame
         public void RunFrame()
         {
             frameWatch.Start();
-            var inputs = new long[GameInfo.players.Length];
-            for (int i = 0; i < inputs.Length; ++i)
+            for (int i = 0; i < _inputs.Length; ++i)
             {
-                inputs[i] = Game.ReadInputs(GameInfo.players[i].controllerId);
+                _inputs[i] = Game.ReadInputs(GameInfo.players[i].controllerId);
             }
-            Game.Update(inputs, 0);
+            Game.Update(_inputs, 0);
             frameWatch.Stop();
         }
 

@@ -108,9 +108,8 @@ public class ReplayManager : MonoBehaviour
                     playerTwoInputs = new List<ReplayInput>()
                 };
 
-                for (int i = 0; i < _playerOneInputHistory.Inputs.Count; i++)
+                foreach (InputItemNetwork inputItem in _playerOneInputHistory.GetInputs())
                 {
-                    InputItemNetwork inputItem = _playerOneInputHistory.Inputs[i];
                     if (inputItem.time > 0)
                     {
                         ReplayInput replayInput = new()
@@ -122,9 +121,8 @@ public class ReplayManager : MonoBehaviour
                     }
                 }
                 replayData.playerOneInputs = replayData.playerOneInputs.OrderBy(d => d.time).ToList();
-                for (int i = 0; i < _playerTwoInputHistory.Inputs.Count; i++)
+                foreach (InputItemNetwork inputItem in _playerTwoInputHistory.GetInputs())
                 {
-                    InputItemNetwork inputItem = _playerTwoInputHistory.Inputs[i];
                     if (inputItem.time > 0)
                     {
                         ReplayInput replayInput = new()
@@ -171,6 +169,13 @@ public class ReplayManager : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.CapsLock) && !SceneSettings.IsTrainingMode)
             SaveReplay();
 #endif
+    }
+
+    private void OnEnable() => GameManager.BeforeFrame += RunReplay;
+    private void OnDisable() => GameManager.BeforeFrame -= RunReplay;
+
+    private void RunReplay()
+    {
         if (initialReplayStart)
         {
             if (DemonicsWorld.Frame == replayCardData.skipTime && replayCardData.skipTime > 0)

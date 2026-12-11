@@ -73,8 +73,7 @@ public class FireballPower : PowerItem
     {
         AttackSO normal = NormalFor(stats, button);
         if (normal == null) return default;
-        InputEnum input = button == AttackButton.Light ? InputEnum.Light : button == AttackButton.Medium ? InputEnum.Medium : InputEnum.Heavy;
-        AttackNetwork hit = State.SetAttack(input, normal);
+        AttackNetwork hit = State.SetAttack(InputOf(button), normal);
         hit.damage = DamageFor(stats, button);
         hit.name = name;
         if (KnocksDown(button))
@@ -92,13 +91,14 @@ public class FireballPower : PowerItem
         return hit;
     }
 
+    public override bool IsReady(PowerUser user, AttackButton button) =>
+        Fireball.CountActive(user, this) < _maxActive && user.SuperMeter >= MeterCostFor(button);
+
     public override bool TryActivate(PowerUser user, AttackButton button)
     {
-        if (Fireball.CountActive(user, this) >= _maxActive) return false;
+        if (!IsReady(user, button)) return false;
         int cost = MeterCostFor(button);
-        PlayerNetwork me = user.SimPlayer;
-        if (cost > 0 && (me == null || me.arcanaGauge < cost)) return false; // not enough super meter
-        if (cost > 0) me.arcanaGauge -= cost;
+        if (cost > 0) user.SimPlayer.arcanaGauge -= cost;
         Vector3 start = user.HandPosition(_spawnOffset.x, _spawnOffset.y);
         Fireball.Spawn(user, this, start, user.FacingRight ? 1 : -1, RangeFor(button), _color,
             HitFor(user.Player.playerStats, button));

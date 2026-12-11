@@ -5,11 +5,14 @@ using UnityEngine;
 /// Draws a CyberNet character sprite on top of a Darklings fighter instead of the Darklings art,
 /// plus a text label above the head with the current animation name (placeholder until real
 /// animations exist). Hitboxes, physics and effects still come from the Darklings fighter.
+/// How the drawing moves: FighterPose.
 /// </summary>
 public class FighterSkin : MonoBehaviour
 {
     /// <summary>Unused layer that none of the Darklings cameras render.</summary>
     public const int HiddenLayer = 31;
+    /// <summary>The width he keeps in the middle of turning around.</summary>
+    private const float NarrowestTurn = 0.3f;
 
     private Player _player;
     private PlayerAnimator _animator;
@@ -26,6 +29,23 @@ public class FighterSkin : MonoBehaviour
     private Vector3 _spritePosition;
     private Vector2 _spriteCenter;
     private Vector2[] _outline = System.Array.Empty<Vector2>();
+    private Pose _ownPose;
+    private int _ownPoseFrame = -1;
+
+    /// <summary>One way to hold the drawing. All of it can be blended into another one.</summary>
+    public struct Pose
+    {
+        /// <summary>Degrees he is turned backwards: below 0 = leaning forward, 90 = flat on his back.</summary>
+        public float Angle;
+        /// <summary>Along his own width and height (1 = as drawn).</summary>
+        public Vector2 Stretch;
+        /// <summary>How far the middle of his body is in front of where he stands (battle units).</summary>
+        public float Ahead;
+
+        public static Pose operator +(Pose a, Pose b) => new Pose { Angle = a.Angle + b.Angle, Stretch = a.Stretch + b.Stretch, Ahead = a.Ahead + b.Ahead };
+        public static Pose operator -(Pose a, Pose b) => a + b * -1f;
+        public static Pose operator *(Pose a, float share) => new Pose { Angle = a.Angle * share, Stretch = a.Stretch * share, Ahead = a.Ahead * share };
+    }
 
     public static FighterSkin Create(Player player, Sprite sprite, Material material, bool spriteFacesRight,
         float worldHeight, float labelFontSize, Color labelColor)
@@ -97,7 +117,8 @@ public class FighterSkin : MonoBehaviour
         _labelGap = worldHeight * 0.08f;
         labelGo.transform.localPosition = new Vector3(0f, worldHeight + _labelGap, 0f);
 
-        gameObject.AddComponent<KnockdownPose>().Init(player, this);
+        gameObject.AddComponent<KnockdownPose>().Init(this);
+        gameObject.AddComponent<FighterPose>().Init(this);
 
         HideDarklingsArt();
         LateUpdate();
@@ -113,11 +134,24 @@ public class FighterSkin : MonoBehaviour
 
     public SpriteRenderer Renderer => _skinRenderer;
 
+    /// <summary>This fighter in the Darklings simulation (null before the battle runs).</summary>
+    public PlayerNetwork SimPlayer
+    {
+        get
+        {
+            PlayerNetwork[] sim = GameSimulation._players;
+            int index = _player != null && !_player.IsPlayerOne ? 1 : 0;
+            return _player != null && sim != null && index < sim.Length ? sim[index] : null;
+        }
+    }
+
+    public bool FacingRight => _player == null || _player.transform.localScale.x >= 0f;
+
     /// <summary>The fighter with the label above his head, in battle units.</summary>
     public float TotalHeight => _height + 3f * _labelGap;
 
     /// <summary>
-    /// Tight box around the character's visible pixels, relative to the feet, as drawn when facing right.
+    /// Tight box around the character's visible pixels, relative to the feet, when he just stands there facing right.
     /// </summary>
     public Rect BodyRectFacingRight()
     {
@@ -125,9 +159,8 @@ public class FighterSkin : MonoBehaviour
         if (sprite == null || sprite.vertices.Length == 0) return new Rect(-_height * 0.25f, 0f, _height * 0.5f, _height);
         Vector2 min = sprite.vertices[0], max = sprite.vertices[0];
         foreach (Vector2 v in sprite.vertices) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
-        Transform t = _skinRenderer.transform;
-        float s = t.localScale.x;
-        Vector3 p = t.localPosition;
+        float s = _spriteScale.x;
+        Vector3 p = _spritePosition;
         // flipX mirrors the sprite around its own origin.
         bool flippedWhenFacingRight = !_spriteFacesRight;
         float x0 = flippedWhenFacingRight ? -max.x : min.x;
@@ -145,41 +178,59 @@ public class FighterSkin : MonoBehaviour
 
     /// <summary>
     /// Squash / stretch and lean the drawn character around his feet (degrees, positive = towards where he
-    /// faces) for moves that have no animation of their own. Only looks; ClearPose stands him up again.
+    /// faces) for a move that has its own pose. Call it in LateUpdate for as long as it lasts; FighterPose blends it
+    /// with what comes before and after.
     /// </summary>
-    public void SetPose(Vector2 stretch, float lean)
-    {
-        if (_skinRenderer == null) return;
-        bool facingRight = _player == null || _player.transform.localScale.x >= 0f;
-        Quaternion rotation = Quaternion.Euler(0f, 0f, facingRight ? -lean : lean);
-        Transform t = _skinRenderer.transform;
-        t.localScale = new Vector3(_spriteScale.x * stretch.x, _spriteScale.y * stretch.y, _spriteScale.z);
-        t.localPosition = rotation * new Vector3(_spritePosition.x * stretch.x, _spritePosition.y * stretch.y, _spritePosition.z);
-        t.localRotation = rotation;
-    }
-
-    public void ClearPose() => SetPose(Vector2.one, 0f);
+    public void SetPose(Vector2 stretch, float lean) => SetPose(Lean(stretch, lean));
 
     /// <summary>
-    /// Draw him falling over backwards: turned this far around the middle of his body (0 = standing, 90 = flat on
-    /// his back, head away from where he faces), always with his lowest point exactly at the fighter's feet, so he
-    /// neither hovers nor sinks into the floor. Stretch is along his own width and height.
+    /// The same for falling over backwards: turned this far around the middle of his body (0 = standing, 90 = flat on
+    /// his back, head away from where he faces). Stretch is along his own width and height.
     /// </summary>
-    public void SetFallPose(float degrees, Vector2 stretch, bool facingRight)
+    public void SetFallPose(float degrees, Vector2 stretch) => SetPose(new Pose { Angle = degrees, Stretch = stretch });
+
+    private void SetPose(Pose pose)
     {
-        if (_skinRenderer == null || _outline.Length == 0) return;
+        _ownPose = pose;
+        _ownPoseFrame = Time.frameCount;
+    }
+
+    /// <summary>A move has set its own pose during this drawn frame.</summary>
+    public bool TryGetOwnPose(out Pose pose)
+    {
+        pose = _ownPose;
+        return _ownPoseFrame == Time.frameCount;
+    }
+
+    /// <summary>Leaning over his feet: the middle of his body goes with it.</summary>
+    public Pose Lean(Vector2 stretch, float degrees) => new Pose
+    {
+        Angle = -degrees,
+        Stretch = stretch,
+        Ahead = Mathf.Sin(degrees * Mathf.Deg2Rad) * _height * 0.5f * stretch.y,
+    };
+
+    /// <summary>
+    /// Draws him like this. His lowest point is always exactly at the fighter's feet, so he neither hovers nor sinks
+    /// into the floor. Facing: 1 = right, -1 = left, in between he is just turning around.
+    /// </summary>
+    public void Draw(Pose pose, float facing)
+    {
+        if (_skinRenderer == null) return;
+        bool facingRight = facing >= 0f;
         _skinRenderer.flipX = facingRight != _spriteFacesRight;
-        Quaternion rotation = Quaternion.Euler(0f, 0f, facingRight ? degrees : -degrees);
         float mirror = _skinRenderer.flipX ? -1f : 1f;
-        Vector2 scale = new Vector2(_spriteScale.x * stretch.x, _spriteScale.y * stretch.y);
-        float lowest = float.MaxValue;
+        float width = Mathf.Max(NarrowestTurn, Mathf.Abs(facing)); // seen from the side while he turns
+        Vector2 scale = new Vector2(_spriteScale.x * pose.Stretch.x * width, _spriteScale.y * pose.Stretch.y);
+        Quaternion rotation = Quaternion.Euler(0f, 0f, pose.Angle * facing);
+        float lowest = _outline.Length == 0 ? 0f : float.MaxValue;
         foreach (Vector2 v in _outline)
             lowest = Mathf.Min(lowest, (rotation * new Vector3(v.x * mirror * scale.x, v.y * scale.y)).y);
         Vector3 center = rotation * new Vector3(_spriteCenter.x * scale.x, _spriteCenter.y * scale.y);
         Transform t = _skinRenderer.transform;
         t.localScale = new Vector3(scale.x, scale.y, _spriteScale.z);
         t.localRotation = rotation;
-        t.localPosition = new Vector3(-center.x, -lowest, _spritePosition.z);
+        t.localPosition = new Vector3(pose.Ahead * facing - center.x, -lowest, _spritePosition.z);
     }
 
     private void LateUpdate()
@@ -198,9 +249,6 @@ public class FighterSkin : MonoBehaviour
             _shadow.ShadowRenderer.gameObject.layer = HiddenLayer;
 
         transform.position = new Vector3(_player.transform.position.x, _player.transform.position.y, _player.transform.position.z);
-
-        bool facingRight = _player.transform.localScale.x >= 0f;
-        _skinRenderer.flipX = facingRight != _spriteFacesRight;
 
         // Hidden when the fighter is hidden (e.g. between rounds / during some supers).
         bool visible = _player.gameObject.activeInHierarchy && (_darklingsRenderer == null || _darklingsRenderer.enabled);

@@ -24,8 +24,9 @@ public class GrabState : State
         player.animationFrames++;
         player.attackFrames--;
         player.velocity = DemonVector2.Zero;
-        ToIdleState(player);
         ToHurtState(player);
+        if (!Left(player))
+            ToIdleState(player);
     }
     private void ToIdleState(PlayerNetwork player)
     {

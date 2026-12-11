@@ -10,6 +10,7 @@ public class KnockdownSoftState : State
         {
             player.player.PlayerUI.DisplayNotification(NotificationTypeEnum.SoftKnockdown);
             player.enter = true;
+            player.animation = "Knockdown";
             player.animationFrames = 0;
             player.sound = "Landed";
             player.SetParticle("KnockdownSoft", new DemonVector2(player.position.x, player.position.y - 5));

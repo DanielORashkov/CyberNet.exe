@@ -307,28 +307,30 @@ public class GameplayManager : MonoBehaviour
         TargetGroup.AddMember(PlayerTwo.CameraPoint, 0.5f, 0.5f);
     }
 
-    public void SetCameraTargets(float targetOne, float targetTwo, float time = 0.12f)
+    private Coroutine _cameraTargets;
+
+    public void SetCameraTargets(float targetOne, float targetTwo, float time = 0.25f)
     {
-        _targetGroup.m_Targets[0].weight = targetOne;
-        StartCoroutine(SetCameraTargetsCoroutine(targetOne, targetTwo, time));
+        if (_cameraTargets != null)
+            StopCoroutine(_cameraTargets);
+        _cameraTargets = StartCoroutine(SetCameraTargetsCoroutine(targetOne, targetTwo, time));
     }
 
+    // CyberNet: starts and ends gently. (Player one's share jumped in the first frame, and the whole picture with it.)
     private IEnumerator SetCameraTargetsCoroutine(float targetOne, float targetTwo, float time)
     {
-        float elapsedTime = 0;
-        float waitTime = time;
         float currentTargetOne = _targetGroup.m_Targets[0].weight;
         float currentTargetTwo = _targetGroup.m_Targets[1].weight;
-        while (elapsedTime < waitTime)
+        for (float elapsedTime = 0; elapsedTime < time; elapsedTime += FightClock.Main.Seconds)
         {
-            _targetGroup.m_Targets[0].weight = Mathf.Lerp(currentTargetOne, targetOne, elapsedTime / waitTime);
-            _targetGroup.m_Targets[1].weight = Mathf.Lerp(currentTargetTwo, targetTwo, elapsedTime / waitTime);
-            elapsedTime += Time.deltaTime;
+            float done = Mathf.SmoothStep(0f, 1f, elapsedTime / time);
+            _targetGroup.m_Targets[0].weight = Mathf.Lerp(currentTargetOne, targetOne, done);
+            _targetGroup.m_Targets[1].weight = Mathf.Lerp(currentTargetTwo, targetTwo, done);
             yield return null;
         }
         _targetGroup.m_Targets[0].weight = targetOne;
         _targetGroup.m_Targets[1].weight = targetTwo;
-        yield return null;
+        _cameraTargets = null;
     }
 
     private void CheckInstance()
@@ -531,6 +533,9 @@ public class GameplayManager : MonoBehaviour
         }
         _countdown = _countdownTime;
         _countdownText.text = Mathf.Round(_countdown).ToString();
+        if (_cameraTargets != null)
+            StopCoroutine(_cameraTargets);
+        _cameraTargets = null;
         _targetGroup.m_Targets[0].weight = 0.5f;
         _targetGroup.m_Targets[1].weight = 0.5f;
         PlayerOne.ResetPlayer(new Vector2(_spawnPositionsX[0], (float)DemonicsPhysics.GROUND_POINT));

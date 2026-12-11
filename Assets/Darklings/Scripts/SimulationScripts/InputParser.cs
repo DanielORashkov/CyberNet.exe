@@ -7,7 +7,7 @@ public class InputParser
         long input = 0;
         if (id == 0)
         {
-            if (UnityEngine.Input.anyKeyDown)
+            if (NetworkInput.SKIP_INPUT)
                 input |= NetworkInput.SKIP_BYTE;
             if (NetworkInput.ONE_UP_INPUT)
                 input |= NetworkInput.UP_BYTE;
@@ -53,7 +53,7 @@ public class InputParser
         }
         if (id == 1)
         {
-            if (UnityEngine.Input.anyKeyDown)
+            if (NetworkInput.SKIP_INPUT)
                 input |= NetworkInput.SKIP_BYTE;
             if (NetworkInput.TWO_UP_INPUT)
                 input |= NetworkInput.UP_BYTE;
@@ -95,6 +95,8 @@ public class InputParser
             if (NetworkInput.TWO_DASH_BACKWARD_INPUT)
                 input |= NetworkInput.DASH_BACKWARD_BYTE;
         }
+        if (id == 0 || id == 1)
+            input |= (long)NetworkInput.TakePresses(id) << NetworkInput.PRESS_SHIFT;
         return input;
     }
 
@@ -125,16 +127,11 @@ public class InputParser
 
     private static void ParseTrigger(long inputs, ref InputTrigger inputTrigger, int inputByte, int optionalInputByte = 0)
     {
-        if ((inputs & inputByte) != 0 || (inputs & optionalInputByte) != 0)
-        {
-            if (!inputTrigger.held)
-                inputTrigger.pressed = true;
-            inputTrigger.held = true;
-        }
-        else
-        {
-            inputTrigger.held = false;
-            inputTrigger.pressed = false;
-        }
+        int bits = inputByte | optionalInputByte;
+        bool held = (inputs & bits) != 0;
+        // CyberNet: pressed since the last fight frame, even if it is already let go again.
+        bool tapped = ((inputs >> NetworkInput.PRESS_SHIFT) & bits) != 0;
+        inputTrigger.pressed = tapped || held && !inputTrigger.held;
+        inputTrigger.held = held;
     }
 }

@@ -12,11 +12,18 @@ public class AnimationSO : ScriptableObject
     [SerializeField]
     public AnimationCelsGroup[] animationCelsGroup;
 
+    // CyberNet: an atlas makes a new copy of a sprite every time it is asked for one, so it is asked only once for each.
+    [NonSerialized] private Dictionary<(int, Sprite), Sprite> _atlasSprites;
+
     public Sprite GetSprite(int skin, int group, int cel)
     {
         if (spriteAtlas.Length > 0)
         {
-            return spriteAtlas[skin].GetSprite(animationCelsGroup[group].animationCel[cel].sprite.name);
+            _atlasSprites ??= new Dictionary<(int, Sprite), Sprite>();
+            Sprite source = animationCelsGroup[group].animationCel[cel].sprite;
+            if (!_atlasSprites.TryGetValue((skin, source), out Sprite sprite) || sprite == null)
+                _atlasSprites[(skin, source)] = sprite = spriteAtlas[skin].GetSprite(source.name);
+            return sprite;
         }
         else
         {

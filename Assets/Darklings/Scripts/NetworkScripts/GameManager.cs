@@ -10,7 +10,6 @@ namespace SharedGame
     public abstract class GameManager : MonoBehaviour
     {
         private static GameManager _instance;
-        public bool useNewUpdate = true;
 
         public static GameManager Instance
         {
@@ -32,14 +31,14 @@ namespace SharedGame
 
         public event Action OnStateChanged;
 
+        /// <summary>CyberNet: before and after every fight frame. For everything that has to happen once per fight frame, not once per drawn frame.</summary>
+        public static event Action BeforeFrame, AfterFrame;
+
         public Stopwatch updateWatch = new Stopwatch();
 
         public bool IsRunning { get; private set; }
 
         public IGameRunner Runner { get; private set; }
-
-        private int start;
-        private int next;
 
         public void DisconnectPlayer(int player)
         {
@@ -68,18 +67,6 @@ namespace SharedGame
         {
         }
 
-        private void Start()
-        {
-            var t = Time.realtimeSinceStartup;
-            var t2 = t + 1f / 60f;
-            System.Threading.Thread.Sleep(SToMs(t2 - t));
-        }
-
-        private int SToMs(float time)
-        {
-            return (int)(time * 1000f);
-        }
-
         private void Update()
         {
             if (IsRunning != (Runner != null))
@@ -89,54 +76,46 @@ namespace SharedGame
                 if (IsRunning)
                 {
                     OnInit?.Invoke();
-                    start = next = Utils.TimeGetTime();
                 }
             }
             if (IsRunning)
             {
                 updateWatch.Start();
-                if (useNewUpdate)
-                {
-                    NewUpdate();
-                }
-                else
-                {
-                    OriginalUpdate();
-                }
+                RunFrames();
                 updateWatch.Stop();
 
                 OnStatus?.Invoke(Runner.GetStatus(updateWatch));
             }
         }
 
-        private void OriginalUpdate()
+        /// <summary>
+        /// CyberNet: runs as many fight frames as the time since the last drawn frame is worth, so that the fight has the
+        /// same speed on every computer. (It used to run exactly one per drawn frame: in slow motion at 40 fps, and more
+        /// than twice as fast on a 144 Hz screen.)
+        /// </summary>
+        private void RunFrames()
         {
-            var now = Utils.TimeGetTime();
-            var extraMs = Mathf.Max(0, next - now - 1);
-            Runner.Idle(extraMs);
-            if (now >= next)
+            if (Input.anyKeyDown)
+                NetworkInput.SKIP_INPUT = true;
+            if (Time.timeScale <= 0f)
+                NetworkInput.ForgetPresses(); // paused: what is pressed now is meant for the menu
+            int frames = FightClock.Main.Advance(Time.deltaTime);
+            for (int i = 0; i < frames && Runner != null; i++)
             {
+                BeforeFrame?.Invoke();
                 OnPreRunFrame();
                 Runner.RunFrame();
-                next = now + (int)(1000f / 60f);
-                OnStateChanged?.Invoke();
+                NetworkInput.SKIP_INPUT = false;
+                AfterFrame?.Invoke();
             }
-        }
-
-        private void NewUpdate()
-        {
-            var now = Utils.TimeGetTime();
-            var extraMs = Mathf.Max(0, next - now - 1);
-            Runner.Idle(extraMs);
-            OnPreRunFrame();
-            Runner.RunFrame();
-            next = next + (int)(1000f / 60f);
-            OnStateChanged?.Invoke();
+            if (frames > 0)
+                OnStateChanged?.Invoke();
         }
 
         public void StartGame(IGameRunner runner)
         {
             Runner = runner;
+            FightClock.Main.Reset();
         }
 
         public abstract void StartLocalGame();

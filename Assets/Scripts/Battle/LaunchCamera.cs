@@ -6,12 +6,15 @@ using UnityEngine.UI;
 /// Keeps both fighters in the picture, below the health bars and the round clock, while one of them flies through a big launch
 /// (AttackSO.bigLaunch). The Darklings camera follows the middle of the two, so on its own it leaves the one on the
 /// ground behind from a height of about 60. This shifts it and pulls it back just as far as needed, and never
-/// so far that the top of the background shows. Every other move keeps the camera exactly as it was.
+/// so far that the top of the background shows. Every other move keeps the camera exactly as it was, except for the
+/// small zoom at a throw, a knockout and a wall bounce (CameraShake.Zoom).
 /// </summary>
 public class LaunchCamera : CinemachineExtension
 {
     /// <summary>Free space below the lower fighter's feet and below the HUD (share of the screen).</summary>
     private const float BottomMargin = 0.03f, HudMargin = 0.005f;
+    /// <summary>Half a fighter (battle units): a zoom never cuts one off at the side.</summary>
+    private const float SideMargin = 20f;
     private const float BlendInSeconds = 0.12f, BlendOutSeconds = 0.3f;
     /// <summary>It looks this many frames ahead on the way up, so he does not outrun the picture.</summary>
     private const int FramesAhead = 2;
@@ -66,6 +69,9 @@ public class LaunchCamera : CinemachineExtension
         PlayerNetwork[] fighters = GameSimulation._players;
         if (fighters == null || fighters.Length < 2 || fighters[0] == null || fighters[1] == null) return;
 
+        float zoom = CameraShake.Instance != null ? CameraShake.Instance.ZoomNow : 0f;
+        if (zoom != 0f) state.PositionCorrection += new Vector3(0f, 0f, Mathf.Min(zoom, Room(fighters, state)));
+
         foreach (PlayerNetwork fighter in fighters)
             if (fighter.state == "Airborne" && fighter.attackHurtNetwork.IsBigLaunch) _launched = fighter;
         // Until he is down again, also if something else hits him on the way.
@@ -79,15 +85,24 @@ public class LaunchCamera : CinemachineExtension
         state.PositionCorrection += _offset * Mathf.SmoothStep(0f, 1f, _weight);
     }
 
+    /// <summary>How much closer the camera can go with both fighters still in the picture from side to side.</summary>
+    private static float Room(PlayerNetwork[] fighters, CameraState state)
+    {
+        Vector3 camera = state.CorrectedPosition; // the fighters are at z = 0
+        float wide = Mathf.Max(Mathf.Abs(fighters[0].DrawnPosition.x - camera.x), Mathf.Abs(fighters[1].DrawnPosition.x - camera.x)) + SideMargin;
+        return Mathf.Max(0f, -camera.z - wide / (Mathf.Tan(state.Lens.FieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Max(0.1f, state.Lens.Aspect)));
+    }
+
     /// <summary>The highest he gets in the next few frames (the arc in HurtAirborneState.Knockback).</summary>
     private static float Highest(PlayerNetwork fighter)
     {
-        float highest = (float)fighter.position.y;
+        float highest = fighter.DrawnPosition.y;
         if (fighter.state != "Airborne" || !fighter.attackHurtNetwork.IsBigLaunch) return highest;
         float frames = Mathf.Max(1, fighter.attackHurtNetwork.knockbackDuration);
         for (int i = 0; i <= FramesAhead; i++)
         {
-            float t = Mathf.Clamp01((fighter.knockback + i) / frames);
+            // On a fast screen he is drawn part of the way to the latest fight frame.
+            float t = Mathf.Clamp01((fighter.knockback - 1f + GameSimulation.DrawAlpha + i) / frames);
             float arc = 4f * fighter.attackHurtNetwork.knockbackArc * t * (1f - t);
             highest = Mathf.Max(highest, Mathf.Lerp((float)fighter.pushbackStart.y, (float)fighter.pushbackEnd.y, t) + arc);
         }
@@ -101,7 +116,7 @@ public class LaunchCamera : CinemachineExtension
         Vector3 forward = state.CorrectedOrientation * Vector3.forward;
         float tilt = forward.y / Mathf.Max(0.01f, forward.z); // it may look a little up or down
         float half = -camera.z * slope;
-        float low = Mathf.Min((float)fighters[0].position.y, (float)fighters[1].position.y);
+        float low = Mathf.Min(fighters[0].DrawnPosition.y, fighters[1].DrawnPosition.y);
         float high = Mathf.Max(Highest(fighters[0]), Highest(fighters[1])) + _fighterTop;
         float top = HudBottom() - HudMargin;
 

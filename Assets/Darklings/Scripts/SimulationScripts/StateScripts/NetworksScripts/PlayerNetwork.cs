@@ -51,6 +51,8 @@ public class PlayerNetwork
     public int jumpDirection;
     public int dashFrames;
     public int pushbackDuration;
+    /// <summary>CyberNet: how much of a hop is still to come (State.Rise).</summary>
+    public DemonFloat rise;
     public bool invisible;
     public bool invincible;
     public bool inPushback;
@@ -79,6 +81,39 @@ public class PlayerNetwork
     public EffectNetwork[] effects;
     public EffectNetwork[] particles;
     public ProjectileNetwork[] projectiles;
+
+    // CyberNet: for drawing only, nothing in the fight depends on it.
+    /// <summary>Goes up with every state he enters, also when it is the same one again (hit while being hit).</summary>
+    [NonSerialized] public int statesEntered;
+    private Vector2 _drawnBefore;
+    private float _glide;
+
+    /// <summary>CyberNet: call at the start of every fight frame, before either fighter moves.</summary>
+    public void StartFrame()
+    {
+        _drawnBefore = new Vector2((float)position.x + _glide, (float)position.y);
+        _glide = Mathf.Abs(_glide) < 0.05f ? 0f : _glide * FightTiming.PushGlide;
+    }
+
+    /// <summary>CyberNet: moves him out of the other fighter's body at once, while the drawing glides after him.</summary>
+    public void PushAside(DemonFloat distance)
+    {
+        DemonFloat x = DemonicsPhysics.InStage(position.x + distance);
+        _glide -= (float)(x - position.x);
+        position = new DemonVector2(x, position.y);
+    }
+
+    /// <summary>CyberNet: where to draw him now, between the fight frame before and the latest one.</summary>
+    public Vector2 DrawnPosition
+    {
+        get
+        {
+            Vector2 now = new Vector2((float)position.x + _glide, (float)position.y);
+            // No fighter is this fast: he was put somewhere else, for a new round.
+            return (now - _drawnBefore).sqrMagnitude > 40f * 40f ? now : Vector2.Lerp(_drawnBefore, now, GameSimulation.DrawAlpha);
+        }
+    }
+
     public void Serialize(BinaryWriter bw)
     {
         bw.Write((float)position.x);

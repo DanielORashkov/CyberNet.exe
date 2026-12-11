@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -167,18 +168,18 @@ public class DemonicsAnimator : MonoBehaviour
         OnCurrentAnimationFinished.RemoveAllListeners();
     }
 
-    public AnimationBox[] GetHurtboxes(string name, int frame)
+    public List<AnimationBox> GetHurtboxes(string name, int frame)
     {
         _group = _animation.GetGroupId(name);
         _cel = GetCellByFrame(frame);
-        return _animation.GetCel(_group, _cel).hurtboxes.ToArray();
+        return _animation.GetCel(_group, _cel).hurtboxes;
     }
 
-    public AnimationBox[] GetHitboxes(string name, int frame)
+    public List<AnimationBox> GetHitboxes(string name, int frame)
     {
         _group = _animation.GetGroupId(name);
         _cel = GetCellByFrame(frame);
-        return _animation.GetCel(_group, _cel).hitboxes.ToArray();
+        return _animation.GetCel(_group, _cel).hitboxes;
     }
 
     protected AnimationEvent GetEvent(string name, int frame, out int cel)

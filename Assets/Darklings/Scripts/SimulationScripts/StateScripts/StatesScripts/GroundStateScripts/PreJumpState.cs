@@ -9,14 +9,17 @@ public class PreJumpState : GroundParentState
             player.enter = true;
             player.animation = "Crouch";
             player.animationFrames = 0;
+            player.velocity = DemonVector2.Zero;
             return;
         }
         player.position = new DemonVector2(player.position.x, DemonicsPhysics.GROUND_POINT);
         player.animationFrames++;
-        player.velocity = DemonVector2.Zero;
+        // CyberNet: a jump out of a run keeps going instead of stopping dead for the take-off.
+        player.velocity = player.runJump ? new DemonVector2(JumpForwardState.RunJumpSpeed * player.jumpDirection, 0) : DemonVector2.Zero;
         CheckFlip(player);
-        ToJumpState(player);
         ToHurtState(player);
+        if (!Left(player))
+            ToJumpState(player);
     }
 
     private void ToJumpState(PlayerNetwork player)
@@ -31,20 +34,22 @@ public class PreJumpState : GroundParentState
     }
     private void ToHurtState(PlayerNetwork player)
     {
-        if (player.attackHurtNetwork.attackType != AttackTypeEnum.Throw)
+        if (IsColliding(player))
         {
-            if (IsColliding(player))
+            if (player.attackHurtNetwork.attackType == AttackTypeEnum.Throw)
             {
-                if (player.attackHurtNetwork.moveName == PsychicBurstState.MoveName)
-                {
-                    EnterState(player, "Knockback");
-                    return;
-                }
-                if (player.attackHurtNetwork.hardKnockdown || player.attackHurtNetwork.softKnockdown && player.position.y > DemonicsPhysics.GROUND_POINT)
-                    EnterState(player, "Airborne");
-                else
-                    EnterState(player, "HurtAir");
+                EnterState(player, "Grabbed");
+                return;
             }
+            if (player.attackHurtNetwork.moveName == PsychicBurstState.MoveName)
+            {
+                EnterState(player, "Knockback");
+                return;
+            }
+            if (player.attackHurtNetwork.hardKnockdown || player.attackHurtNetwork.softKnockdown && player.position.y > DemonicsPhysics.GROUND_POINT)
+                EnterState(player, "Airborne");
+            else
+                EnterState(player, "HurtAir");
         }
     }
 }

@@ -60,22 +60,19 @@ public class DemonicsPhysics : MonoBehaviour
                     DemonFloat pushDistance = (player.pushbox.size.x - difference) / (2);
                     if (player.position.x <= DemonicsPhysics.WALL_LEFT_POINT)
                     {
-                        player.position = new DemonVector2(player.position.x + pushDistance, player.position.y);
+                        player.PushAside(pushDistance);
                     }
                     else if (player.position.x >= DemonicsPhysics.WALL_RIGHT_POINT)
                     {
-                        player.position = new DemonVector2(player.position.x - pushDistance, player.position.y);
+                        player.PushAside(-pushDistance);
                     }
                 }
             }
-            DemonVector2 main = player.velocity;
-            DemonVector2 second = otherPlayer.velocity;
+            // CyberNet: everyone rises and falls by himself, also while he is pushed. (The one who pushed did it for the other one
+            // too. After a jump that pressed him into the floor for a frame, and when nobody pushed he hung in the air.)
             if (otherPlayer.position.x >= DemonicsPhysics.WALL_RIGHT_POINT && player.velocity.x >= (DemonFloat)0 || otherPlayer.position.x <= DemonicsPhysics.WALL_LEFT_POINT && player.velocity.x <= (DemonFloat)0)
             {
-                main = new DemonVector2((DemonFloat)0, player.velocity.y);
-                second = new DemonVector2((DemonFloat)0, otherPlayer.velocity.y);
-                otherPlayer.position = (new DemonVector2(otherPlayer.position.x + second.x, otherPlayer.position.y + second.y));
-                player.position = (new DemonVector2(player.position.x + main.x, player.position.y + main.y));
+                player.position = new DemonVector2(player.position.x, player.position.y + player.velocity.y);
                 Intersects(player, otherPlayer);
                 return true;
             }
@@ -90,21 +87,12 @@ public class DemonicsPhysics : MonoBehaviour
                 {
                     totalVelocity = DemonFloat.Abs(player.velocity.x);
                 }
-                if (player.position.x < otherPlayer.position.x && player.velocity.x > 0)
+                if (Pushes(player, otherPlayer))
                 {
-                    main = new DemonVector2(totalVelocity, player.velocity.y);
-                    second = new DemonVector2(totalVelocity, otherPlayer.velocity.y);
-                    otherPlayer.position = (new DemonVector2(otherPlayer.position.x + second.x, otherPlayer.position.y + second.y));
-                    player.position = (new DemonVector2(player.position.x + main.x, player.position.y + main.y));
-                    Intersects(player, otherPlayer);
-                    return true;
-                }
-                else if (player.position.x > otherPlayer.position.x && player.velocity.x < 0)
-                {
-                    main = new DemonVector2(-totalVelocity, player.velocity.y);
-                    second = new DemonVector2(-totalVelocity, otherPlayer.velocity.y);
-                    otherPlayer.position = (new DemonVector2(otherPlayer.position.x + second.x, otherPlayer.position.y + second.y));
-                    player.position = (new DemonVector2(player.position.x + main.x, player.position.y + main.y));
+                    if (player.velocity.x < 0)
+                        totalVelocity = -totalVelocity;
+                    otherPlayer.position = new DemonVector2(InStage(otherPlayer.position.x + totalVelocity), otherPlayer.position.y);
+                    player.position = new DemonVector2(player.position.x + totalVelocity, player.position.y + player.velocity.y);
                     Intersects(player, otherPlayer);
                     return true;
                 }
@@ -116,20 +104,32 @@ public class DemonicsPhysics : MonoBehaviour
             }
             else if (DemonFloat.Abs(player.velocity.x) == DemonFloat.Abs(otherPlayer.velocity.x))
             {
-                if (player.position.x < otherPlayer.position.x && player.velocity.x > 0 || player.position.x > otherPlayer.position.x && player.velocity.x < 0)
+                if (Pushes(player, otherPlayer))
                 {
-                    main = new DemonVector2((DemonFloat)0, player.velocity.y);
-                    second = new DemonVector2((DemonFloat)0, otherPlayer.velocity.y);
-                    player.position = (new DemonVector2(player.position.x + main.x, player.position.y + main.y));
+                    player.position = new DemonVector2(player.position.x, player.position.y + player.velocity.y);
                     Intersects(player, otherPlayer);
                     return true;
                 }
                 Intersects(player, otherPlayer);
                 return false;
             }
+            // The other one is faster: if he pushes, he takes this one along.
+            if (!Pushes(otherPlayer, player))
+                return false;
+            player.position = new DemonVector2(player.position.x, player.position.y + player.velocity.y);
             return true;
         }
         return false;
+    }
+    /// <summary>He moves towards the other one.</summary>
+    private static bool Pushes(PlayerNetwork player, PlayerNetwork otherPlayer)
+    {
+        return player.position.x < otherPlayer.position.x && player.velocity.x > 0 || player.position.x > otherPlayer.position.x && player.velocity.x < 0;
+    }
+    /// <summary>CyberNet: nobody is pushed through a wall.</summary>
+    public static DemonFloat InStage(DemonFloat x)
+    {
+        return x > WALL_RIGHT_POINT ? WALL_RIGHT_POINT : x < WALL_LEFT_POINT ? WALL_LEFT_POINT : x;
     }
     private static void Intersects(PlayerNetwork player, PlayerNetwork otherPlayer)
     {
@@ -143,7 +143,7 @@ public class DemonicsPhysics : MonoBehaviour
             {
                 DemonFloat difference = DemonFloat.Abs(player.position.x - otherPlayer.position.x);
                 int pushDistance = (int)(player.pushbox.size.x - difference) / (2);
-                player.position = new DemonVector2((player.position.x - pushDistance), player.position.y);
+                player.PushAside((DemonFloat)(-pushDistance));
             }
         }
         else
@@ -152,7 +152,7 @@ public class DemonicsPhysics : MonoBehaviour
             {
                 DemonFloat difference = DemonFloat.Abs(player.position.x - otherPlayer.position.x);
                 int pushDistance = (int)(player.pushbox.size.x - difference) / (2);
-                player.position = new DemonVector2((player.position.x + pushDistance), player.position.y);
+                player.PushAside((DemonFloat)pushDistance);
             }
         }
     }

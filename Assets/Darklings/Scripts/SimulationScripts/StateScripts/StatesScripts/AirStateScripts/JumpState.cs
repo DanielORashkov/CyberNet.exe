@@ -16,21 +16,15 @@ public class JumpState : AirParentState
             player.hasJumped = true;
             player.animationFrames = 0;
             player.velocity = new DemonVector2((DemonFloat)0, player.playerStats.JumpForce);
-            if (player.inputBuffer.CurrentTrigger().frame != 0)
-            {
-                player.isAir = true;
-                player.inputBuffer.triggers[player.inputBuffer.indexTrigger].frame = 0;
-                // CyberNet: Arcana is removed; a buffered button can only be a normal attack.
-                if (!(player.attackInput == InputEnum.Medium && player.isCrouch))
-                    if (player.inputBuffer.CurrentTrigger().inputEnum != InputEnum.Throw)
-                        Attack(player, player.isAir);
-            }
+            player.inputBuffer.UseJump();
+            ToAttackAtTakeOff(player);
             return;
         }
         player.animationFrames++;
         player.velocity = new DemonVector2(player.velocity.x, player.velocity.y - DemonicsPhysics.GRAVITY);
-        ToFallState(player);
         base.UpdateLogic(player);
+        if (!Left(player))
+            ToFallState(player);
     }
     private void ToFallState(PlayerNetwork player)
     {

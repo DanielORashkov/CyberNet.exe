@@ -1,5 +1,6 @@
 using SharedGame;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Unity.Collections;
 using UnityEngine;
@@ -35,6 +36,14 @@ public struct GameSimulation : IGame
 	public static bool _introPlayed;
 	public static int maxShadowGauge = 2400;
 	public static PlayerNetwork[] _players;
+
+	private const long Presses = ~0L << NetworkInput.PRESS_SHIFT;
+	/// <summary>CyberNet: what was pressed while the fight stood still (slow motion of a knockout). It counts in the next frame that runs.</summary>
+	private static readonly long[] _waitingPresses = new long[2];
+	/// <summary>False while the fight stands still.</summary>
+	private static bool _ran;
+	/// <summary>CyberNet: how far the drawing is on its way from the fight frame before to the latest one (1 = there).</summary>
+	public static float DrawAlpha => _ran ? FightClock.Main.Alpha : 1f;
 
 
 	public void Serialize(BinaryWriter bw)
@@ -95,6 +104,7 @@ public struct GameSimulation : IGame
 		Printer.Log($"Connection initialized");
 		GlobalHitstop = 1;
 		Frames = 0;
+		System.Array.Clear(_waitingPresses, 0, _waitingPresses.Length);
 		Timer = _timerMax;
 		Hitstop = 0;
 		IntroFrame = 880;
@@ -201,33 +211,68 @@ public struct GameSimulation : IGame
 		_players[1].CurrentState.CheckTrainingGauges(_players[1]);
 	}
 
+	private const int FirstDash = 6, FirstDirection = 8; // in the list of buttons (inputTriggers)
+
+	/// <summary>
+	/// CyberNet: puts this frame's new presses into the buffer. The directions come first, and the one still held is
+	/// the last of them, so a button pressed together with a direction goes with it. Of buttons pressed together the
+	/// one added last wins: an attack beats the dash of a double tap.
+	/// </summary>
+	private void AddPresses(PlayerNetwork player)
+	{
+		// The CPU's attacks were tuned with its direction arriving one frame later: leave it like that.
+		if (player.isAi)
+			ReadDirection(player);
+		AddPresses(player, FirstDirection, player.inputList.inputTriggers.Length);
+		if (!player.isAi)
+			ReadDirection(player);
+		AddPresses(player, FirstDash, FirstDirection);
+		AddPresses(player, 0, FirstDash);
+	}
+
+	private static void ReadDirection(PlayerNetwork player) =>
+		player.direction = InputDirectionTypes.GetDirectionValue(player.inputBuffer.CurrentSequence().inputEnum);
+
+	private void AddPresses(PlayerNetwork player, int from, int to)
+	{
+		for (int pass = 0; pass < 2; pass++) // first what is let go again already, then what is still held
+			for (int i = from; i < to; i++)
+			{
+				InputTrigger trigger = player.inputList.inputTriggers[i];
+				if (!trigger.pressed || trigger.held != (pass == 1))
+					continue;
+				// A burst pressed without a full gauge must not go off later, when the gauge has filled up.
+				bool counts = trigger.inputEnum != InputEnum.Assist || player.shadowGauge >= maxShadowGauge;
+				player.inputBuffer.AddTrigger(new InputItemNetwork()
+				{
+					inputEnum = trigger.inputEnum,
+					frame = counts ? Frames : 0,
+					time = Frames,
+					sequence = trigger.sequence,
+					pressed = true,
+					crouch = player.direction.y == -1
+				});
+			}
+	}
+
 	public void PlayerLogic(int index, bool skip)
 	{
 		if (GameSimulation.Run)
 		{
-			_players[index].direction = InputDirectionTypes.GetDirectionValue(_players[index].inputBuffer.CurrentSequence().inputEnum);
-			for (int i = 0; i < _players[index].inputList.inputTriggers.Length; i++)
-				if (_players[index].inputList.inputTriggers[i].pressed)
-				{
-					_players[index].inputBuffer.AddTrigger(new InputItemNetwork()
-					{
-						inputEnum = _players[index].inputList.inputTriggers[i].inputEnum,
-						frame = Frames,
-						time = Frames,
-						sequence = _players[index].inputList.inputTriggers[i].sequence,
-						pressed = true,
-						crouch = _players[index].direction.y == -1
-					});
-				}
-
-
 			if (_players[index].shadowGauge >= maxShadowGauge)
 				_players[index].shadowGauge = maxShadowGauge;
 			else if (!_players[index].usedPsychicBurst) // the burst gauge refills over time once the burst is over
 				_players[index].shadowGauge += 2;
+			AddPresses(_players[index]);
 		}
 		else
+		{
 			_players[index].direction = Vector2Int.zero;
+			// A direction held when the fight begins counts right away, without letting go of it first.
+			for (int i = 0; i < _players[index].inputList.inputTriggers.Length; i++)
+				if (_players[index].inputList.inputTriggers[i].sequence)
+					_players[index].inputList.inputTriggers[i].held = false;
+		}
 
 		StateSimulation.SetState(_players[index]);
 		_players[index].CurrentState.UpdateLogic(_players[index]);
@@ -278,8 +323,8 @@ public struct GameSimulation : IGame
 			}
 
 		ProjectilesSimulation.HandleProjectileCollision(_players[index], index);
-		AnimationBox[] animationHitboxes = _players[index].player.PlayerAnimator.GetHitboxes(_players[index].animation, _players[index].animationFrames);
-		if (animationHitboxes.Length == 0)
+		List<AnimationBox> animationHitboxes = _players[index].player.PlayerAnimator.GetHitboxes(_players[index].animation, _players[index].animationFrames);
+		if (animationHitboxes.Count == 0)
 		{
 			_players[index].hitbox.enter = false;
 			_players[index].hitbox.active = false;
@@ -300,8 +345,8 @@ public struct GameSimulation : IGame
 			_players[index].hitbox.position = new DemonVector2(_players[index].position.x + (_players[index].hitbox.offset.x * _players[index].flip), _players[index].position.y + _players[index].hitbox.offset.y);
 			_players[index].hitbox.active = true;
 		}
-		AnimationBox[] animationHurtboxes = _players[index].player.PlayerAnimator.GetHurtboxes(_players[index].animation, _players[index].animationFrames);
-		if (animationHurtboxes.Length > 0)
+		List<AnimationBox> animationHurtboxes = _players[index].player.PlayerAnimator.GetHurtboxes(_players[index].animation, _players[index].animationFrames);
+		if (animationHurtboxes.Count > 0)
 		{
 			_players[index].hurtbox.active = true;
 			_players[index].hurtbox.size = new DemonVector2((DemonFloat)animationHurtboxes[0].size.x, (DemonFloat)animationHurtboxes[0].size.y);
@@ -318,13 +363,7 @@ public struct GameSimulation : IGame
 		_players[index].hurtbox.position = _players[index].position + _players[index].hurtbox.offset;
 		_players[index].pushbox.position = _players[index].position + _players[index].pushbox.offset;
 
-		for (int i = 0; i < _players[index].inputBuffer.triggers.Length; i++)
-		{
-			if (_players[index].inputBuffer.triggers[i].frame < Frames)
-				_players[index].inputBuffer.triggers[i].pressed = false;
-			if (_players[index].inputBuffer.triggers[i].frame + 25 < Frames)
-				_players[index].inputBuffer.triggers[i].frame = 0;
-		}
+		_players[index].inputBuffer.Age();
 		_players[index].gotHit = false;
 		for (int i = 0; i < _players[index].inputList.inputTriggers.Length; i++)
 			_players[index].inputList.inputTriggers[i].pressed = false;
@@ -341,6 +380,12 @@ public struct GameSimulation : IGame
 			Frames++;
 			FramesStatic = Frames;
 			DemonicsWorld.Frame = Frames;
+			_ran = GlobalFreezeFrames <= 0 && Frames % GlobalHitstop == 0;
+			for (int i = 0; i < inputs.Length; i++)
+			{
+				inputs[i] |= _waitingPresses[i];
+				_waitingPresses[i] = _ran ? 0 : inputs[i] & Presses;
+			}
 			if (GlobalFreezeFrames > 0)
 			{
 				GlobalFreezeFrames--;
@@ -381,6 +426,8 @@ public struct GameSimulation : IGame
 				}
 				if (_players[0].player != null)
 				{
+					for (int i = 0; i < _players.Length; i++)
+						_players[i].StartFrame();
 					for (int i = 0; i < _players.Length; i++)
 					{
 						bool skip = false;

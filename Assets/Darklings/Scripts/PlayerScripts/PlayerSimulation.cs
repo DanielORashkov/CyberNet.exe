@@ -11,7 +11,8 @@ public class PlayerSimulation : MonoBehaviour
     [SerializeField] private CollisionVisualizer _pushBoxVisualizer = default;
 
 
-    public void Simulate(PlayerNetwork playerGs, PlayerConnectionInfo info)
+    /// <summary>CyberNet: after every fight frame, so that no sound and no button gets lost when several run at once.</summary>
+    public void AfterFrame(PlayerNetwork playerGs)
     {
         if (!string.IsNullOrEmpty(playerGs.soundGroup))
         {
@@ -28,6 +29,11 @@ public class PlayerSimulation : MonoBehaviour
             _audio.Sound(playerGs.soundStop).Stop();
             playerGs.soundStop = "";
         }
+        _inputBuffer.UpdateBuffer(playerGs.inputList, playerGs.inputBuffer);
+    }
+
+    public void Simulate(PlayerNetwork playerGs, PlayerConnectionInfo info)
+    {
         if (info.state == PlayerConnectState.Disconnected && playerGs.health > 0)
             _player.PlayerUI.Disconnected();
 
@@ -35,7 +41,6 @@ public class PlayerSimulation : MonoBehaviour
         _player.PlayerUI.SetArcana(playerGs.arcanaGauge);
         _player.PlayerUI.SetComboTimerLock(playerGs.otherPlayer.comboLocked);
         _player.Assist.Simulate(playerGs);
-        _inputBuffer.UpdateBuffer(playerGs.inputList, playerGs.inputBuffer);
         _playerAnimator.SetAnimation(playerGs.animation, playerGs.animationFrames);
         _playerAnimator.SetInvinsible(playerGs.invisible);
         _playerAnimator.SetSpriteOrder(playerGs.spriteOrder);

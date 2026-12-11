@@ -22,7 +22,8 @@ public class BlockParentState : State
             AfterHitstop(player);
         }
         ToHurtState(player);
-        ToPsychicBurstState(player);
+        if (!Left(player))
+            ToPsychicBurstState(player);
     }
 
     protected virtual void OnEnter(PlayerNetwork player)
@@ -69,7 +70,7 @@ public class BlockParentState : State
         player.velocity = new DemonVector2(player.velocity.x, player.velocity.y - DemonicsPhysics.GRAVITY);
         if (player.attackHurtNetwork.knockbackDuration > 0 && player.knockback <= player.attackHurtNetwork.knockbackDuration)
         {
-            DemonFloat ratio = (DemonFloat)player.knockback / (DemonFloat)player.attackHurtNetwork.knockbackDuration;
+            DemonFloat ratio = Shoved((DemonFloat)player.knockback / (DemonFloat)player.attackHurtNetwork.knockbackDuration);
             DemonFloat nextX = DemonFloat.Lerp(player.pushbackStart.x, player.pushbackEnd.x, ratio);
             DemonVector2 nextPosition = DemonVector2.Zero;
             nextPosition = new DemonVector2(nextX, player.position.y);

@@ -6,6 +6,7 @@ public class HurtAirState : HurtParentState
 {
     public override void UpdateLogic(PlayerNetwork player)
     {
+        player.animation = "HurtAir";
         if (!player.enter)
         {
             OnEnter(player);
@@ -17,10 +18,14 @@ public class HurtAirState : HurtParentState
                 player.animationFrames++;
             }
         base.UpdateLogic(player);
-        player.animation = "HurtAir";
+        if (Left(player) && player.state != "Idle")
+            return; // landed, and the state he went on to has looked after the rest
         ToHurtState(player);
+        if (Left(player))
+            return;
         ToFallState(player);
-        ToPsychicBurstState(player);
+        if (!Left(player))
+            ToPsychicBurstState(player);
     }
 
     protected override void AfterHitstop(PlayerNetwork player)
@@ -117,7 +122,7 @@ public class HurtAirState : HurtParentState
         DemonVector2 nextPosition = DemonVector2.Zero;
         if (player.attackHurtNetwork.knockbackArc == 0 || player.attackHurtNetwork.softKnockdown)
         {
-            nextPosition = new DemonVector2(nextX, player.position.y);
+            nextPosition = new DemonVector2(DemonFloat.Lerp(player.pushbackStart.x, player.pushbackEnd.x, Shoved(ratio)), player.position.y);
         }
         else
         {

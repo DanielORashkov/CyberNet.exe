@@ -7,6 +7,8 @@ public class BlockAirState : BlockParentState
     public override void UpdateLogic(PlayerNetwork player)
     {
         base.UpdateLogic(player);
+        if (Left(player))
+            return;
         player.animation = "BlockAir";
         player.animationFrames++;
         ToFallState(player);

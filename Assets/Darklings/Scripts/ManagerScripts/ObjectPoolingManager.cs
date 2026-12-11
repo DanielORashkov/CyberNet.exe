@@ -158,7 +158,7 @@ public class ObjectPoolingManager : MonoBehaviour
         }
     }
 
-    public GameObject[] GetPool(int index, string name)
+    public List<GameObject> GetPool(int index, string name)
     {
         if (index == 0)
         {
@@ -166,7 +166,7 @@ public class ObjectPoolingManager : MonoBehaviour
             {
                 if (_objectsPoolOne[i].groupName == name)
                 {
-                    return _objectsPoolOne[i].objects.ToArray();
+                    return _objectsPoolOne[i].objects;
                 }
             }
         }
@@ -176,13 +176,13 @@ public class ObjectPoolingManager : MonoBehaviour
             {
                 if (_objectsPoolTwo[i].groupName == name)
                 {
-                    return _objectsPoolTwo[i].objects.ToArray();
+                    return _objectsPoolTwo[i].objects;
                 }
             }
         }
         return null;
     }
-    public GameObject[] GetParticlePool(int index, string name)
+    public List<GameObject> GetParticlePool(int index, string name)
     {
         if (index == 0)
         {
@@ -190,7 +190,7 @@ public class ObjectPoolingManager : MonoBehaviour
             {
                 if (_objectsParticlesPoolOne[i].groupName == name)
                 {
-                    return _objectsParticlesPoolOne[i].objects.ToArray();
+                    return _objectsParticlesPoolOne[i].objects;
                 }
             }
         }
@@ -200,13 +200,13 @@ public class ObjectPoolingManager : MonoBehaviour
             {
                 if (_objectsParticlesPoolTwo[i].groupName == name)
                 {
-                    return _objectsParticlesPoolTwo[i].objects.ToArray();
+                    return _objectsParticlesPoolTwo[i].objects;
                 }
             }
         }
         return null;
     }
-    public GameObject[] GetProjectilePool(int index, string name)
+    public List<GameObject> GetProjectilePool(int index, string name)
     {
         if (index == 0)
         {
@@ -214,7 +214,7 @@ public class ObjectPoolingManager : MonoBehaviour
             {
                 if (_objectsProjectilePoolOne[i].groupName == name)
                 {
-                    return _objectsProjectilePoolOne[i].objects.ToArray();
+                    return _objectsProjectilePoolOne[i].objects;
                 }
             }
         }
@@ -224,7 +224,7 @@ public class ObjectPoolingManager : MonoBehaviour
             {
                 if (_objectsProjectilePoolTwo[i].groupName == name)
                 {
-                    return _objectsProjectilePoolTwo[i].objects.ToArray();
+                    return _objectsProjectilePoolTwo[i].objects;
                 }
             }
         }

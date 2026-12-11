@@ -18,6 +18,7 @@ public class WallSplatState : State
                 player.SetParticle("WallSplat", effectPosition, new Vector3(0, 0, 90));
             player.sound = "WallSplat";
             player.enter = true;
+            player.animation = "Wallsplat";
             player.animationFrames = 0;
             player.attackHurtNetwork.knockbackArc = 35;
             player.attackHurtNetwork.knockbackDuration = 27;

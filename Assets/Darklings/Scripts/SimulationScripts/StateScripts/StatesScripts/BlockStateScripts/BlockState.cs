@@ -5,6 +5,8 @@ public class BlockState : BlockParentState
     public override void UpdateLogic(PlayerNetwork player)
     {
         base.UpdateLogic(player);
+        if (Left(player))
+            return;
         player.animation = "Block";
         player.animationFrames++;
         player.velocity = new DemonVector2(player.velocity.x, 0);

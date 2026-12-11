@@ -9,6 +9,7 @@ public class CrouchState : GroundParentState
             player.enter = true;
             player.animation = "Crouch";
             player.animationFrames = 0;
+            player.velocity = DemonVector2.Zero;
             return;
         }
         player.position = new DemonVector2(player.position.x, DemonicsPhysics.GROUND_POINT);
@@ -18,14 +19,10 @@ public class CrouchState : GroundParentState
         player.animationFrames = 0;
         player.velocity = DemonVector2.Zero;
         base.UpdateLogic(player);
-        ToIdleState(player);
-    }
-
-    private void ToIdleState(PlayerNetwork player)
-    {
-        if (player.direction.y >= 0)
-        {
-            EnterState(player, "Idle");
-        }
+        if (Left(player) || player.direction.y < 0)
+            return;
+        // CyberNet: straight on into what is held now, without standing still for a frame first.
+        if (!ToPreJumpState(player))
+            EnterState(player, player.direction.x != 0 ? "Walk" : "Idle");
     }
 }

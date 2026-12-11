@@ -7,6 +7,7 @@ public class KnockbackState : State
         if (!player.enter)
         {
             player.enter = true;
+            player.animation = "HurtAir";
             player.animationFrames = 0;
             player.knockback = 0;
             player.attackHurtNetwork.knockdownFrames = 0; // not from a hit: never reuse the last hit's short knockdown

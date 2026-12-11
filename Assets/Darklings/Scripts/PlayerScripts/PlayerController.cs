@@ -13,7 +13,8 @@ public class PlayerController : BaseController
     private int _dashForwardLastInputTime;
     private int _dashBackLastInputTime;
     private readonly int _dashTime = 12;
-    private Vector2Int _previousInput;
+    /// <summary>CyberNet: where the stick or the keys point right now, also while the controller is switched off.</summary>
+    private Vector2Int _direction;
     public static UnityEvent<Vector2Int, bool> OnInputDirection = new UnityEvent<Vector2Int, bool>();
 
     void Start()
@@ -27,173 +28,53 @@ public class PlayerController : BaseController
     //Sequences
     public void Movement(CallbackContext callbackContext)
     {
-        Vector2Int input = new Vector2Int(Mathf.RoundToInt(callbackContext.ReadValue<Vector2>().x), Mathf.RoundToInt(callbackContext.ReadValue<Vector2>().y));
-        OnInputDirection?.Invoke(input, _player.IsPlayerOne);
-        if (callbackContext.performed && IsControllerEnabled && _previousInput != input)
-        {
-            if (input.y != 0 && input.x != 0)
-            {
-                if (input.y == 1 && input.x == 1)
-                {
-                    _previousInput = input;
-                    if (_player.IsPlayerOne)
-                        NetworkInput.ONE_UP_RIGHT_INPUT = true;
-                    else
-                        NetworkInput.TWO_UP_RIGHT_INPUT = true;
-                }
-                if (input.y == 1 && input.x == -1)
-                {
-                    _previousInput = input;
-                    if (_player.IsPlayerOne)
-                        NetworkInput.ONE_UP_LEFT_INPUT = true;
-                    else
-                        NetworkInput.TWO_UP_LEFT_INPUT = true;
-                }
-                if (input.y == -1 && input.x == 1)
-                {
-                    _previousInput = input;
-                    if (_player.IsPlayerOne)
-                        NetworkInput.ONE_DOWN_RIGHT_INPUT = true;
-                    else
-                        NetworkInput.TWO_DOWN_RIGHT_INPUT = true;
-                }
-                if (input.y == -1 && input.x == -1)
-                {
-                    _previousInput = input;
-                    if (_player.IsPlayerOne)
-                        NetworkInput.ONE_DOWN_LEFT_INPUT = true;
-                    else
-                        NetworkInput.TWO_DOWN_LEFT_INPUT = true;
-                }
-            }
-            else
-            {
-                if (input.y == 1)
-                {
-                    _previousInput = input;
-                    if (_player.IsPlayerOne)
-                        NetworkInput.ONE_UP_INPUT = true;
-                    else
-                        NetworkInput.TWO_UP_INPUT = true;
-                }
-                if (input.y == -1)
-                {
-                    _previousInput = input;
-                    if (_player.IsPlayerOne)
-                        NetworkInput.ONE_DOWN_INPUT = true;
-                    else
-                        NetworkInput.TWO_DOWN_INPUT = true;
-                }
-                if (input.x == 1)
-                {
-                    _previousInput = input;
-                    if (_player.IsPlayerOne)
-                        NetworkInput.ONE_RIGHT_INPUT = true;
-                    else
-                        NetworkInput.TWO_RIGHT_INPUT = true;
-                }
-                if (input.x == -1)
-                {
-                    _previousInput = input;
-                    if (_player.IsPlayerOne)
-                        NetworkInput.ONE_LEFT_INPUT = true;
-                    else
-                        NetworkInput.TWO_LEFT_INPUT = true;
-                }
-            }
-        }
-        if (input == Vector2Int.zero)
-            _previousInput = Vector2Int.zero;
-        if (input.x == 0)
-        {
-            if (_player.IsPlayerOne)
-            {
-                NetworkInput.ONE_UP_RIGHT_INPUT = false;
-                NetworkInput.ONE_UP_LEFT_INPUT = false;
-                NetworkInput.ONE_DOWN_RIGHT_INPUT = false;
-                NetworkInput.ONE_DOWN_LEFT_INPUT = false;
-                NetworkInput.ONE_RIGHT_INPUT = false;
-                NetworkInput.ONE_LEFT_INPUT = false;
-            }
-            else
-            {
-                NetworkInput.TWO_UP_RIGHT_INPUT = false;
-                NetworkInput.TWO_UP_LEFT_INPUT = false;
-                NetworkInput.TWO_DOWN_RIGHT_INPUT = false;
-                NetworkInput.TWO_DOWN_LEFT_INPUT = false;
-                NetworkInput.TWO_RIGHT_INPUT = false;
-                NetworkInput.TWO_LEFT_INPUT = false;
-            }
+        Vector2 value = callbackContext.ReadValue<Vector2>();
+        _direction = new Vector2Int(Mathf.RoundToInt(value.x), Mathf.RoundToInt(value.y));
+        OnInputDirection?.Invoke(_direction, _player.IsPlayerOne);
+        HoldDirection();
+    }
 
-        }
-        if (input.y == 0)
-        {
-            if (_player.IsPlayerOne)
-            {
-                NetworkInput.ONE_UP_RIGHT_INPUT = false;
-                NetworkInput.ONE_UP_LEFT_INPUT = false;
-                NetworkInput.ONE_DOWN_RIGHT_INPUT = false;
-                NetworkInput.ONE_DOWN_LEFT_INPUT = false;
-                NetworkInput.ONE_UP_INPUT = false;
-                NetworkInput.ONE_DOWN_INPUT = false;
-            }
-            else
-            {
-                NetworkInput.TWO_UP_RIGHT_INPUT = false;
-                NetworkInput.TWO_UP_LEFT_INPUT = false;
-                NetworkInput.TWO_DOWN_RIGHT_INPUT = false;
-                NetworkInput.TWO_DOWN_LEFT_INPUT = false;
-                NetworkInput.TWO_UP_INPUT = false;
-                NetworkInput.TWO_DOWN_INPUT = false;
-            }
-        }
-        if (input == Vector2.zero)
-        {
-            if (_player.IsPlayerOne)
-                NetworkInput.ONE_NEUTRAL_INPUT = true;
-            else
-                NetworkInput.TWO_NEUTRAL_INPUT = true;
-        }
-        else
-        {
-            if (_player.IsPlayerOne)
-                NetworkInput.ONE_NEUTRAL_INPUT = false;
-            else
-                NetworkInput.TWO_NEUTRAL_INPUT = false;
-        }
+    private void HoldDirection() => NetworkInput.HoldDirection(_player.IsPlayerOne, IsControllerEnabled ? _direction : Vector2Int.zero);
+
+    // CyberNet: a direction held while the round begins counts at once, and none is left over when it ends.
+    public override void ActivateInput()
+    {
+        base.ActivateInput();
+        HoldDirection();
+    }
+
+    public override void DeactivateInput()
+    {
+        base.DeactivateInput();
+        HoldDirection();
     }
 
     //Triggers
-    public void Light(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_LIGHT_INPUT, ref NetworkInput.TWO_LIGHT_INPUT);
+    public void Light(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_LIGHT_INPUT, ref NetworkInput.TWO_LIGHT_INPUT, NetworkInput.LIGHT_BYTE);
 
-    public void Medium(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_MEDIUM_INPUT, ref NetworkInput.TWO_MEDIUM_INPUT);
+    public void Medium(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_MEDIUM_INPUT, ref NetworkInput.TWO_MEDIUM_INPUT, NetworkInput.MEDIUM_BYTE);
 
-    public void Heavy(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_HEAVY_INPUT, ref NetworkInput.TWO_HEAVY_INPUT);
+    public void Heavy(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_HEAVY_INPUT, ref NetworkInput.TWO_HEAVY_INPUT, NetworkInput.HEAVY_BYTE);
 
-    public void Arcane(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_ARCANA_INPUT, ref NetworkInput.TWO_ARCANA_INPUT);
+    public void Arcane(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_ARCANA_INPUT, ref NetworkInput.TWO_ARCANA_INPUT, NetworkInput.ARCANA_BYTE);
 
-    public void Assist(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_SHADOW_INPUT, ref NetworkInput.TWO_SHADOW_INPUT);
+    public void Assist(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_SHADOW_INPUT, ref NetworkInput.TWO_SHADOW_INPUT, NetworkInput.SHADOW_BYTE);
 
-    public void Throw(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_GRAB_INPUT, ref NetworkInput.TWO_GRAB_INPUT);
+    public void Throw(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_GRAB_INPUT, ref NetworkInput.TWO_GRAB_INPUT, NetworkInput.GRAB_BYTE);
 
-    public void Parry(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_BLUE_FRENZY_INPUT, ref NetworkInput.TWO_BLUE_FRENZY_INPUT);
+    public void Parry(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_BLUE_FRENZY_INPUT, ref NetworkInput.TWO_BLUE_FRENZY_INPUT, NetworkInput.BLUE_FRENZY_BYTE);
 
-    public void RedFrenzy(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_RED_FRENZY_INPUT, ref NetworkInput.TWO_RED_FRENZY_INPUT);
+    public void RedFrenzy(CallbackContext callbackContext) => SetInput(callbackContext, ref NetworkInput.ONE_RED_FRENZY_INPUT, ref NetworkInput.TWO_RED_FRENZY_INPUT, NetworkInput.RED_FRENZY_BYTE);
 
-    private void SetInput(CallbackContext callbackContext, ref bool inputOne, ref bool InputTwo)
+    private void SetInput(CallbackContext callbackContext, ref bool inputOne, ref bool InputTwo, int inputByte)
     {
-        if (callbackContext.performed && IsControllerEnabled)
-            if (_player.IsPlayerOne)
-                inputOne = true;
-            else
-                InputTwo = true;
+        bool pressed = callbackContext.performed && IsControllerEnabled;
+        if (_player.IsPlayerOne)
+            inputOne = pressed;
         else
-        {
-            if (_player.IsPlayerOne)
-                inputOne = false;
-            else
-                InputTwo = false;
-        }
+            InputTwo = pressed;
+        if (pressed)
+            NetworkInput.Press(_player.IsPlayerOne, inputByte);
     }
 
     public void DashForward(CallbackContext callbackContext)
@@ -213,6 +94,7 @@ public class PlayerController : BaseController
                         NetworkInput.ONE_DASH_FORWARD_INPUT = true;
                     else
                         NetworkInput.TWO_DASH_FORWARD_INPUT = true;
+                    NetworkInput.Press(_player.IsPlayerOne, NetworkInput.DASH_FORWARD_BYTE);
                     _dashForwardPressed = false;
                 }
                 _dashForwardLastInputTime = DemonicsWorld.Frame;
@@ -243,6 +125,7 @@ public class PlayerController : BaseController
                         NetworkInput.ONE_DASH_BACKWARD_INPUT = true;
                     else
                         NetworkInput.TWO_DASH_BACKWARD_INPUT = true;
+                    NetworkInput.Press(_player.IsPlayerOne, NetworkInput.DASH_BACKWARD_BYTE);
                     _dashBackPressed = false;
                 }
                 _dashBackLastInputTime = DemonicsWorld.Frame;

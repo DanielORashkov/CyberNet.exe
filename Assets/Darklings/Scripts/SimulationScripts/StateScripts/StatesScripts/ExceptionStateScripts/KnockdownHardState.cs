@@ -11,6 +11,7 @@ public class KnockdownHardState : State
         {
             player.player.PlayerUI.DisplayNotification(NotificationTypeEnum.Knockdown);
             player.enter = true;
+            player.animation = "Knockdown";
             player.animationFrames = 0;
             player.sound = "Landed";
             player.SetParticle("KnockdownHard", new DemonVector2(player.position.x, player.position.y - 5));
