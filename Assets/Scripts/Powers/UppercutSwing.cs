@@ -3,7 +3,8 @@ using UnityEngine;
 /// <summary>
 /// What the uppercut looks like: the villain ducks, springs up with the punch and settles again, and a
 /// swing sweeps up through the hitbox. The super uppercut's swing also has a bright core, he leaves a trail
-/// while he leaps, and the stage goes dark when it hits (UppercutPower.Looks). Only looks: it follows the attack
+/// while he leaps, and the stage goes dark when it hits (UppercutPower.Looks). The boosted one has a core too, and
+/// leaves a trail while nothing can hit him. Only looks: it follows the attack
 /// in the Darklings simulation (so it also freezes in hitstop) and disappears as soon as that ends or is interrupted.
 /// </summary>
 [DefaultExecutionOrder(100)] // after FighterSkin has followed the fighter this frame
@@ -94,12 +95,13 @@ public class UppercutSwing : MonoBehaviour
         if (!_connected) Connect(me);
     }
 
-    /// <summary>Copies of him that stay behind while he leaps.</summary>
+    /// <summary>Copies of him that stay behind while he leaps, and while nothing can hit him (the boosted uppercut).</summary>
     private void Trail(PlayerNetwork me, int frame)
     {
         if (_looks.glowColor.a <= 0f || _user.Skin == null || frame % TrailEveryFrames != 0) return;
         int leap = frame - _timing.startup;
-        if (leap < 0 || leap > _attack.leapFrames * 2 / 3) return;
+        bool leaping = leap >= 0 && leap <= _attack.leapFrames * 2 / 3;
+        if (!leaping && frame >= _attack.invulnerableFrames) return;
         Color color = _looks.swingColor;
         color.a = 0.5f;
         Afterimage.Spawn(_user.Skin.Renderer, color);

@@ -96,6 +96,9 @@ public class SmoothDrawingTests : FightTestBase
             ("uppercut", Close, 130, i => { if (i == 0) Cast(); }),
             ("super uppercut", Close, 190, i => { if (i == 0) CastSuperUppercut(); }),
             ("super fireball", OutOfRange, 160, i => { if (i == 0) CastSuperFireball(); }),
+            ("overhead", Close, 110, i => Hold(i, 0, 3, Key.D, Key.K)),
+            ("boosted uppercut", Close, 130, i => { if (i == 0) CastBoostedUppercut(); }),
+            ("uppercut, super cancelled", Close, 220, i => { if (i == 0) Cast(); else if (_me.animation == Attack && _foe.state == "Airborne") CastSuperUppercut(); }),
             ("burst out of a hit", Close, 190, i => { if (i == 0) NetworkInput.TWO_MEDIUM_INPUT = true; if (i == 3) NetworkInput.TWO_MEDIUM_INPUT = false; Hold(i, 24, 27, Key.M); }),
             ("hit in the middle of an attack", Close, 90, i => { Hold(i, 0, 3, Key.K); if (i == 8) ExternalHits.Queue(_me, State.SetAttack(InputEnum.Medium, _foe.playerStats.m5M), _me.position); }),
             ("hit in the air", 50f, 130, i => { Hold(i, 0, 4, Key.W); if (i == 25) ExternalHits.Queue(_me, State.SetAttack(InputEnum.Medium, _foe.playerStats.m5M), _me.position); }),
@@ -113,6 +116,7 @@ public class SmoothDrawingTests : FightTestBase
         foreach ((string attack, Key[] keys) in new[]
         {
             ("5L", new[] { Key.J }), ("5M", new[] { Key.K }), ("5H", new[] { Key.L }), ("2L", new[] { Key.S, Key.J }), ("2M", new[] { Key.S, Key.K }),
+            ("6M", new[] { Key.D, Key.K }),
         })
         {
             yield return Start(OutOfRange);
@@ -280,6 +284,7 @@ public class SmoothDrawingTests : FightTestBase
             ("throw backwards", Close - 2f, 170, i => Hold(i, 0, 10, Key.I, Key.A)),
             ("uppercut", Close, 130, i => { if (i == 0) Cast(); }),
             ("super uppercut", Close, 190, i => { if (i == 0) CastSuperUppercut(); }),
+            ("uppercut, super cancelled", Close, 220, i => { if (i == 0) Cast(); else if (_me.animation == Attack && _foe.state == "Airborne") CastSuperUppercut(); }),
             ("burst", Close, 190, i => { if (i == 0) NetworkInput.TWO_MEDIUM_INPUT = true; if (i == 3) NetworkInput.TWO_MEDIUM_INPUT = false; Hold(i, 24, 27, Key.M); }),
         })
         {

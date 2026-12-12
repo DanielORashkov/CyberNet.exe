@@ -49,6 +49,24 @@ public class PlayerComboSystem : MonoBehaviour
         return null;
     }
 
+    /// <summary>
+    /// CyberNet: the fighter's command normal for forward or back (relative to facing, direction.x) + this button, standing
+    /// on the ground. Null if there is none: then it is the normal standing attack.
+    /// </summary>
+    public static AttackSO GetCommandNormal(PlayerStatsSO playerStats, InputEnum inputEnum, Vector2 direction, bool isAir)
+    {
+        if (playerStats == null || playerStats.commandNormals == null || isAir || direction.y != 0 || direction.x == 0)
+            return null;
+        PlayerStatsSO.CommandDirection way = direction.x > 0 ? PlayerStatsSO.CommandDirection.Forward : PlayerStatsSO.CommandDirection.Back;
+        foreach (PlayerStatsSO.CommandNormal command in playerStats.commandNormals)
+            if (command.direction == way && ButtonOf(command.button) == inputEnum && command.attack != null)
+                return command.attack;
+        return null;
+    }
+
+    private static InputEnum ButtonOf(PlayerStatsSO.CommandButton button) =>
+        button == PlayerStatsSO.CommandButton.Light ? InputEnum.Light : button == PlayerStatsSO.CommandButton.Medium ? InputEnum.Medium : InputEnum.Heavy;
+
     public static AttackSO GetThrow(PlayerStatsSO playerStats) => playerStats.mThrow;
 
     public static AttackSO GetRedFrenzy(PlayerStatsSO playerStats) => playerStats.mRedFrenzy;

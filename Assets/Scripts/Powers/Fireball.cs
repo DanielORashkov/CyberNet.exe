@@ -13,14 +13,19 @@ public class Fireball : MonoBehaviour
     private PowerUser _owner;
     private FireballPower _power;
     private int _direction;
-    private float _range;
+    private float _range, _speed, _radius;
     private float _travelled;
     private AttackNetwork _hit;
     private CollisionVisualizer _hitboxView;
 
     public float Travelled => _travelled;
     public float Range => _range;
+    /// <summary>Battle units per second.</summary>
+    public float Speed => _speed;
+    public float Radius => _radius;
     public int Damage => _hit.damage;
+    /// <summary>The hit it lands (damage, stun, knockdown).</summary>
+    public AttackNetwork Hit => _hit;
     /// <summary>Draws this fireball's hitbox in the hurtbox view (key 5); null until first shown.</summary>
     public CollisionVisualizer HitboxView => _hitboxView;
 
@@ -31,12 +36,15 @@ public class Fireball : MonoBehaviour
         return n;
     }
 
-    public static Fireball Spawn(PowerUser owner, FireballPower power, Vector3 position, int direction, float range, Color color, AttackNetwork hit)
+    public static Fireball Spawn(PowerUser owner, FireballPower power, Vector3 position, int direction, float range, Color color, AttackNetwork hit) =>
+        Spawn(owner, power, position, direction, range, power.Speed, power.Radius, color, hit);
+
+    public static Fireball Spawn(PowerUser owner, FireballPower power, Vector3 position, int direction, float range, float speed, float radius, Color color, AttackNetwork hit)
     {
         var go = new GameObject($"Fireball_{power.name}");
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, owner.gameObject.scene);
         go.transform.position = position;
-        go.transform.localScale = Vector3.one * (power.Radius * 2f);
+        go.transform.localScale = Vector3.one * (radius * 2f);
 
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = Circle();
@@ -56,6 +64,8 @@ public class Fireball : MonoBehaviour
         fireball._power = power;
         fireball._direction = direction;
         fireball._range = range;
+        fireball._speed = speed;
+        fireball._radius = radius;
         fireball._hit = hit;
         Active.Add(fireball);
         return fireball;
@@ -63,7 +73,7 @@ public class Fireball : MonoBehaviour
 
     private void Update()
     {
-        float step = _power.Speed * FightClock.Main.Seconds; // as fast as the rest of the fight
+        float step = _speed * FightClock.Main.Seconds; // as fast as the rest of the fight
         step = Mathf.Min(step, _range - _travelled);
         transform.position += Vector3.right * (_direction * step);
         _travelled += step;
@@ -101,7 +111,7 @@ public class Fireball : MonoBehaviour
         get
         {
             Vector3 p = transform.position;
-            float d = _power.Radius * 2f;
+            float d = _radius * 2f;
             return new ColliderNetwork
             {
                 position = new DemonVector2((DemonFloat)p.x, (DemonFloat)p.y),

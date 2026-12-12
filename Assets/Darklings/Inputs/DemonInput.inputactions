@@ -157,6 +157,17 @@
                 },
                 {
                     "name": "",
+                    "id": "a7d3e915-2c4b-4f86-9e1a-5b0c8d27f3a4",
+                    "path": "<Keyboard>/u",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
+                    "action": "Light",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "8f73470e-b0fb-427a-b6e1-2225e7cd85f9",
                     "path": "<Keyboard>/r",
                     "interactions": "",
@@ -566,6 +577,17 @@
                     "name": "",
                     "id": "6b1f4c52-0d3e-4a8e-9f61-2c7e5a9d0b11",
                     "path": "<Keyboard>/o",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
+                    "action": "Medium",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c41e8b07-93d5-4a2f-b6e8-0f7a1d5c9e32",
+                    "path": "<Keyboard>/u",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",

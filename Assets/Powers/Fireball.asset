@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _displayName: Fireball
   _description: "Plain red fireball, shot straight ahead.
-Quarter circle back + J / K / L: J flies short, K medium, L far. K+L together (O): the super fireball, far and knocks down; costs half a bar of super meter."
+Quarter circle back + J / K / L: J flies short, K medium, L far. K+L together (O): the super fireball, far and knocks down; costs half a bar of super meter. J+K together (U): the boosted fireball, faster, further and a little stronger; costs a quarter of a bar. Right after a fireball, a super motion + O still comes out (super cancel)."
   _icon: {fileID: 0}
   _motion: 0
   _cooldown: 0.75
@@ -34,3 +34,11 @@ Quarter circle back + J / K / L: J flies short, K medium, L far. K+L together (O
   _knockdownFrames: 24
   _getUpFrames: 20
   _superCost: 500
+  _boostCost: 250
+  _boostSpeedFactor: 1.75
+  _boostRange: 240
+  _boostRadius: 7
+  _boostColor: {r: 1, g: 0.6, b: 0.1, a: 1}
+  _boostDamageFactor: 1.2
+  _boostExtraStun: 6
+  _superCancelFrames: 15

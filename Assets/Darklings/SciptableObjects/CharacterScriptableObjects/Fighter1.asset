@@ -247,4 +247,8 @@ MonoBehaviour:
   m5ArcanaFrenzy: {fileID: 11400000, guid: a7fcce9a7d3f59f448cc7b5b1e372b60, type: 2}
   m2ArcanaFrenzy: {fileID: 11400000, guid: d6d3eaeff8828304fa6b76348cc26f0e, type: 2}
   jArcanaFrenzy: {fileID: 11400000, guid: 5bbbf33735abef44aa8e98791ba103d1, type: 2}
+  commandNormals:
+  - direction: 0
+    button: 1
+    attack: {fileID: 11400000, guid: ad2957bd601b4bcdb24136111a45471f, type: 2}
   maxHealth: 10000

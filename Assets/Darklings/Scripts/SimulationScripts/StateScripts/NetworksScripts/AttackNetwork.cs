@@ -46,6 +46,8 @@ public struct AttackNetwork
     public int leapFrames;
     /// <summary>The animation frame the attacker takes off on. Set by whoever starts the attack: it depends on the animation.</summary>
     public int leapStart;
+    /// <summary>Animation frames from the start during which nothing can hit the attacker (see AttackSO.invulnerableFrames).</summary>
+    public int invulnerableFrames;
     /// <summary>A hard knockdown straight onto the back, with its own timings (see AttackSO.knockdownFrames).</summary>
     public readonly bool IsShortKnockdown => hardKnockdown && knockdownFrames > 0;
     /// <summary>The spectacular short knockdown (see AttackSO.bigLaunch).</summary>
@@ -89,6 +91,7 @@ public struct AttackNetwork
         bw.Write(leapHeight);
         bw.Write(leapFrames);
         bw.Write(leapStart);
+        bw.Write(invulnerableFrames);
     }
 
     public void Deserialize(BinaryReader br)
@@ -129,5 +132,6 @@ public struct AttackNetwork
         leapHeight = br.ReadInt32();
         leapFrames = br.ReadInt32();
         leapStart = br.ReadInt32();
+        invulnerableFrames = br.ReadInt32();
     }
 };

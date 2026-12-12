@@ -372,6 +372,34 @@ public class UppercutFightTests : FightTestBase
         Assert.IsTrue(Cast(), "Never ready again");
     }
 
+    /// <summary>
+    /// However the uppercut ended: for a moment he can do everything but another uppercut, so the opponent can go at him
+    /// without running into the next one.
+    /// </summary>
+    [UnityTest]
+    public IEnumerator BetweenTwoUppercuts_TheOpponentGetsAMoment([Values(Move.Uppercut, Move.SuperUppercut)] Move move, [Values("missed", "blocked", "hit")] string how)
+    {
+        yield return Place(how == "missed" ? FarAway : Close);
+        if (how == "blocked") yield return FoeHolds(new Vector2Int(_me.flip, 0)); // away from us = block
+        int health = _foe.health;
+        bool blocked = false;
+        Assert.IsTrue(CastMove(move), "No uppercut");
+        int busy = 0, pause = 0;
+        for (; !_user.CanAct() && busy < 200; busy++)
+        {
+            blocked |= _foe.state == "Block";
+            yield return null;
+        }
+        Assert.AreEqual(how, blocked ? "blocked" : _foe.health < health ? "hit" : "missed");
+        for (; !Cast() && pause < 200; pause++)
+        {
+            Assert.IsTrue(_user.CanAct(), "He should be free to do something else");
+            yield return null;
+        }
+        Debug.Log($"[Uppercut] {move}, {how}: busy for {busy} frames, the next uppercut {pause} frames later");
+        Assert.That(pause, Is.InRange(20, 50), "Frames without an uppercut once he can act");
+    }
+
     // ---- helpers ----
 
     private IEnumerator Uppercut(System.Action<bool> hit)

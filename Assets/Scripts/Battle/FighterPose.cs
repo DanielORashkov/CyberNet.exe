@@ -26,6 +26,10 @@ public class FighterPose : MonoBehaviour
     private static readonly Swing Light = new Swing { windUp = 3f, strike = 9f, frames = 2 };
     private static readonly Swing Medium = new Swing { windUp = 6f, strike = 14f, frames = 3 };
     private static readonly Swing Heavy = new Swing { windUp = 11f, strike = 20f, frames = 3 };
+    /// <summary>A standing overhead: he rears up and back, then chops down over the opponent's guard.</summary>
+    private static readonly Swing Overhead = new Swing { windUp = 12f, strike = 26f, frames = 4 };
+    /// <summary>How much taller he gets in the overhead's wind-up, and how much he squashes with the chop.</summary>
+    private const float OverheadRise = 0.1f, OverheadSquash = 0.08f;
 
     // Leaning forward (degrees) while he pulls the opponent over himself and slams him down, by the frame of the throw.
     private static readonly AnimationCurve ThrowLean = new AnimationCurve(
@@ -142,6 +146,8 @@ public class FighterPose : MonoBehaviour
                 // Long while he flies up or down fast, pulled together at the top.
                 return InAir(Mathf.Clamp((float)me.velocity.x * me.flip * 4f, -9f, 9f), 0.95f + 0.12f * Mathf.Clamp01(Mathf.Abs((float)me.velocity.y) / 4f));
             case "Attack":
+                if (me.attackNetwork.attackType == AttackTypeEnum.Overhead && !me.isAir && !me.isCrouch)
+                    return OverheadAttack();
                 return Attack(me.attackInput == InputEnum.Heavy ? Heavy : me.attackInput == InputEnum.Medium ? Medium : Light, me.isAir, me.isCrouch);
             case "Grab": // reaches for him (attackInput, isAir and isCrouch are still those of the last attack here)
                 return Attack(Light, false, false);
@@ -179,22 +185,33 @@ public class FighterPose : MonoBehaviour
     /// <summary>Back, through to the strike, which is there on the first frame that can hit, and home again during the recovery.</summary>
     private FighterSkin.Pose Attack(Swing swing, bool air, bool crouch)
     {
-        float wound, struck; // how much of the wind-up and of the strike is in the pose
-        float swingAt = Mathf.Max(0f, _timing.startup - swing.frames), over = _timing.startup + _timing.active;
-        if (_frame < swingAt) (wound, struck) = (Smooth(_frame / swingAt), 0f);
-        else if (_frame < _timing.startup)
-        {
-            struck = Smooth((_frame - swingAt) / (_timing.startup - swingAt));
-            wound = 1f - struck;
-        }
-        else (wound, struck) = (0f, 1f - Smooth((_frame - over) / Mathf.Max(1, _timing.recovery)));
-
+        (float wound, float struck) = Phase(swing);
         float lean = swing.strike * struck - swing.windUp * wound;
         if (air) return InAir(lean * 1.2f, 1f - 0.05f * wound);
         if (!crouch) return Lean(lean, 1f - 0.06f * wound + 0.02f * struck);
         // Crouching heavy: launches the opponent, so he comes up with it.
         if (swing.strike == Heavy.strike) return Lean(6f * wound - 8f * struck, Mathf.Lerp(CrouchHeight, 1.1f, struck) - 0.08f * wound);
         return Lean(lean * 0.7f, CrouchHeight - 0.03f * wound - 0.02f * struck);
+    }
+
+    /// <summary>How much of the wind-up and of the strike is in the pose now (0 to 1 each).</summary>
+    private (float wound, float struck) Phase(Swing swing)
+    {
+        float swingAt = Mathf.Max(0f, _timing.startup - swing.frames), over = _timing.startup + _timing.active;
+        if (_frame < swingAt) return (Smooth(_frame / swingAt), 0f);
+        if (_frame < _timing.startup)
+        {
+            float struck = Smooth((_frame - swingAt) / (_timing.startup - swingAt));
+            return (1f - struck, struck);
+        }
+        return (0f, 1f - Smooth((_frame - over) / Mathf.Max(1, _timing.recovery)));
+    }
+
+    /// <summary>The standing overhead: up and back on his toes for a long wind-up, then a chop forward and down.</summary>
+    private FighterSkin.Pose OverheadAttack()
+    {
+        (float wound, float struck) = Phase(Overhead);
+        return Lean(Overhead.strike * struck - Overhead.windUp * wound, 1f + OverheadRise * wound - OverheadSquash * struck);
     }
 
     /// <summary>The hit throws him back, further the harder it was; he is upright again when he can act (not after a knockout).</summary>

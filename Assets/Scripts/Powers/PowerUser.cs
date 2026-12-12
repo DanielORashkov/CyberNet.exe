@@ -8,6 +8,9 @@ using UnityEngine.InputSystem;
 /// button press is cancelled, like a special move replacing a normal in a fighting game.
 /// A motion + button that comes a moment too early, while he is still busy with the move before, is kept and goes off
 /// as soon as he is free (FightTiming.EarlyPower).
+/// Super cancel: a super (motion + O) may cut a special short (PowerItem.CanSuperCancel): the uppercut once it has hit
+/// or been blocked, the fireball right after it is thrown. The special's own cooldown and fireball on screen don't stop
+/// that super. A super can't be cancelled.
 /// </summary>
 [DefaultExecutionOrder(-600)] // before GameManager (-500) reads the Darklings input flags this frame
 public class PowerUser : MonoBehaviour
@@ -31,6 +34,11 @@ public class PowerUser : MonoBehaviour
     private AttackButton _earlyButton;
     private int _earlySince, _earlyFrame;
 
+    /// <summary>The special he used last (null after a super), the fight frame and his state then, and whether its move has touched the opponent since.</summary>
+    private PowerItem _special;
+    private int _specialFrame, _specialState;
+    private bool _specialConnected;
+
     public readonly MotionInputReader Motion = new MotionInputReader();
     public Player Player => _player;
     public PowerInventory Inventory => _inventory;
@@ -49,6 +57,8 @@ public class PowerUser : MonoBehaviour
     public int SuperMeter => SimPlayer != null ? SimPlayer.arcanaGauge : 0;
     /// <summary>Raised after a power fires (item, button).</summary>
     public event Action<PowerItem, AttackButton> OnPowerUsed;
+    /// <summary>While a super cancels a special: that special. Null the rest of the time.</summary>
+    public PowerItem CancellingFrom { get; private set; }
 
     public void Init(Player player, PowerInventory inventory, FighterSkin skin)
     {
@@ -71,9 +81,17 @@ public class PowerUser : MonoBehaviour
         }
     }
 
-    private void OnEnable() => SharedGame.GameManager.BeforeFrame += TryEarlyPower;
+    private void OnEnable()
+    {
+        SharedGame.GameManager.BeforeFrame += TryEarlyPower;
+        SharedGame.GameManager.AfterFrame += WatchSpecial;
+    }
 
-    private void OnDisable() => SharedGame.GameManager.BeforeFrame -= TryEarlyPower;
+    private void OnDisable()
+    {
+        SharedGame.GameManager.BeforeFrame -= TryEarlyPower;
+        SharedGame.GameManager.AfterFrame -= WatchSpecial;
+    }
 
     private void OnDestroy()
     {
@@ -97,31 +115,76 @@ public class PowerUser : MonoBehaviour
 
         FeedMotion(_move.ReadValue<Vector2>());
 
+        bool lightPressed = _light != null && _light.WasPressedThisFrame();
         bool mediumPressed = _medium != null && _medium.WasPressedThisFrame();
         bool heavyPressed = _heavy != null && _heavy.WasPressedThisFrame();
-        // K + L in the same frame (the O key presses both): one combined button.
+        // Two buttons in the same frame (the O key presses K + L, the U key J + K): one combined button.
         if (mediumPressed && heavyPressed) HandleButton(AttackButton.MediumHeavy, Time.time);
+        else if (lightPressed && mediumPressed) HandleButton(AttackButton.LightMedium, Time.time);
         else if (heavyPressed) HandleButton(AttackButton.Heavy, Time.time);
         else if (mediumPressed) HandleButton(AttackButton.Medium, Time.time);
-        else if (_light != null && _light.WasPressedThisFrame()) HandleButton(AttackButton.Light, Time.time);
+        else if (lightPressed) HandleButton(AttackButton.Light, Time.time);
     }
 
     /// <summary>
     /// A button was pressed: fire the power whose motion was just done. If the inputs fit more than one
     /// motion, the one finished last wins; for the same motion, the first in the inventory. With Medium + Heavy
     /// only the motion finished last counts: a super he can't pay for must not turn into a different one.
-    /// Medium + Heavy with no power going off is just the heavy attack (the medium press is dropped).
+    /// Two buttons with no power going off are just the stronger attack: O the heavy one, U the medium one.
     /// </summary>
     public bool HandleButton(AttackButton button, float time)
     {
         _early.Clear(); // the newest press counts
         FindPerformed(time);
         bool canAct = CanAct();
-        bool fired = canAct && TryPowers(button, _performed, time);
-        if (!canAct) KeepForLater(button, time);
+        bool fired = Fire(button, _performed, time, canAct);
+        if (!fired && !canAct) KeepForLater(button, time);
         if (!fired && button == AttackButton.MediumHeavy)
             ClearDarklingsFlag(AttackButton.Medium);
+        if (!fired && button == AttackButton.LightMedium)
+            ClearDarklingsFlag(AttackButton.Light);
         return fired;
+    }
+
+    /// <summary>The first of these powers that can go off now: out of neutral, or as a super that cancels a special.</summary>
+    private bool Fire(AttackButton button, System.Collections.Generic.List<(PowerItem item, float completedAt)> powers, float time, bool canAct)
+    {
+        if (canAct && TryPowers(button, powers, time)) return true;
+        PowerItem special = PowerItem.IsSuperButton(button) ? SuperCancelSource() : null;
+        return special != null && TryPowers(button, powers, time, special);
+    }
+
+    /// <summary>The special a super may cancel right now, or null.</summary>
+    private PowerItem SuperCancelSource()
+    {
+        PlayerNetwork me = SimPlayer;
+        if (_special == null || me == null || !GameSimulation.Run || Time.timeScale <= 0f) return null;
+        if (GameplayManager.Instance == null || !GameplayManager.Instance.HasGameStarted) return null;
+        bool inIt = me.statesEntered == _specialState;
+        // Only the special's own move may be cut short (the uppercut). Otherwise he must be free (right after a fireball):
+        // not in a normal attack he started since, not while he is being hit.
+        if (!(inIt && me.state == "Attack") && !CanAct()) return null;
+        return _special.CanSuperCancel(GameSimulation.FramesStatic - _specialFrame, inIt, inIt && _specialConnected) ? _special : null;
+    }
+
+    /// <summary>After every fight frame: has the move his last special started touched the opponent (hit or block)?</summary>
+    private void WatchSpecial()
+    {
+        PlayerNetwork me = SimPlayer;
+        if (_special != null && me != null && me.statesEntered == _specialState && me.hitbox.enter)
+            _specialConnected = true;
+    }
+
+    /// <summary>
+    /// For a super that cancels a special and has no move of its own (the super fireball): he leaves the special's move
+    /// at once, as if its recovery were over.
+    /// </summary>
+    public void LeaveCancelledMove()
+    {
+        PlayerNetwork me = SimPlayer;
+        if (CancellingFrom == null || me == null || me.state != "Attack" || me.isAir) return;
+        me.canChainAttack = false;
+        me.CurrentState.EnterState(me, "Idle");
     }
 
     private void FindPerformed(float time)
@@ -139,13 +202,14 @@ public class PowerUser : MonoBehaviour
         }
     }
 
-    /// <summary>He is still busy: remember the powers that would go off if he were free.</summary>
+    /// <summary>He is still busy: remember the powers that would go off if he were free (or once his special connects, for a super).</summary>
     private void KeepForLater(AttackButton button, float time)
     {
+        PowerItem special = PowerItem.IsSuperButton(button) ? _special : null; // its cooldown won't stop a super that cancels it
         foreach ((PowerItem item, float completedAt) in _performed)
         {
             if (button == AttackButton.MediumHeavy && item.Motion != _performed[0].item.Motion) break;
-            if (CooldownLeft(item, time) <= 0f && item.IsReady(this, button)) _early.Add((item, completedAt));
+            if ((item == special || CooldownLeft(item, time) <= 0f) && item.IsReady(this, button)) _early.Add((item, completedAt));
         }
         _earlyButton = button;
         _earlySince = _earlyFrame = GameSimulation.FramesStatic;
@@ -164,19 +228,27 @@ public class PowerUser : MonoBehaviour
             return;
         }
         if (me.state == "Dash") _earlyFrame = GameSimulation.FramesStatic; // like the normal attacks: right after the dash
-        if (!CanAct()) return;
-        TryPowers(_earlyButton, _early, Time.time);
+        bool canAct = CanAct();
+        // Still busy. A super pressed a moment before his special connected goes off as soon as it does.
+        if (!canAct && (!PowerItem.IsSuperButton(_earlyButton) || SuperCancelSource() == null)) return;
+        Fire(_earlyButton, _early, Time.time, canAct);
         _early.Clear();
     }
 
-    private bool TryPowers(AttackButton button, System.Collections.Generic.List<(PowerItem item, float completedAt)> powers, float time)
+    /// <param name="cancelling">The special a super cancels (null out of neutral): its cooldown doesn't count.</param>
+    private bool TryPowers(AttackButton button, System.Collections.Generic.List<(PowerItem item, float completedAt)> powers, float time, PowerItem cancelling = null)
     {
         foreach ((PowerItem item, _) in powers)
         {
             if (button == AttackButton.MediumHeavy && item.Motion != powers[0].item.Motion) break;
-            if (CooldownLeft(item, time) > 0f) continue;
-            if (!item.TryActivate(this, button)) continue;
+            if (item != cancelling && CooldownLeft(item, time) > 0f) continue;
+            CancellingFrom = cancelling;
+            bool used;
+            try { used = item.TryActivate(this, button); }
+            finally { CancellingFrom = null; }
+            if (!used) continue;
             _readyAt[item] = time + item.Cooldown;
+            RememberSpecial(item, button);
             CancelDarklingsButton(button);
             Motion.Clear();
             if (_skin != null) _skin.ShowAction($"{item.DisplayName} ({button})", 0.5f);
@@ -184,6 +256,16 @@ public class PowerUser : MonoBehaviour
             return true;
         }
         return false;
+    }
+
+    /// <summary>A special may be super cancelled for a while (PowerItem.CanSuperCancel); a super never.</summary>
+    private void RememberSpecial(PowerItem item, AttackButton button)
+    {
+        PlayerNetwork me = SimPlayer;
+        _special = PowerItem.IsSuperButton(button) || me == null ? null : item;
+        _specialFrame = GameSimulation.FramesStatic;
+        _specialState = me != null ? me.statesEntered : -1;
+        _specialConnected = false;
     }
 
     /// <summary>Seconds until this power can be used again (0 = ready).</summary>
@@ -205,19 +287,28 @@ public class PowerUser : MonoBehaviour
     private void CancelDarklingsButton(AttackButton button)
     {
         // A press from before this frame already waits in the simulation: it must not become a normal attack as well.
+        // Two of them for the buttons that press two (O, U).
         PlayerNetwork me = SimPlayer;
-        if (me != null)
+        int presses = button == AttackButton.MediumHeavy || button == AttackButton.LightMedium ? 2 : 1;
+        for (int i = 0; i < presses && me != null; i++)
         {
             int press = me.inputBuffer.Find(InputBufferNetwork.Attacks, FightTiming.ChainPress);
             if (press >= 0) me.inputBuffer.Use(press);
         }
-        if (button == AttackButton.MediumHeavy)
+        switch (button)
         {
-            ClearDarklingsFlag(AttackButton.Medium);
-            ClearDarklingsFlag(AttackButton.Heavy);
+            case AttackButton.MediumHeavy:
+                ClearDarklingsFlag(AttackButton.Medium);
+                ClearDarklingsFlag(AttackButton.Heavy);
+                break;
+            case AttackButton.LightMedium:
+                ClearDarklingsFlag(AttackButton.Light);
+                ClearDarklingsFlag(AttackButton.Medium);
+                break;
+            default:
+                ClearDarklingsFlag(button);
+                break;
         }
-        else
-            ClearDarklingsFlag(button);
     }
 
     private void ClearDarklingsFlag(AttackButton button)

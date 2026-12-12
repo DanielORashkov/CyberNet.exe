@@ -27,6 +27,8 @@ public class AttackSO : ScriptableObject
     public bool noCancel;
     [Tooltip("Does its damage only once, even if the opponent bounces off the wall (the wall bounce normally deals it again).")]
     public bool singleHit;
+    [Tooltip("CyberNet: fight frames from the start of the attack during which nothing can hit him: strikes, throws and fireballs go straight through (a reversal, like the boosted uppercut). 0 = none.")]
+    [Min(0)] public int invulnerableFrames;
     [Header("Short knockdown (with Causes Knockdown)")]
     [Tooltip("0 = the normal knockdown (floor bounce, 60 frames down, bounces off walls). More = a short one: the opponent drops straight onto their back and lies there this many frames, with no floor or wall bounce. Knockback Arc, Force and Duration are then how high, how far and how long the pop is.")]
     [Min(0)] public int knockdownFrames;

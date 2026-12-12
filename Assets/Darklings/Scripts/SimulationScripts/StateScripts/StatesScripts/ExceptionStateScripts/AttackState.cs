@@ -264,6 +264,13 @@ public class AttackState : State
 
     private void ToHurtState(PlayerNetwork player)
     {
+        // CyberNet: invulnerable at the start of the move (AttackSO.invulnerableFrames): strikes, throws and fireballs go
+        // through. An attack that is still out when this ends hits him then, as with the Psychic Burst.
+        if (player.animationFrames < player.attackNetwork.invulnerableFrames)
+        {
+            ExternalHits.Discard(player);
+            return;
+        }
         if (IsColliding(player))
         {
             player.canChainAttack = false;

@@ -43,7 +43,22 @@ public class PlayerStatsSO : ScriptableObject
     public ArcanaSO m5ArcanaFrenzy;
     public ArcanaSO m2ArcanaFrenzy;
     public ArcanaSO jArcanaFrenzy;
+    [Header("Command normals (CyberNet)")]
+    [Tooltip("Forward or back + a button, on the ground and not crouching: this attack comes out instead of the standing one. Only out of neutral (standing, walking, running), never in the middle of a chain. The fighter's AnimationSO needs an animation with the attack's name: its cels are the timing and the hitbox.")]
+    public CommandNormal[] commandNormals = new CommandNormal[0];
     [HideInInspector] public int maxHealth = 10000;
+
+    /// <summary>CyberNet: a direction + button with its own attack (Street Fighter's command normals, such as an overhead).</summary>
+    [System.Serializable]
+    public struct CommandNormal
+    {
+        [Tooltip("Towards the opponent or away from him.")]
+        public CommandDirection direction;
+        public CommandButton button;
+        public AttackSO attack;
+    }
+    public enum CommandDirection { Forward, Back }
+    public enum CommandButton { Light, Medium, Heavy }
 
     public int Arcana { get { return arcanaLevel * ARCANA_MULTIPLIER; } set { } }
     public float Defense { get { return (defenseLevel - 1) * 0.05f + 0.95f; } set { } }

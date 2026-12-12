@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dc38aa9bd105964ea227944394dc39b, type: 3}
+  m_Name: 6M
+  m_EditorClassIdentifier: 
+  damage: 600
+  attackTypeEnum: 1
+  hitStun: 24
+  blockStun: 15
+  travelDistance: {x: 0.45, y: 0}
+  knockbackForce: {x: 20, y: 0}
+  knockbackDuration: 6
+  knockbackArc: 0
+  superArmor: 0
+  isAirAttack: 0
+  isProjectile: 0
+  isArcana: 0
+  jumpCancelable: 0
+  causesKnockdown: 0
+  causesSoftKnockdown: 0
+  noCancel: 1
+  singleHit: 0
+  invulnerableFrames: 0
+  knockdownFrames: 0
+  getUpFrames: 0
+  bigLaunch: 0
+  leapHeight: 0
+  leapFrames: 0
+  attackSound: Hit
+  impactSound: Impact4
+  hitstop: 13
+  hitEffect: {fileID: 3294536446187043669, guid: 0b02975833814574abc4c70ad2fa705a, type: 3}
+  hitEffectPosition: {x: 1.3, y: 1.5}
+  hitEffectRotation: 0
+  hurtEffect: HurtMedium
+  hurtEffectPosition: {x: -45.058594, y: -48}
+  hurtEffectRotation: 0
+  cameraShaker: {fileID: 11400000, guid: 7dc71663929370c4c8386dedf62ee9e5, type: 2}
+  moveName: Overhead
+  moveDescription: Forward + K. A slow chop from above that an opponent blocking low can't stop. It can't be chained.
+  moveVideo: {fileID: 0}

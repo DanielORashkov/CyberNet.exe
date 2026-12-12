@@ -257,7 +257,7 @@ public class AwkwardMomentsTests : FightTestBase
     {
         { "Idle", "Idle" }, { "Walk", "WalkForward WalkBackward" }, { "Run", "Run" }, { "Dash", "Dash" }, { "DashAir", "DashAir" }, { "Crouch", "Crouch" },
         { "PreJump", "Crouch" }, { "Jump", "Jump" }, { "JumpForward", "JumpForward" }, { "Fall", "Fall" },
-        { "Attack", "5L 5M 5H 2L 2M 2H JL JM JH 6H 8H" }, { "Grab", "Grab" }, { "Throw", "Throw" }, { "Grabbed", "HurtAir" },
+        { "Attack", "5L 5M 5H 2L 2M 2H JL JM JH 6M 6H 8H 9H" }, { "Grab", "Grab" }, { "Throw", "Throw" }, { "Grabbed", "HurtAir" },
         { "Hurt", "Hurt" }, { "HurtAir", "HurtAir" }, { "Airborne", "HurtAir" }, { "Knockback", "HurtAir" }, { "WallSplat", "Wallsplat" },
         { "Block", "Block" }, { "BlockLow", "BlockLow" }, { "BlockAir", "BlockAir" },
         { "HardKnockdown", "Knockdown" }, { "SoftKnockdown", "Knockdown" }, { "WakeUp", "WakeUp" }, { "PsychicBurst", "Shadowbreak" },
@@ -273,7 +273,7 @@ public class AwkwardMomentsTests : FightTestBase
         yield return Ready(40f);
         var random = new System.Random(seed);
         var drawn = new[] { new DrawnFighter(_me, GameplayManager.Instance.PlayerOne), new DrawnFighter(_foe, GameplayManager.Instance.PlayerTwo) };
-        Key[] buttons = { Key.None, Key.J, Key.K, Key.L, Key.I, Key.O, Key.M };
+        Key[] buttons = { Key.None, Key.J, Key.K, Key.L, Key.I, Key.O, Key.U, Key.M };
         // Mostly towards each other, or they would only hit the air.
         Vector2Int Direction(PlayerNetwork p)
         {

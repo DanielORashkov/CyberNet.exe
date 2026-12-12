@@ -53,13 +53,17 @@ public class State
 
     /// <summary>
     /// Starts the attack of this press (from inputBuffer.Find). It is a crouching one if down is held now or was held
-    /// together with the button.
+    /// together with the button. CyberNet: forward or back + a button is the fighter's command normal for it if he has
+    /// one, but only out of neutral: in the middle of a chain the button stays the standing attack.
     /// </summary>
     protected void Attack(PlayerNetwork player, int press, bool air = false)
     {
         InputItemNetwork input = player.inputBuffer.triggers[press];
         bool crouch = player.direction.y < 0 || input.crouch && !player.isAi;
-        AttackSO attack = PlayerComboSystem.GetComboAttack(player.playerStats, input.inputEnum, new Vector2(player.direction.x * player.flip, crouch ? -1 : 0), air);
+        Vector2 direction = new Vector2(player.direction.x * player.flip, crouch ? -1 : 0);
+        AttackSO attack = player.state == "Attack" ? null : PlayerComboSystem.GetCommandNormal(player.playerStats, input.inputEnum, direction, air);
+        if (attack == null)
+            attack = PlayerComboSystem.GetComboAttack(player.playerStats, input.inputEnum, direction, air);
         if (attack == null)
             return;
         player.inputBuffer.Use(press);
@@ -124,6 +128,7 @@ public class State
             bigLaunch = attack.bigLaunch,
             leapHeight = attack.leapHeight,
             leapFrames = attack.leapFrames,
+            invulnerableFrames = attack.invulnerableFrames,
         };
         if (attack.cameraShaker != null)
         {

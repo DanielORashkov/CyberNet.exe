@@ -121,6 +121,26 @@ public abstract class FightTestBase
         return Cast(AttackButton.MediumHeavy);
     }
 
+    /// <summary>Down, forward and U (J + K), with the super meter for it.</summary>
+    protected bool CastBoostedUppercut()
+    {
+        _me.arcanaGauge = _uppercut.BoostCost;
+        return Cast(AttackButton.LightMedium);
+    }
+
+    /// <summary>Down, down-back, back and the button, as PowerUser sees them (no meter added).</summary>
+    protected bool CastFireball(AttackButton button)
+    {
+        float t = Time.time;
+        _user.Motion.Clear();
+        _user.Motion.Feed(2, t - 0.15f);
+        _user.Motion.Feed(1, t - 0.1f);
+        _user.Motion.Feed(4, t - 0.05f);
+        return _user.HandleButton(button, t);
+    }
+
+    protected static int FireballCount => Object.FindObjectsByType<Fireball>(FindObjectsSortMode.None).Length;
+
     protected AttackNetwork HitOf(Move move) => move == Move.SuperFireball
         ? SuperFireball.HitFor(_me.playerStats, AttackButton.MediumHeavy)
         : State.SetAttack(InputEnum.Heavy, move == Move.SuperUppercut ? _uppercut.SuperAttack : _uppercut.Attack);
@@ -209,6 +229,7 @@ public abstract class FightTestBase
     protected static void ReleaseFoe()
     {
         NetworkInput.TWO_UP_INPUT = NetworkInput.TWO_DOWN_INPUT = NetworkInput.TWO_LEFT_INPUT = NetworkInput.TWO_RIGHT_INPUT = false;
+        NetworkInput.TWO_UP_LEFT_INPUT = NetworkInput.TWO_UP_RIGHT_INPUT = NetworkInput.TWO_DOWN_LEFT_INPUT = NetworkInput.TWO_DOWN_RIGHT_INPUT = false;
         NetworkInput.TWO_LIGHT_INPUT = NetworkInput.TWO_MEDIUM_INPUT = NetworkInput.TWO_HEAVY_INPUT = false;
         NetworkInput.TWO_ARCANA_INPUT = NetworkInput.TWO_GRAB_INPUT = NetworkInput.TWO_SHADOW_INPUT = false;
         NetworkInput.TWO_NEUTRAL_INPUT = false;

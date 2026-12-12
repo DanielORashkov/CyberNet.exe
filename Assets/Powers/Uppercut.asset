@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Uppercut
   m_EditorClassIdentifier: 
   _displayName: Uppercut
-  _description: "Rising punch that only reaches an opponent right in front of him, and knocks him onto his back. Down, forward + L. K+L together (O) is the super uppercut: faster and stronger, it launches him almost to the top of the screen and costs one bar of super meter."
+  _description: "Rising punch that only reaches an opponent right in front of him, and knocks him onto his back. Down, forward + L. K+L together (O) is the super uppercut: faster and stronger, it launches him almost to the top of the screen and costs one bar of super meter. J+K together (U) is the boosted uppercut: faster and stronger, and nothing can hit or throw him at its start; it costs a quarter of a bar. Once the uppercut has hit or been blocked, a super motion + O cancels the rest of it into that super."
   _icon: {fileID: 0}
   _motion: 1
-  _cooldown: 1
+  _cooldown: 1.4
   _attack: {fileID: 11400000, guid: 467cf0f45c4441979a3050057b7b6cc3, type: 2}
   _looks:
     swingColor: {r: 1, g: 0, b: 0, a: 1}
@@ -36,3 +36,13 @@ MonoBehaviour:
     glowColor: {r: 1, g: 0.97, b: 0.8, a: 1}
     stageDim: 0.6
     hitSound: Shadowbreak
+  _boostAttack: {fileID: 11400000, guid: 2c55ddfd0e1749e5b2c795955a6031df, type: 2}
+  _boostCost: 250
+  _boostLooks:
+    swingColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+    windUpSquash: 0.22
+    riseStretch: 0.22
+    lean: 14
+    glowColor: {r: 1, g: 1, b: 1, a: 0.9}
+    stageDim: 0
+    hitSound: 
