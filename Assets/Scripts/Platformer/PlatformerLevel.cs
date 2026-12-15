@@ -16,6 +16,8 @@ using UnityEngine.Tilemaps;
 /// Falling into a pit puts him back at the start of the part he is in.
 ///
 /// Every tile of a part is solid ground.
+/// With Player Frames (the fight's Biker sheet) he stands, runs and jumps with those frames; bodies are measured
+/// from the visible pixels of the drawings, not from the empty space around them.
 /// </summary>
 [DefaultExecutionOrder(-6000)] // before anything in the Battle object could wake up
 public class PlatformerLevel : MonoBehaviour
@@ -35,7 +37,9 @@ public class PlatformerLevel : MonoBehaviour
     [SerializeField] private Transform _player = default;
     [Tooltip("The enemy at the end of the last part: touching any of these starts the fight. The object named enemy-plat is added.")]
     [SerializeField] private List<Transform> _enemies = new List<Transform>();
-    [Tooltip("The player's sprite is drawn looking right.")]
+    [Tooltip("The player's frames: idle, run and jump are used here (the same sheet as Player 1 in the fight). Empty = his single drawing.")]
+    [SerializeField] private FighterSheet _playerFrames = default;
+    [Tooltip("The player's sprite is drawn looking right. A sheet says this itself.")]
     [SerializeField] private bool _playerSpriteFacesRight = true;
     [Tooltip("Width of the player's body as a share of his sprite (the drawing has empty space around him).")]
     [SerializeField, Range(0.1f, 1f)] private float _bodyWidth = 0.45f;
@@ -91,6 +95,8 @@ public class PlatformerLevel : MonoBehaviour
     private Vector2 _partStart;
     private Rect _field;
     private bool _inBattle;
+    private FighterSheet.Clip _clip;
+    private float _clipTime;
 
     public int CurrentPart => _part;
     public int PartCount => _parts.Count;
@@ -212,8 +218,13 @@ public class PlatformerLevel : MonoBehaviour
             return;
         }
         _playerRenderer = _player.GetComponentInChildren<SpriteRenderer>();
+        if (_playerFrames != null && _playerFrames.Standing != null && _playerRenderer != null)
+        {
+            _playerRenderer.sprite = _playerFrames.Standing; // measured standing, like the fighters
+            _playerSpriteFacesRight = _playerFrames.facesRight;
+        }
         Bounds drawn = _playerRenderer != null && _playerRenderer.sprite != null
-            ? _playerRenderer.bounds
+            ? VisibleBounds(_playerRenderer)
             : new Bounds(_player.position, new Vector3(1f, 1.6f, 0f));
         _bodySize = new Vector2(drawn.size.x * _bodyWidth, drawn.size.y * _bodyHeight);
         float feet = drawn.min.y - _player.position.y;
@@ -329,6 +340,7 @@ public class PlatformerLevel : MonoBehaviour
 
         if (run != 0f && _playerRenderer != null)
             _playerRenderer.flipX = (run > 0f) != _playerSpriteFacesRight;
+        Animate(run);
 
         Rect view = _field;
         Vector2 body = BodyCenter();
@@ -347,6 +359,46 @@ public class PlatformerLevel : MonoBehaviour
     }
 
     private Vector2 BodyCenter() => (Vector2)_player.position + _bodyOffset;
+
+    /// <summary>Standing, running or in the air: the frame of the player's sheet for it.</summary>
+    private void Animate(float run)
+    {
+        if (_playerFrames == null || _playerRenderer == null) return;
+        FighterSheet.Clip clip = !_grounded ? _playerFrames.jump : run != 0f ? _playerFrames.run : _playerFrames.idle;
+        if (clip == null || clip.IsEmpty) clip = _playerFrames.idle;
+        if (clip == null || clip.IsEmpty) return;
+        if (clip != _clip) { _clip = clip; _clipTime = 0f; }
+        else _clipTime += Time.deltaTime;
+
+        int count = clip.frames.Length, index;
+        if (clip == _playerFrames.jump)
+        {
+            // Going up at full speed: the first frame; coming down as fast: the last.
+            float launch = Mathf.Sqrt(2f * _gravity * _jumpHeight);
+            index = Mathf.FloorToInt(Mathf.InverseLerp(launch, -launch, _velocity.y) * count);
+        }
+        else
+        {
+            index = Mathf.FloorToInt(_clipTime * clip.framesPerSecond);
+            index = clip.loop ? index % count : index;
+        }
+        _playerRenderer.sprite = clip.frames[Mathf.Clamp(index, 0, count - 1)];
+    }
+
+    /// <summary>
+    /// The box around what is drawn of him: the outline of his drawing, without the empty space around it (a frame of
+    /// a sheet is much bigger than the character in it).
+    /// </summary>
+    private static Bounds VisibleBounds(SpriteRenderer look)
+    {
+        Vector2[] outline = look.sprite.vertices;
+        if (outline.Length == 0) return look.bounds;
+        Transform t = look.transform;
+        Vector3 World(Vector2 v) => t.TransformPoint(look.flipX ? -v.x : v.x, look.flipY ? -v.y : v.y, 0f);
+        Bounds b = new Bounds(World(outline[0]), Vector3.zero);
+        foreach (Vector2 v in outline) b.Encapsulate(World(v));
+        return b;
+    }
 
     /// <summary>Moves the body through the current part: first sideways, then up / down, stopping at tiles.</summary>
     private void Move(Vector2 delta)
@@ -456,7 +508,7 @@ public class PlatformerLevel : MonoBehaviour
     private Rect EnemyBody(Transform enemy)
     {
         SpriteRenderer look = enemy.GetComponentInChildren<SpriteRenderer>();
-        Bounds drawn = look != null && look.sprite != null ? look.bounds : new Bounds(enemy.position, new Vector3(1f, 1.6f, 0f));
+        Bounds drawn = look != null && look.sprite != null ? VisibleBounds(look) : new Bounds(enemy.position, new Vector3(1f, 1.6f, 0f));
         float width = drawn.size.x * _enemyBodyWidth;
         return new Rect(drawn.center.x - width * 0.5f, drawn.min.y, width, drawn.size.y);
     }

@@ -273,7 +273,7 @@ Transform:
   m_GameObject: {fileID: 529217042}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7.9592443, y: -0.3549078, z: 0}
+  m_LocalPosition: {x: 7.9592443, y: -0.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -424,7 +424,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 2
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7152930139536384079, guid: 7b44d9c10b1a8f4448436874d55e57dd, type: 3}
+  m_Sprite: {fileID: -181828907702267046, guid: 3a5437370833de14985bf54443ddd1ed, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -443,8 +443,8 @@ Transform:
   m_GameObject: {fileID: 638194765}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -5.92488, y: -1.23602, z: 0}
-  m_LocalScale: {x: 0.4, y: 0.4, z: 0.4}
+  m_LocalPosition: {x: -5.92488, y: -2, z: 0}
+  m_LocalScale: {x: 0.45, y: 0.45, z: 0.45}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1651,8 +1651,8 @@ Transform:
   m_GameObject: {fileID: 1546319702}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 7.726704, y: -0.14860392, z: 0}
-  m_LocalScale: {x: 0.4, y: 0.4, z: 0.4}
+  m_LocalPosition: {x: 7.726704, y: -1, z: 0}
+  m_LocalScale: {x: 0.45, y: 0.45, z: 0.45}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -3728,6 +3728,7 @@ MonoBehaviour:
   _enemies:
   - {fileID: 1546319703}
   - {fileID: 529217044}
+  _playerFrames: {fileID: 11400000, guid: ea8776248515bb290c489ee48ca211d1, type: 2}
   _playerSpriteFacesRight: 1
   _bodyWidth: 0.45
   _bodyHeight: 0.9
