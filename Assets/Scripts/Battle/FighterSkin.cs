@@ -3,8 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// Draws a CyberNet character sprite on top of a Darklings fighter instead of the Darklings art,
-/// plus a text label above the head with the current animation name (placeholder until real
-/// animations exist). Hitboxes, physics and effects still come from the Darklings fighter.
+/// plus a text label above the head with the current animation name. Hitboxes, physics and effects
+/// still come from the Darklings fighter.
+/// With a FighterSheet he has real frames (FighterAnimation picks them); without one he is a single drawing.
 /// How the drawing moves: FighterPose.
 /// </summary>
 public class FighterSkin : MonoBehaviour
@@ -47,15 +48,33 @@ public class FighterSkin : MonoBehaviour
         public static Pose operator *(Pose a, float share) => new Pose { Angle = a.Angle * share, Stretch = a.Stretch * share, Ahead = a.Ahead * share };
     }
 
+    /// <param name="sheet">His frames. Given, its first idle frame and its facing replace sprite and spriteFacesRight.</param>
     public static FighterSkin Create(Player player, Sprite sprite, Material material, bool spriteFacesRight,
-        float worldHeight, float labelFontSize, Color labelColor)
+        float worldHeight, float labelFontSize, Color labelColor, FighterSheet sheet = null)
     {
+        if (sheet != null && sheet.Standing != null)
+        {
+            sprite = sheet.Standing;
+            spriteFacesRight = sheet.facesRight;
+        }
+        else sheet = null;
         var go = new GameObject($"{player.name}_CyberNetSkin");
         // Live in the same scene as the fighter so it unloads with the battle.
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, player.gameObject.scene);
         var skin = go.AddComponent<FighterSkin>();
         skin.Init(player, sprite, material, spriteFacesRight, worldHeight, labelFontSize, labelColor);
+        if (sheet != null) go.AddComponent<FighterAnimation>().Init(skin, sheet);
         return skin;
+    }
+
+    /// <summary>Tight box around the drawing's visible pixels (its outline), relative to its pivot.</summary>
+    private static Bounds OutlineBounds(Sprite sprite)
+    {
+        Vector2[] outline = sprite.vertices;
+        if (outline.Length == 0) return sprite.bounds;
+        Vector2 min = outline[0], max = outline[0];
+        foreach (Vector2 v in outline) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
+        return new Bounds((min + max) * 0.5f, max - min);
     }
 
     private void Init(Player player, Sprite sprite, Material material, bool spriteFacesRight,
@@ -84,7 +103,7 @@ public class FighterSkin : MonoBehaviour
         }
         if (sprite != null)
         {
-            Bounds b = sprite.bounds;
+            Bounds b = OutlineBounds(sprite);
             float scale = worldHeight / Mathf.Max(0.0001f, b.size.y);
             spriteGo.transform.localScale = Vector3.one * scale;
             // Put the bottom of the sprite at our origin (the fighter's feet).
@@ -134,6 +153,16 @@ public class FighterSkin : MonoBehaviour
 
     public SpriteRenderer Renderer => _skinRenderer;
 
+    /// <summary>
+    /// Shows another frame of his. It is placed by the first drawing's outline, so a frame that shares its pivot keeps
+    /// his feet where they were; size, turning point and hurtbox stay those of the first drawing.
+    /// </summary>
+    public void SetFrame(Sprite frame)
+    {
+        if (_skinRenderer != null && frame != null && _skinRenderer.sprite != frame)
+            _skinRenderer.sprite = frame;
+    }
+
     /// <summary>This fighter in the Darklings simulation (null before the battle runs).</summary>
     public PlayerNetwork SimPlayer
     {
@@ -155,10 +184,10 @@ public class FighterSkin : MonoBehaviour
     /// </summary>
     public Rect BodyRectFacingRight()
     {
-        Sprite sprite = _skinRenderer != null ? _skinRenderer.sprite : null;
-        if (sprite == null || sprite.vertices.Length == 0) return new Rect(-_height * 0.25f, 0f, _height * 0.5f, _height);
-        Vector2 min = sprite.vertices[0], max = sprite.vertices[0];
-        foreach (Vector2 v in sprite.vertices) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
+        // The first drawing, not the frame on screen now: he is measured standing.
+        if (_outline.Length == 0) return new Rect(-_height * 0.25f, 0f, _height * 0.5f, _height);
+        Vector2 min = _outline[0], max = _outline[0];
+        foreach (Vector2 v in _outline) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
         float s = _spriteScale.x;
         Vector3 p = _spritePosition;
         // flipX mirrors the sprite around its own origin.
@@ -226,7 +255,8 @@ public class FighterSkin : MonoBehaviour
         float lowest = _outline.Length == 0 ? 0f : float.MaxValue;
         foreach (Vector2 v in _outline)
             lowest = Mathf.Min(lowest, (rotation * new Vector3(v.x * mirror * scale.x, v.y * scale.y)).y);
-        Vector3 center = rotation * new Vector3(_spriteCenter.x * scale.x, _spriteCenter.y * scale.y);
+        // flipX mirrors the drawing around its pivot, and its middle with it.
+        Vector3 center = rotation * new Vector3(_spriteCenter.x * mirror * scale.x, _spriteCenter.y * scale.y);
         Transform t = _skinRenderer.transform;
         t.localScale = new Vector3(scale.x, scale.y, _spriteScale.z);
         t.localRotation = rotation;

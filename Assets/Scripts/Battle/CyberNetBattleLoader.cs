@@ -42,8 +42,13 @@ public class CyberNetBattleLoader : MonoBehaviour
 
     [Header("Characters")]
     [SerializeField] private Transform _levelCharactersRoot = default;
+    [Tooltip("Player 1's frames (idle, run, jump, attacks, hurt...). Empty = the single drawing of Player One Look.")]
+    [SerializeField] private FighterSheet _playerOneSheet = default;
+    [Tooltip("Player 2's frames. Empty = the single drawing of Player Two Look.")]
+    [SerializeField] private FighterSheet _playerTwoSheet = default;
     [SerializeField] private SpriteRenderer _playerOneLook = default;
     [SerializeField] private SpriteRenderer _playerTwoLook = default;
+    [Tooltip("Only for a single drawing: a sheet says itself which way it looks.")]
     [SerializeField] private bool _playerOneSpriteFacesRight = true;
     [SerializeField] private bool _playerTwoSpriteFacesRight = false;
     [Tooltip("Fighter height in battle units (Darklings fighters are roughly this tall).")]
@@ -128,8 +133,8 @@ public class CyberNetBattleLoader : MonoBehaviour
         _playerTwo = gm.PlayerTwo;
 
         PlaceLevelInBattle(gm.gameObject.scene);
-        FighterSkin skinOne = DressFighter(_playerOne, _playerOneLook, _playerOneSpriteFacesRight);
-        FighterSkin skinTwo = DressFighter(_playerTwo, _playerTwoLook, _playerTwoSpriteFacesRight);
+        FighterSkin skinOne = DressFighter(_playerOne, _playerOneLook, _playerOneSpriteFacesRight, _playerOneSheet, _fighterHeight);
+        FighterSkin skinTwo = DressFighter(_playerTwo, _playerTwoLook, _playerTwoSpriteFacesRight, _playerTwoSheet, _fighterHeight);
         if (_fitHurtboxesToCharacters)
         {
             FitHurtboxes(_playerOne, skinOne);
@@ -263,10 +268,11 @@ public class CyberNetBattleLoader : MonoBehaviour
         Debug.Log($"[CyberNet] {player.name} hurtbox fit: idle box {box.size} -> body {body.size} (scale {sx:0.00} x {sy:0.00})");
     }
 
-    private FighterSkin DressFighter(Player player, SpriteRenderer look, bool facesRight)
+    private FighterSkin DressFighter(Player player, SpriteRenderer look, bool facesRight, FighterSheet sheet, float height)
     {
-        if (player == null || look == null) return null;
-        return FighterSkin.Create(player, look.sprite, look.sharedMaterial, facesRight, _fighterHeight, _labelFontSize, _labelColor);
+        if (player == null || look == null && sheet == null) return null;
+        return FighterSkin.Create(player, look != null ? look.sprite : null, look != null ? look.sharedMaterial : null, facesRight,
+            height, _labelFontSize, _labelColor, sheet);
     }
 
     private static void SetupHealthFill(Image fill, Image.OriginHorizontal origin)

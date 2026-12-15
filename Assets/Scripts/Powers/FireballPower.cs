@@ -139,6 +139,7 @@ public class FireballPower : PowerItem
         Vector3 start = user.HandPosition(_spawnOffset.x, _spawnOffset.y);
         Fireball.Spawn(user, this, start, user.FacingRight ? 1 : -1, RangeFor(button), SpeedFor(button), RadiusFor(button), ColorFor(button),
             HitFor(user.Player.playerStats, button));
+        if (user.Skin != null && user.Skin.TryGetComponent(out FighterAnimation frames)) frames.Cast();
         return true;
     }
 

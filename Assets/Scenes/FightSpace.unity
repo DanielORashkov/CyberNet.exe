@@ -1706,9 +1706,9 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 2
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 6661277414733455051, guid: 3548785db2a946c46b93814f6d665d4d, type: 3}
+  m_Sprite: {fileID: -8019239915147560276, guid: a32f15bf1a20bea4bb7d14a34044e67b, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 0
+  m_FlipX: 1
   m_FlipY: 0
   m_DrawMode: 0
   m_Size: {x: 1, y: 1}
@@ -2298,7 +2298,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 2
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7152930139536384079, guid: 7b44d9c10b1a8f4448436874d55e57dd, type: 3}
+  m_Sprite: {fileID: -181828907702267046, guid: 3a5437370833de14985bf54443ddd1ed, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -3601,6 +3601,8 @@ MonoBehaviour:
   - VanishAppear
   - VanishDisappear
   _levelCharactersRoot: {fileID: 2145425657}
+  _playerOneSheet: {fileID: 11400000, guid: ea8776248515bb290c489ee48ca211d1, type: 2}
+  _playerTwoSheet: {fileID: 11400000, guid: 7a97a66c3faf8c194994e8a59f7bce31, type: 2}
   _playerOneLook: {fileID: 1840042034}
   _playerTwoLook: {fileID: 1546319704}
   _playerOneSpriteFacesRight: 1
