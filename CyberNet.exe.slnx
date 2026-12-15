@@ -1,11 +1,11 @@
 ﻿<Solution>
+  <Project Path="CyberNet.csproj" />
   <Project Path="Assembly-CSharp-Editor-firstpass.csproj" />
   <Project Path="Scripts.csproj" />
   <Project Path="Sirenix.OdinInspector.CompatibilityLayer.Editor.csproj" />
-  <Project Path="CyberNet.csproj" />
+  <Project Path="CyberNet.Tests.PlayMode.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
-  <Project Path="CyberNet.Tests.PlayMode.csproj" />
   <Project Path="Sirenix.OdinInspector.Modules.UnityMathematics.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="Sirenix.OdinInspector.CompatibilityLayer.csproj" />
