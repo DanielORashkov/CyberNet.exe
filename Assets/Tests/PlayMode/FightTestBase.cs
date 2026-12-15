@@ -37,6 +37,7 @@ public abstract class FightTestBase
         _keyboard = InputSystem.AddDevice<Keyboard>();
         _keyboard.MakeCurrent();
 
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null; // let the previous test's scenes unload first
         yield return null;

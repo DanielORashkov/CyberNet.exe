@@ -1,0 +1,485 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Tilemaps;
+
+/// <summary>
+/// The platformer part of the FightSpace level, played before the fight.
+///
+/// The parts are the tilemaps under the Grid named Part1, Part2, Part3... Only one of them is shown at a time,
+/// in front of a background that never moves, and each part is as wide as that background: neither the
+/// background nor the camera moves. The player (player-plat) starts at the left of Part1 and runs and jumps
+/// with the fight's keys (A / D, W). Walking off the right edge of the background takes him to the left of the
+/// next part (its left edge is a wall). In the last part stands
+/// the enemy (enemy-plat): touching him hides the platformer and starts the fight (the Battle object).
+/// Falling into a pit puts him back at the start of the part he is in.
+///
+/// Every tile of a part is solid ground.
+/// </summary>
+[DefaultExecutionOrder(-6000)] // before anything in the Battle object could wake up
+public class PlatformerLevel : MonoBehaviour
+{
+    [Header("Level")]
+    [Tooltip("Holds the parts. Empty = the object named Grid.")]
+    [SerializeField] private Grid _grid = default;
+    [Tooltip("The parts in the order they are played. Empty = every tilemap under the Grid named Part<number>, by number.")]
+    [SerializeField] private List<Tilemap> _parts = new List<Tilemap>();
+    [Tooltip("The background behind every part: its edges are the edges of each part. Hidden when the fight starts. Empty = the object named background.")]
+    [SerializeField] private GameObject _background = default;
+    [Tooltip("The camera the parts are seen through; what it sees is the size of a part when there is no background. Empty = the main camera.")]
+    [SerializeField] private Camera _camera = default;
+
+    [Header("Characters")]
+    [Tooltip("The character the player runs with. Empty = the object named player-plat.")]
+    [SerializeField] private Transform _player = default;
+    [Tooltip("The enemy at the end of the last part: touching any of these starts the fight. The object named enemy-plat is added.")]
+    [SerializeField] private List<Transform> _enemies = new List<Transform>();
+    [Tooltip("The player's sprite is drawn looking right.")]
+    [SerializeField] private bool _playerSpriteFacesRight = true;
+    [Tooltip("Width of the player's body as a share of his sprite (the drawing has empty space around him).")]
+    [SerializeField, Range(0.1f, 1f)] private float _bodyWidth = 0.45f;
+    [Tooltip("Height of the player's body as a share of his sprite, from his feet up.")]
+    [SerializeField, Range(0.1f, 1f)] private float _bodyHeight = 0.9f;
+    [Tooltip("Width of the enemy's body as a share of his sprite.")]
+    [SerializeField, Range(0.1f, 1f)] private float _enemyBodyWidth = 0.6f;
+
+    [Header("Fight")]
+    [Tooltip("Switched on when the player reaches the enemy: it loads the fight (CyberNetBattleLoader).")]
+    [SerializeField] private GameObject _battle = default;
+    [Tooltip("The fight's HUD, switched on with it.")]
+    [SerializeField] private GameObject _battleUi = default;
+    [Tooltip("Hidden when the fight starts, with the Grid, the background, the player and the enemies.")]
+    [SerializeField] private List<GameObject> _alsoHideInBattle = new List<GameObject>();
+
+    [Header("Movement (level units)")]
+    [SerializeField] private float _runSpeed = 6f;
+    [Tooltip("How high a jump goes, measured at the feet.")]
+    [SerializeField] private float _jumpHeight = 3f;
+    [SerializeField] private float _gravity = 35f;
+    [SerializeField] private float _maxFallSpeed = 20f;
+    [Tooltip("Letting go of jump early makes the jump this much slower upward (a short hop).")]
+    [SerializeField, Range(0f, 1f)] private float _jumpCut = 0.5f;
+    [Tooltip("A jump still works this long after running off a ledge.")]
+    [SerializeField] private float _coyoteTime = 0.1f;
+    [Tooltip("A jump pressed this long before landing happens on landing.")]
+    [SerializeField] private float _jumpBuffer = 0.12f;
+    [Tooltip("How far from the left edge of a part the player starts it.")]
+    [SerializeField] private float _startMargin = 0.4f;
+
+    [Header("Controls (the fight's keys)")]
+    [SerializeField] private string[] _leftBindings = { "<Keyboard>/a", "<Gamepad>/dpad/left", "<Gamepad>/leftStick/left" };
+    [SerializeField] private string[] _rightBindings = { "<Keyboard>/d", "<Gamepad>/dpad/right", "<Gamepad>/leftStick/right" };
+    [SerializeField] private string[] _jumpBindings = { "<Keyboard>/w", "<Gamepad>/dpad/up", "<Gamepad>/leftStick/up" };
+
+    /// <summary>Load FightSpace straight into the fight, without the platformer (the fight's tests use it).</summary>
+    public static bool SkipToBattle;
+
+    /// <summary>The fight was reached in this FightSpace; its Restart reloads the scene and should restart the fight.</summary>
+    private static bool _battleWasReached;
+
+    private InputAction _left, _right, _jump;
+    private SpriteRenderer _playerRenderer;
+    private Vector2 _bodySize;
+    private Vector2 _bodyOffset; // from the player's position to the middle of his body
+    private Vector2 _velocity;
+    private bool _grounded;
+    private float _lastGroundedTime = float.NegativeInfinity;
+    private float _lastJumpPressTime = float.NegativeInfinity;
+    private bool _jumpRising; // in a jump, still allowed to cut it short
+    private int _part = -1;
+    private Vector2 _partStart;
+    private Rect _field;
+    private bool _inBattle;
+
+    public int CurrentPart => _part;
+    public int PartCount => _parts.Count;
+    public Tilemap CurrentTilemap => _part >= 0 && _part < _parts.Count ? _parts[_part] : null;
+    public Transform Player => _player;
+    public IReadOnlyList<Transform> Enemies => _enemies;
+    public bool InBattle => _inBattle;
+    public bool Grounded => _grounded;
+    public Vector2 Velocity => _velocity;
+    /// <summary>Where the player starts the part he is in.</summary>
+    public Vector2 PartStart => _partStart;
+    /// <summary>The area of every part (the background), in world units.</summary>
+    public Rect Playfield => _field;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => PlayFromTheStart();
+
+    /// <summary>The next FightSpace starts at the beginning of the platformer, even if the fight was reached before.</summary>
+    public static void PlayFromTheStart()
+    {
+        SkipToBattle = false;
+        _battleWasReached = false;
+    }
+
+    private void Awake()
+    {
+        FindMissingReferences();
+        if (_battle != null) _battle.SetActive(false);
+        if (_battleUi != null) _battleUi.SetActive(false);
+
+        // Restart in the fight's pause menu reloads this scene and keeps the fight's settings: back into the fight.
+        // Quitting the match clears them (SceneSettingsDecide): the platformer starts over.
+        bool restartFight = _battleWasReached && SceneSettings.SceneSettingsDecide;
+        if (SkipToBattle || restartFight)
+        {
+            StartBattle();
+            return;
+        }
+        _battleWasReached = false;
+
+        _left = MakeAction("PlatformerLeft", _leftBindings);
+        _right = MakeAction("PlatformerRight", _rightBindings);
+        _jump = MakeAction("PlatformerJump", _jumpBindings);
+
+        MeasurePlayer();
+        _field = MeasurePlayfield();
+        if (_parts.Count == 0)
+            Debug.LogError("[CyberNet] The platformer has no parts: name the tilemaps under the Grid Part1, Part2...");
+        EnterPart(0);
+    }
+
+    private void OnDestroy()
+    {
+        _left?.Dispose();
+        _right?.Dispose();
+        _jump?.Dispose();
+    }
+
+    private static InputAction MakeAction(string name, string[] bindings)
+    {
+        var action = new InputAction(name, InputActionType.Button);
+        foreach (string binding in bindings)
+            if (!string.IsNullOrEmpty(binding)) action.AddBinding(binding);
+        action.Enable();
+        return action;
+    }
+
+    // ---------------------------------------------------------------- setup
+
+    private void FindMissingReferences()
+    {
+        if (_grid == null)
+        {
+            GameObject grid = GameObject.Find("Grid");
+            if (grid != null) _grid = grid.GetComponent<Grid>();
+        }
+        _parts.RemoveAll(p => p == null);
+        if (_parts.Count == 0 && _grid != null)
+        {
+            var numbered = new List<(int number, Tilemap map)>();
+            foreach (Tilemap map in _grid.GetComponentsInChildren<Tilemap>(true))
+            {
+                Match m = Regex.Match(map.name, @"^Part\s*(\d+)$", RegexOptions.IgnoreCase);
+                if (m.Success) numbered.Add((int.Parse(m.Groups[1].Value), map));
+            }
+            numbered.Sort((a, b) => a.number.CompareTo(b.number));
+            foreach (var part in numbered) _parts.Add(part.map);
+        }
+        if (_background == null) _background = FindRoot("background");
+        if (_player == null)
+        {
+            GameObject player = FindRoot("player-plat");
+            if (player != null) _player = player.transform;
+        }
+        GameObject namedEnemy = FindRoot("enemy-plat");
+        if (namedEnemy != null && !_enemies.Contains(namedEnemy.transform)) _enemies.Add(namedEnemy.transform);
+        _enemies.RemoveAll(e => e == null);
+        if (_battle == null) _battle = FindRoot("Battle");
+        if (_battleUi == null)
+            foreach (RectTransform ui in FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (ui.name == "BattleUI" && ui.gameObject.scene == gameObject.scene) { _battleUi = ui.gameObject; break; }
+        if (_camera == null) _camera = Camera.main;
+    }
+
+    /// <summary>A top-level object of this scene by name, switched on or off.</summary>
+    private GameObject FindRoot(string objectName)
+    {
+        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            if (root.name == objectName) return root;
+        return null;
+    }
+
+    /// <summary>The player's body: a box from his feet (the bottom of his sprite) up, narrower than the drawing.</summary>
+    private void MeasurePlayer()
+    {
+        if (_player == null)
+        {
+            Debug.LogError("[CyberNet] The platformer has no player (player-plat).");
+            return;
+        }
+        _playerRenderer = _player.GetComponentInChildren<SpriteRenderer>();
+        Bounds drawn = _playerRenderer != null && _playerRenderer.sprite != null
+            ? _playerRenderer.bounds
+            : new Bounds(_player.position, new Vector3(1f, 1.6f, 0f));
+        _bodySize = new Vector2(drawn.size.x * _bodyWidth, drawn.size.y * _bodyHeight);
+        float feet = drawn.min.y - _player.position.y;
+        _bodyOffset = new Vector2(drawn.center.x - _player.position.x, feet + _bodySize.y * 0.5f);
+    }
+
+    // ---------------------------------------------------------------- parts
+
+    /// <summary>Shows one part (and hides the others) and puts the player at its start.</summary>
+    public void EnterPart(int index)
+    {
+        if (_parts.Count == 0) return;
+        _part = Mathf.Clamp(index, 0, _parts.Count - 1);
+        for (int i = 0; i < _parts.Count; i++)
+            _parts[i].gameObject.SetActive(i == _part);
+        bool enemyHere = _part == _parts.Count - 1;
+        foreach (Transform enemy in _enemies)
+            enemy.gameObject.SetActive(enemyHere);
+
+        _partStart = StartOfPart();
+        PutPlayer(_partStart);
+    }
+
+    /// <summary>At the left edge of the part, standing on the highest ground there.</summary>
+    private Vector2 StartOfPart()
+    {
+        Rect view = _field;
+        float x = view.xMin + _startMargin + _bodySize.x * 0.5f - _bodyOffset.x;
+        float feet = view.yMin; // no ground at the start: he falls (and starts over)
+        Tilemap map = CurrentTilemap;
+        if (map != null)
+        {
+            float left = x + _bodyOffset.x - _bodySize.x * 0.5f, right = left + _bodySize.x;
+            int fromColumn = Column(map, left), toColumn = Column(map, right - 0.001f);
+            for (int row = Row(map, view.yMax); row >= Row(map, view.yMin); row--)
+            {
+                bool solid = false;
+                for (int column = fromColumn; column <= toColumn && !solid; column++)
+                    solid = map.HasTile(new Vector3Int(column, row, 0));
+                if (solid) { feet = CellMin(map, 0, row + 1).y; break; }
+            }
+        }
+        return new Vector2(x, feet + 0.001f - (_bodyOffset.y - _bodySize.y * 0.5f));
+    }
+
+    private void PutPlayer(Vector2 position)
+    {
+        if (_player == null) return;
+        _player.position = new Vector3(position.x, position.y, _player.position.z);
+        _velocity = Vector2.zero;
+        _jumpRising = false;
+        _grounded = false;
+    }
+
+    /// <summary>The background, or else what the camera sees.</summary>
+    private Rect MeasurePlayfield()
+    {
+        if (_background != null)
+        {
+            bool any = false;
+            Bounds all = default;
+            foreach (SpriteRenderer piece in _background.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (piece.sprite == null) continue;
+                if (!any) all = piece.bounds; else all.Encapsulate(piece.bounds);
+                any = true;
+            }
+            if (any) return new Rect(all.min.x, all.min.y, all.size.x, all.size.y);
+        }
+        return CameraView();
+    }
+
+    /// <summary>What the camera sees, in world units.</summary>
+    private Rect CameraView()
+    {
+        if (_camera == null || !_camera.orthographic)
+            return new Rect(-8.89f, -5f, 17.78f, 10f);
+        float halfHeight = _camera.orthographicSize;
+        float halfWidth = halfHeight * _camera.aspect;
+        Vector3 c = _camera.transform.position;
+        return new Rect(c.x - halfWidth, c.y - halfHeight, halfWidth * 2f, halfHeight * 2f);
+    }
+
+    // ---------------------------------------------------------------- play
+
+    private void Update()
+    {
+        if (_inBattle || _player == null || CurrentTilemap == null) return;
+
+        float now = Time.time;
+        if (_jump.WasPressedThisFrame()) _lastJumpPressTime = now;
+        float run = (_right.IsPressed() ? 1f : 0f) - (_left.IsPressed() ? 1f : 0f);
+
+        _velocity.x = run * _runSpeed;
+        if (_grounded) _lastGroundedTime = now;
+        bool canJump = now - _lastGroundedTime <= _coyoteTime;
+        if (canJump && now - _lastJumpPressTime <= _jumpBuffer && _velocity.y <= 0.01f)
+        {
+            _velocity.y = Mathf.Sqrt(2f * _gravity * _jumpHeight);
+            _jumpRising = true;
+            _grounded = false;
+            _lastGroundedTime = float.NegativeInfinity;
+            _lastJumpPressTime = float.NegativeInfinity;
+        }
+        if (_jumpRising && !_jump.IsPressed() && _velocity.y > 0f)
+        {
+            _velocity.y *= _jumpCut;
+            _jumpRising = false;
+        }
+        _velocity.y = Mathf.Max(_velocity.y - _gravity * Time.deltaTime, -_maxFallSpeed);
+
+        Move(_velocity * Time.deltaTime);
+
+        if (run != 0f && _playerRenderer != null)
+            _playerRenderer.flipX = (run > 0f) != _playerSpriteFacesRight;
+
+        Rect view = _field;
+        Vector2 body = BodyCenter();
+        if (body.x > view.xMax)
+        {
+            if (_part < _parts.Count - 1) EnterPart(_part + 1);
+            else PutPlayer(new Vector2(view.xMax - _bodySize.x * 0.5f - _bodyOffset.x, _player.position.y));
+            return;
+        }
+        if (body.y + _bodySize.y * 0.5f < view.yMin)
+        {
+            PutPlayer(_partStart); // fell into a pit
+            return;
+        }
+        if (TouchesEnemy()) StartBattle();
+    }
+
+    private Vector2 BodyCenter() => (Vector2)_player.position + _bodyOffset;
+
+    /// <summary>Moves the body through the current part: first sideways, then up / down, stopping at tiles.</summary>
+    private void Move(Vector2 delta)
+    {
+        Tilemap map = CurrentTilemap;
+        Vector2 cell = CellSize(map);
+        float step = Mathf.Max(0.05f, Mathf.Min(cell.x, cell.y) * 0.4f);
+        int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.y)) / step));
+        Vector2 part = delta / steps;
+        bool landed = false;
+        for (int i = 0; i < steps; i++)
+        {
+            if (part.x != 0f) MoveSideways(map, part.x);
+            if (part.y != 0f && MoveVertically(map, part.y)) { landed = part.y < 0f; part.y = 0f; }
+        }
+        // Standing still on the ground still counts as standing on it.
+        _grounded = landed || (_velocity.y <= 0f && Overlaps(map, BodyCenter() + Vector2.down * 0.02f));
+
+        // The left edge of the part is a wall.
+        Rect view = _field;
+        float leftEdge = BodyCenter().x - _bodySize.x * 0.5f;
+        if (leftEdge < view.xMin)
+            _player.position += Vector3.right * (view.xMin - leftEdge);
+    }
+
+    private void MoveSideways(Tilemap map, float dx)
+    {
+        Vector2 center = BodyCenter() + Vector2.right * dx;
+        if (Overlaps(map, center))
+        {
+            // Stop flush against the tile.
+            Vector2 half = _bodySize * 0.5f;
+            int column = Column(map, dx > 0f ? center.x + half.x - 0.0001f : center.x - half.x);
+            float edge = dx > 0f ? CellMin(map, column, 0).x - half.x - 0.001f
+                                 : CellMin(map, column + 1, 0).x + half.x + 0.001f;
+            float moved = edge - (BodyCenter().x);
+            if (Mathf.Sign(moved) != Mathf.Sign(dx)) moved = 0f;
+            _player.position += Vector3.right * moved;
+            _velocity.x = 0f;
+            return;
+        }
+        _player.position += Vector3.right * dx;
+    }
+
+    /// <returns>Hit a tile (floor or ceiling).</returns>
+    private bool MoveVertically(Tilemap map, float dy)
+    {
+        Vector2 center = BodyCenter() + Vector2.up * dy;
+        if (!Overlaps(map, center))
+        {
+            _player.position += Vector3.up * dy;
+            return false;
+        }
+        Vector2 half = _bodySize * 0.5f;
+        int row = Row(map, dy > 0f ? center.y + half.y - 0.0001f : center.y - half.y);
+        float edge = dy > 0f ? CellMin(map, 0, row).y - half.y - 0.001f
+                             : CellMin(map, 0, row + 1).y + half.y + 0.001f;
+        float moved = edge - BodyCenter().y;
+        if (Mathf.Sign(moved) != Mathf.Sign(dy)) moved = 0f;
+        _player.position += Vector3.up * moved;
+        _velocity.y = 0f;
+        _jumpRising = false;
+        return true;
+    }
+
+    /// <summary>The body, centred here, overlaps a tile.</summary>
+    private bool Overlaps(Tilemap map, Vector2 center)
+    {
+        Vector2 half = _bodySize * 0.5f;
+        int x0 = Column(map, center.x - half.x), x1 = Column(map, center.x + half.x - 0.0001f);
+        int y0 = Row(map, center.y - half.y), y1 = Row(map, center.y + half.y - 0.0001f);
+        for (int x = x0; x <= x1; x++)
+            for (int y = y0; y <= y1; y++)
+                if (map.HasTile(new Vector3Int(x, y, 0))) return true;
+        return false;
+    }
+
+    private static Vector2 CellSize(Tilemap map)
+    {
+        Vector3 size = map.layoutGrid != null ? map.layoutGrid.cellSize : Vector3.one;
+        Vector3 scale = map.transform.lossyScale;
+        return new Vector2(Mathf.Abs(size.x * scale.x), Mathf.Abs(size.y * scale.y));
+    }
+
+    private static int Column(Tilemap map, float worldX) =>
+        Mathf.FloorToInt((worldX - map.CellToWorld(Vector3Int.zero).x) / CellSize(map).x);
+
+    private static int Row(Tilemap map, float worldY) =>
+        Mathf.FloorToInt((worldY - map.CellToWorld(Vector3Int.zero).y) / CellSize(map).y);
+
+    /// <summary>The bottom-left corner of a cell, in world units.</summary>
+    private static Vector2 CellMin(Tilemap map, int column, int row) => map.CellToWorld(new Vector3Int(column, row, 0));
+
+    // ---------------------------------------------------------------- fight
+
+    private bool TouchesEnemy()
+    {
+        Rect body = new Rect(BodyCenter() - _bodySize * 0.5f, _bodySize);
+        foreach (Transform enemy in _enemies)
+        {
+            if (!enemy.gameObject.activeInHierarchy) continue;
+            if (body.Overlaps(EnemyBody(enemy))) return true;
+        }
+        return false;
+    }
+
+    private Rect EnemyBody(Transform enemy)
+    {
+        SpriteRenderer look = enemy.GetComponentInChildren<SpriteRenderer>();
+        Bounds drawn = look != null && look.sprite != null ? look.bounds : new Bounds(enemy.position, new Vector3(1f, 1.6f, 0f));
+        float width = drawn.size.x * _enemyBodyWidth;
+        return new Rect(drawn.center.x - width * 0.5f, drawn.min.y, width, drawn.size.y);
+    }
+
+    /// <summary>Hides the platformer and starts the fight.</summary>
+    public void StartBattle()
+    {
+        if (_inBattle) return;
+        _inBattle = true;
+        _battleWasReached = true;
+        _left?.Disable();
+        _right?.Disable();
+        _jump?.Disable();
+
+        if (_grid != null) _grid.gameObject.SetActive(false);
+        foreach (Tilemap part in _parts) if (part != null) part.gameObject.SetActive(false);
+        if (_background != null) _background.SetActive(false);
+        if (_player != null) _player.gameObject.SetActive(false);
+        foreach (Transform enemy in _enemies) if (enemy != null) enemy.gameObject.SetActive(false);
+        foreach (GameObject other in _alsoHideInBattle) if (other != null) other.SetActive(false);
+
+        if (_battleUi != null) _battleUi.SetActive(true);
+        if (_battle != null) _battle.SetActive(true);
+        else Debug.LogError("[CyberNet] The platformer has no Battle object to start.");
+    }
+}

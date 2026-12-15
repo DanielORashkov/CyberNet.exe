@@ -45,6 +45,7 @@ public class FireballPowerTests
     [UnityTest]
     public IEnumerator Villain_ShootsFireball_WithQuarterCircleBack_RangeDependsOnButton()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null; // let the previous test's scenes unload first
         yield return null;
@@ -136,6 +137,7 @@ public class FireballPowerTests
     [UnityTest]
     public IEnumerator Fireball_DamagesTheOpponent_ThroughTheDarklingsHurtState()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null; // let the previous test's scenes unload first
         yield return null;
@@ -266,6 +268,7 @@ public class FireballPowerTests
     [UnityTest]
     public IEnumerator MediumHeavy_WithMotion_FiresKnockdownFireball_ElseHeavyAttack()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null; // let the previous test's scenes unload first
         yield return null;
@@ -351,6 +354,7 @@ public class FireballPowerTests
     [UnityTest]
     public IEnumerator Arcana_Frenzies_AndAssist_CannotBeUsed()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null;
         yield return null;
@@ -410,6 +414,7 @@ public class FireballPowerTests
     [UnityTest]
     public IEnumerator PsychicBurst_BreaksCombos_IsInvulnerable_AndLaunchesTheOpponent()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null;
         yield return null;
@@ -496,6 +501,7 @@ public class FireballPowerTests
     [UnityTest]
     public IEnumerator Cpu_BurstsOutOfCombos_WhenItDecidesTo()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null;
         yield return null;

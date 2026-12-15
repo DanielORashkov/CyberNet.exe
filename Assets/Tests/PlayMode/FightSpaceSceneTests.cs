@@ -11,6 +11,7 @@ public class FightSpaceSceneTests
     [UnityTest]
     public IEnumerator LevelLoadsBattle_WithCyberNetSkinsAndHud()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         float end = Time.realtimeSinceStartup + 15f;
         while (Time.realtimeSinceStartup < end)
@@ -54,6 +55,7 @@ public class FightSpaceSceneTests
     [UnityTest]
     public IEnumerator RematchButton_AtMatchEnd_StartsANewMatch()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null; // let the previous test's scenes unload first
         yield return null;
@@ -127,6 +129,7 @@ public class FightSpaceSceneTests
     [UnityTest]
     public IEnumerator Key5_ShowsHurtboxes_GreenOnTheFighters_RedWhenAttacked()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null; // let the previous test's scenes unload first
         yield return null;
@@ -320,6 +323,7 @@ public class FightSpaceSceneTests
     [UnityTest]
     public IEnumerator BurstBars_ShowEachFightersBurstGauge()
     {
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("FightSpace");
         yield return null;
         yield return null;

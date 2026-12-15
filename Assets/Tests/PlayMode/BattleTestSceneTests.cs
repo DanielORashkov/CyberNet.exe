@@ -11,6 +11,7 @@ public class BattleTestSceneTests
     public IEnumerator BattleTestOnItsOwn_HandsOverToFightSpace()
     {
         // The game is played only from FightSpace: starting the battle scene by itself goes there.
+        PlatformerLevel.SkipToBattle = true; // straight into the fight
         SceneManager.LoadScene("BattleTest");
         float timeout = Time.realtimeSinceStartup + 20f;
         while (Time.realtimeSinceStartup < timeout && !(SceneManager.GetSceneByName(BattleBootstrap.EntryScene).isLoaded
