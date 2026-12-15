@@ -67,6 +67,9 @@ public class FighterSkin : MonoBehaviour
         return skin;
     }
 
+    /// <summary>How many of its own pixels tall the visible part of a drawing is.</summary>
+    public static float PixelHeight(Sprite sprite) => sprite == null ? 0f : OutlineBounds(sprite).size.y * sprite.pixelsPerUnit;
+
     /// <summary>Tight box around the drawing's visible pixels (its outline), relative to its pivot.</summary>
     private static Bounds OutlineBounds(Sprite sprite)
     {

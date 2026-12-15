@@ -30,6 +30,10 @@ public class CyberNetBattleLoader : MonoBehaviour
     [SerializeField] private Vector2 _levelOffset = new Vector2(0f, -5f);
     [Tooltip("Fighters stop this far (battle units) inside the edge of the map.")]
     [SerializeField] private float _wallMargin = 12f;
+    [Tooltip("The metal platform of the level the fighters stand on. Its top surface becomes the floor of the fight. Empty = the Darklings floor (y = -72).")]
+    [SerializeField] private SpriteRenderer _floor = default;
+    [Tooltip("Where the floor's top surface is in its picture: share of the picture's height, from its top edge.")]
+    [SerializeField, Range(0f, 1f)] private float _floorSurface = 9f / 109f;
     [Tooltip("Repeat the background sideways so the camera never sees its edge.")]
     [SerializeField] private bool _loopBackground = true;
     [Tooltip("How far (battle units, each side) the repeated background reaches.")]
@@ -51,7 +55,8 @@ public class CyberNetBattleLoader : MonoBehaviour
     [Tooltip("Only for a single drawing: a sheet says itself which way it looks.")]
     [SerializeField] private bool _playerOneSpriteFacesRight = true;
     [SerializeField] private bool _playerTwoSpriteFacesRight = false;
-    [Tooltip("Fighter height in battle units (Darklings fighters are roughly this tall).")]
+    [Tooltip("Player 1's height in battle units (Darklings fighters are roughly this tall). With two sheets Player 2 is drawn " +
+             "with pixels of the same size, so the two keep the sizes they have in their art.")]
     [SerializeField] private float _fighterHeight = 28f;
     [SerializeField] private float _labelFontSize = 30f;
     [SerializeField] private Color _labelColor = Color.white;
@@ -89,12 +94,15 @@ public class CyberNetBattleLoader : MonoBehaviour
     private Player _playerOne;
     private Player _playerTwo;
     private float _backgroundTop = float.MaxValue;
+    private bool _levelPlaced;
     private InputAction _toggleHurtboxes;
 
     private void Awake()
     {
         // Configure the battle before its scene wakes up; quitting restarts this level.
         BattleBootstrap.Configure(_playerOneMoves, _playerTwoMoves, StageTypeEnum.Arena, false, "");
+        // The floor too: the fighters spawn on it.
+        if (_floor != null) DemonicsPhysics.GROUND_POINT = (DemonFloat)FloorInBattle();
 
         // The battle brings its own cameras and EventSystem.
         if (_levelCamera != null) _levelCamera.SetActive(false);
@@ -134,7 +142,7 @@ public class CyberNetBattleLoader : MonoBehaviour
 
         PlaceLevelInBattle(gm.gameObject.scene);
         FighterSkin skinOne = DressFighter(_playerOne, _playerOneLook, _playerOneSpriteFacesRight, _playerOneSheet, _fighterHeight);
-        FighterSkin skinTwo = DressFighter(_playerTwo, _playerTwoLook, _playerTwoSpriteFacesRight, _playerTwoSheet, _fighterHeight);
+        FighterSkin skinTwo = DressFighter(_playerTwo, _playerTwoLook, _playerTwoSpriteFacesRight, _playerTwoSheet, PlayerTwoHeight());
         if (_fitHurtboxesToCharacters)
         {
             FitHurtboxes(_playerOne, skinOne);
@@ -151,9 +159,26 @@ public class CyberNetBattleLoader : MonoBehaviour
     {
         // Back to the Darklings default for scenes that don't set their own map width.
         DemonicsPhysics.ARENA_HALF_WIDTH = (DemonFloat)169;
+        DemonicsPhysics.GROUND_POINT = (DemonFloat)DarklingsFloor;
         TrainingSettings.ShowHurtboxes = false;
         GameSimulation.FighterBoxFits = new GameSimulation.FighterBoxFit[2];
         _toggleHurtboxes?.Dispose();
+    }
+
+    /// <summary>The Darklings floor, for scenes without a level.</summary>
+    public const float DarklingsFloor = -72f;
+
+    /// <summary>
+    /// Where the top surface of the floor will be once the level is placed in the battle (battle units). The level is only
+    /// moved later (PlaceLevelInBattle), but every point of it goes the same way: times the level scale, plus the offset.
+    /// </summary>
+    public float FloorInBattle()
+    {
+        if (_floor == null) return DarklingsFloor;
+        bool placed = _levelPlaced || _levelRoot == null; // a level that is not placed stays where it is
+        Bounds drawn = _floor.bounds;
+        float surface = drawn.max.y - _floorSurface * drawn.size.y;
+        return placed ? surface : surface * _levelScale + _levelOffset.y;
     }
 
     private void PlaceLevelInBattle(Scene battleScene)
@@ -166,6 +191,7 @@ public class CyberNetBattleLoader : MonoBehaviour
         if (_levelRoot == null) return;
         _levelRoot.position = (Vector3)(Vector2)_levelRoot.position * _levelScale + (Vector3)_levelOffset;
         _levelRoot.localScale *= _levelScale;
+        _levelPlaced = true;
 
         // Walls: the map is as wide as the widest piece of the level (before it gets repeated).
         SpriteRenderer[] pieces = _levelRoot.GetComponentsInChildren<SpriteRenderer>();
@@ -266,6 +292,18 @@ public class CyberNetBattleLoader : MonoBehaviour
             active = true,
         };
         Debug.Log($"[CyberNet] {player.name} hurtbox fit: idle box {box.size} -> body {body.size} (scale {sx:0.00} x {sy:0.00})");
+    }
+
+    /// <summary>
+    /// Both drawn from sheets of pixel art: Player 2 with pixels as big as Player 1's, so the one drawn taller is taller.
+    /// Otherwise as tall as Player 1.
+    /// </summary>
+    public float PlayerTwoHeight()
+    {
+        Sprite one = _playerOneSheet != null ? _playerOneSheet.Standing : null;
+        Sprite two = _playerTwoSheet != null ? _playerTwoSheet.Standing : null;
+        if (one == null || two == null) return _fighterHeight;
+        return _fighterHeight * FighterSkin.PixelHeight(two) / Mathf.Max(1f, FighterSkin.PixelHeight(one));
     }
 
     private FighterSkin DressFighter(Player player, SpriteRenderer look, bool facesRight, FighterSheet sheet, float height)

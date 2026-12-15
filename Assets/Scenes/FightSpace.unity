@@ -3592,6 +3592,8 @@ MonoBehaviour:
   _levelScale: 14
   _levelOffset: {x: 0, y: -8}
   _wallMargin: 12
+  _floor: {fileID: 1773647712}
+  _floorSurface: 0.08256881
   _loopBackground: 1
   _loopCoverage: 500
   _hideDarklingsAttackVisuals: 1
