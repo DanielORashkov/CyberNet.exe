@@ -1,19 +1,27 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
 /// <summary>
-/// The platformer part of the FightSpace level, played before the fight.
+/// The platformer part of the FightSpace level: its parts are played in order, with the fight in between.
 ///
 /// The parts are the tilemaps under the Grid named Part1, Part2, Part3... Only one of them is shown at a time,
 /// in front of a background that never moves, and each part is as wide as that background: neither the
 /// background nor the camera moves. The player (player-plat) starts at the left of Part1 and runs and jumps
 /// with the fight's keys (A / D, W). Walking off the right edge of the background takes him to the left of the
-/// next part (its left edge is a wall). In the last part stands
-/// the enemy (enemy-plat): touching him hides the platformer and starts the fight (the Battle object).
-/// Falling into a pit puts him back at the start of the part he is in.
+/// next part (its left edge is a wall). Falling into a pit puts him back at the start of the part he is in.
+///
+/// An enemy stands in the part he is a child of (one that is not inside a part stands in the last part). Touching
+/// one freezes the player, the screen goes black, the platformer is hidden and the fight (the Battle object) comes up
+/// out of the black once the fighters are dressed. A part with enemies can only be left through its fight: its right
+/// edge is a wall. Winning the match reloads FightSpace, through black again, at the start of the next part; the player
+/// stands still until the picture is back. Losing it (or winning the fight of the last part) shows the fight's
+/// match-over menu as before: Rematch fights again, Quit starts the platformer over.
 ///
 /// Every tile of a part is solid ground.
 /// With Player Frames (the fight's Biker sheet) he stands, runs and jumps with those frames; bodies are measured
@@ -35,7 +43,7 @@ public class PlatformerLevel : MonoBehaviour
     [Header("Characters")]
     [Tooltip("The character the player runs with. Empty = the object named player-plat.")]
     [SerializeField] private Transform _player = default;
-    [Tooltip("The enemy at the end of the last part: touching any of these starts the fight. The object named enemy-plat is added.")]
+    [Tooltip("Touching any of these starts the fight. Each stands in the part (tilemap) he is a child of; one that is not inside a part stands in the last part. The object named enemy-plat is added.")]
     [SerializeField] private List<Transform> _enemies = new List<Transform>();
     [Tooltip("The player's frames: idle, run and jump are used here (the same sheet as Player 1 in the fight). Empty = his single drawing.")]
     [SerializeField] private FighterSheet _playerFrames = default;
@@ -55,6 +63,14 @@ public class PlatformerLevel : MonoBehaviour
     [SerializeField] private GameObject _battleUi = default;
     [Tooltip("Hidden when the fight starts, with the Grid, the background, the player and the enemies.")]
     [SerializeField] private List<GameObject> _alsoHideInBattle = new List<GameObject>();
+
+    [Header("Transitions (real seconds)")]
+    [Tooltip("How long the screen takes to go black: from the platformer into the fight, and from a won fight to the next part.")]
+    [SerializeField, Min(0f)] private float _fadeOutTime = 0.4f;
+    [Tooltip("How long the picture takes to come back out of the black. The player stands still meanwhile.")]
+    [SerializeField, Min(0f)] private float _fadeInTime = 0.5f;
+    [Tooltip("The screen stays black at most this long waiting for the fight to be ready (if it never is, it is shown anyway).")]
+    [SerializeField, Min(1f)] private float _fightLoadTimeout = 10f;
 
     [Header("Movement (level units)")]
     [SerializeField] private float _runSpeed = 6f;
@@ -82,6 +98,12 @@ public class PlatformerLevel : MonoBehaviour
     /// <summary>The fight was reached in this FightSpace; its Restart reloads the scene and should restart the fight.</summary>
     private static bool _battleWasReached;
 
+    /// <summary>The part whose enemy started the fight (kept when the fight's Restart reloads the scene). -1 = none.</summary>
+    private static int _fightPart = -1;
+
+    /// <summary>The fight was won: the next FightSpace starts the platformer at this part. -1 = at Part1.</summary>
+    private static int _resumePart = -1;
+
     private InputAction _left, _right, _jump;
     private SpriteRenderer _playerRenderer;
     private Vector2 _bodySize;
@@ -95,6 +117,10 @@ public class PlatformerLevel : MonoBehaviour
     private Vector2 _partStart;
     private Rect _field;
     private bool _inBattle;
+    private bool _enteringFight; // the screen is going black before the fight: he is frozen
+    private bool _fadingIn;      // the picture is coming back after a won fight: he stands still
+    private bool _leavingFight;  // the fight was won: the screen is going black before the next part
+    private Func<bool, bool> _matchOverHandler;
     private FighterSheet.Clip _clip;
     private float _clipTime;
 
@@ -104,6 +130,8 @@ public class PlatformerLevel : MonoBehaviour
     public Transform Player => _player;
     public IReadOnlyList<Transform> Enemies => _enemies;
     public bool InBattle => _inBattle;
+    /// <summary>A switch between the platformer and the fight is on: the player's keys do nothing.</summary>
+    public bool Locked => _enteringFight || _fadingIn;
     public bool Grounded => _grounded;
     public Vector2 Velocity => _velocity;
     /// <summary>Where the player starts the part he is in.</summary>
@@ -114,11 +142,14 @@ public class PlatformerLevel : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => PlayFromTheStart();
 
-    /// <summary>The next FightSpace starts at the beginning of the platformer, even if the fight was reached before.</summary>
+    /// <summary>The next FightSpace starts at the beginning of the platformer, even if the fight was reached or won before.</summary>
     public static void PlayFromTheStart()
     {
         SkipToBattle = false;
         _battleWasReached = false;
+        _fightPart = -1;
+        _resumePart = -1;
+        GameplayManager.MatchOverOverride = null;
     }
 
     private void Awake()
@@ -127,15 +158,20 @@ public class PlatformerLevel : MonoBehaviour
         if (_battle != null) _battle.SetActive(false);
         if (_battleUi != null) _battleUi.SetActive(false);
 
+        // A won fight reloads this scene to go on at the next part.
+        int resume = _resumePart;
+        _resumePart = -1;
         // Restart in the fight's pause menu reloads this scene and keeps the fight's settings: back into the fight.
         // Quitting the match clears them (SceneSettingsDecide): the platformer starts over.
         bool restartFight = _battleWasReached && SceneSettings.SceneSettingsDecide;
-        if (SkipToBattle || restartFight)
+        if (resume < 0 && (SkipToBattle || restartFight))
         {
+            ScreenFade.Clear();
             StartBattle();
             return;
         }
         _battleWasReached = false;
+        if (resume < 0) _fightPart = -1;
 
         _left = MakeAction("PlatformerLeft", _leftBindings);
         _right = MakeAction("PlatformerRight", _rightBindings);
@@ -145,7 +181,16 @@ public class PlatformerLevel : MonoBehaviour
         _field = MeasurePlayfield();
         if (_parts.Count == 0)
             Debug.LogError("[CyberNet] The platformer has no parts: name the tilemaps under the Grid Part1, Part2...");
-        EnterPart(0);
+        EnterPart(Mathf.Max(0, resume));
+
+        if (resume >= 0 && ScreenFade.Alpha > 0f)
+        {
+            // Coming from the won fight: he stands at the start of the part while the picture comes back.
+            _fadingIn = true;
+            ScreenFade.FromBlack(_fadeInTime, () => { if (this != null) _fadingIn = false; });
+        }
+        else
+            ScreenFade.Clear(); // a fade left over from a FightSpace that was left some other way
     }
 
     private void OnDestroy()
@@ -153,6 +198,8 @@ public class PlatformerLevel : MonoBehaviour
         _left?.Dispose();
         _right?.Dispose();
         _jump?.Dispose();
+        if (_matchOverHandler != null && GameplayManager.MatchOverOverride == _matchOverHandler)
+            GameplayManager.MatchOverOverride = null;
     }
 
     private static InputAction MakeAction(string name, string[] bindings)
@@ -240,13 +287,23 @@ public class PlatformerLevel : MonoBehaviour
         _part = Mathf.Clamp(index, 0, _parts.Count - 1);
         for (int i = 0; i < _parts.Count; i++)
             _parts[i].gameObject.SetActive(i == _part);
-        bool enemyHere = _part == _parts.Count - 1;
         foreach (Transform enemy in _enemies)
-            enemy.gameObject.SetActive(enemyHere);
+            enemy.gameObject.SetActive(PartOf(enemy) == _part);
 
         _partStart = StartOfPart();
         PutPlayer(_partStart);
     }
+
+    /// <summary>The part an enemy stands in: the one he is a child of, or else the last part.</summary>
+    public int PartOf(Transform enemy)
+    {
+        for (int i = 0; i < _parts.Count; i++)
+            if (enemy.IsChildOf(_parts[i].transform)) return i;
+        return _parts.Count - 1;
+    }
+
+    /// <summary>The enemies standing in a part (0 = Part1).</summary>
+    public List<Transform> EnemiesIn(int part) => _enemies.FindAll(enemy => PartOf(enemy) == part);
 
     /// <summary>At the left edge of the part, standing on the highest ground there.</summary>
     private Vector2 StartOfPart()
@@ -312,11 +369,12 @@ public class PlatformerLevel : MonoBehaviour
 
     private void Update()
     {
-        if (_inBattle || _player == null || CurrentTilemap == null) return;
+        if (_inBattle || _enteringFight || _player == null || CurrentTilemap == null) return;
 
+        bool locked = _fadingIn; // the picture is still coming back: he stands where he is
         float now = Time.time;
-        if (_jump.WasPressedThisFrame()) _lastJumpPressTime = now;
-        float run = (_right.IsPressed() ? 1f : 0f) - (_left.IsPressed() ? 1f : 0f);
+        if (!locked && _jump.WasPressedThisFrame()) _lastJumpPressTime = now;
+        float run = locked ? 0f : (_right.IsPressed() ? 1f : 0f) - (_left.IsPressed() ? 1f : 0f);
 
         _velocity.x = run * _runSpeed;
         if (_grounded) _lastGroundedTime = now;
@@ -329,7 +387,7 @@ public class PlatformerLevel : MonoBehaviour
             _lastGroundedTime = float.NegativeInfinity;
             _lastJumpPressTime = float.NegativeInfinity;
         }
-        if (_jumpRising && !_jump.IsPressed() && _velocity.y > 0f)
+        if (_jumpRising && (locked || !_jump.IsPressed()) && _velocity.y > 0f)
         {
             _velocity.y *= _jumpCut;
             _jumpRising = false;
@@ -346,7 +404,8 @@ public class PlatformerLevel : MonoBehaviour
         Vector2 body = BodyCenter();
         if (body.x > view.xMax)
         {
-            if (_part < _parts.Count - 1) EnterPart(_part + 1);
+            // The way on is through the fight: the right edge of a part with enemies (and of the last part) is a wall.
+            if (_part < _parts.Count - 1 && EnemiesIn(_part).Count == 0) EnterPart(_part + 1);
             else PutPlayer(new Vector2(view.xMax - _bodySize.x * 0.5f - _bodyOffset.x, _player.position.y));
             return;
         }
@@ -355,7 +414,7 @@ public class PlatformerLevel : MonoBehaviour
             PutPlayer(_partStart); // fell into a pit
             return;
         }
-        if (TouchesEnemy()) StartBattle();
+        if (!locked && TouchesEnemy()) EnterFight();
     }
 
     private Vector2 BodyCenter() => (Vector2)_player.position + _bodyOffset;
@@ -513,11 +572,25 @@ public class PlatformerLevel : MonoBehaviour
         return new Rect(drawn.center.x - width * 0.5f, drawn.min.y, width, drawn.size.y);
     }
 
-    /// <summary>Hides the platformer and starts the fight.</summary>
+    /// <summary>He touched an enemy: he freezes, the screen goes black, then the fight starts.</summary>
+    private void EnterFight()
+    {
+        if (_enteringFight || _inBattle) return;
+        _enteringFight = true;
+        _fightPart = _part;
+        _velocity = Vector2.zero;
+        _left?.Disable();
+        _right?.Disable();
+        _jump?.Disable();
+        ScreenFade.ToBlack(_fadeOutTime, () => { if (this != null) StartBattle(); });
+    }
+
+    /// <summary>Hides the platformer and starts the fight. Behind a black screen, the fight is shown once it is ready.</summary>
     public void StartBattle()
     {
         if (_inBattle) return;
         _inBattle = true;
+        _enteringFight = false;
         _battleWasReached = true;
         _left?.Disable();
         _right?.Disable();
@@ -533,5 +606,48 @@ public class PlatformerLevel : MonoBehaviour
         if (_battleUi != null) _battleUi.SetActive(true);
         if (_battle != null) _battle.SetActive(true);
         else Debug.LogError("[CyberNet] The platformer has no Battle object to start.");
+
+        _matchOverHandler = OnMatchOver;
+        GameplayManager.MatchOverOverride = _matchOverHandler;
+        StartCoroutine(ShowFightWhenReady());
+    }
+
+    /// <summary>
+    /// The screen stays black while the fight loads (no frame without a camera, no undressed Darklings fighters), and
+    /// the fight comes up out of it once the fighters wear their CyberNet characters.
+    /// </summary>
+    private IEnumerator ShowFightWhenReady()
+    {
+        if (ScreenFade.Alpha <= 0f) yield break;
+        CyberNetBattleLoader loader = _battle != null ? _battle.GetComponentInChildren<CyberNetBattleLoader>(true) : null;
+        float giveUp = Time.realtimeSinceStartup + _fightLoadTimeout;
+        while (loader != null && !loader.Ready && Time.realtimeSinceStartup < giveUp)
+            yield return null;
+        ScreenFade.FromBlack(_fadeInTime);
+    }
+
+    /// <summary>
+    /// The fight's match is over. Won, with a part after the one whose enemy started it: the screen goes black and
+    /// FightSpace is loaded again at the start of that part (true: the fight shows no match-over menu). Otherwise
+    /// (lost, drawn, no part after it, or the fight loaded on its own with SkipToBattle): false, and the fight's
+    /// match-over menu shows as before.
+    /// </summary>
+    private bool OnMatchOver(bool playerOneWon)
+    {
+        if (this == null) return false;
+        if (_leavingFight) return true;
+        int next = _fightPart + 1;
+        if (!playerOneWon || SkipToBattle || _fightPart < 0 || next >= _parts.Count) return false;
+
+        _leavingFight = true;
+        _resumePart = next;
+        Scene level = gameObject.scene;
+        ScreenFade.ToBlack(_fadeOutTime, () =>
+        {
+            if (!level.isLoaded) return; // this FightSpace was already left some other way
+            Time.timeScale = 1f;        // the fight runs at its own speed
+            SceneManager.LoadScene(level.name);
+        });
+        return true;
     }
 }

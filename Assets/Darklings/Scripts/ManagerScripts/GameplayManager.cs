@@ -485,6 +485,12 @@ public class GameplayManager : MonoBehaviour
         _introUI.StartIntro();
     }
 
+    /// <summary>
+    /// CyberNet: told when the match is over, with whether player one won it. Returning true takes over the end of the
+    /// match (the level goes on): the match-over menu is not shown and the game is not paused.
+    /// </summary>
+    public static Func<bool, bool> MatchOverOverride;
+
     private void MatchOver()
     {
         _finalRound = false;
@@ -492,6 +498,12 @@ public class GameplayManager : MonoBehaviour
         _readyText.text = "";
         _currentRound = 1;
         MouseSetup.Instance.SetCursor(true);
+        bool playerOneWon = PlayerOne.Lives > 0 && PlayerTwo.Lives <= 0;
+        if (!SceneSettings.ReplayMode && MatchOverOverride != null && MatchOverOverride(playerOneWon))
+        {
+            DisableAllInput(true, true); // nobody fights or pauses while the level takes over
+            return;
+        }
         if (SceneSettings.ReplayMode)
         {
             GameplayManager.Instance.PausedController = PlayerOneController;

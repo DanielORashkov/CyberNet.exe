@@ -91,6 +91,9 @@ public class CyberNetBattleLoader : MonoBehaviour
     [Tooltip("Keep the Darklings purple Arcana bar (and its stock counter) visible: it is the super meter.")]
     [SerializeField] private bool _showSuperMeter = true;
 
+    /// <summary>The level is in place and the fighters wear their CyberNet characters: the fight can be shown.</summary>
+    public bool Ready { get; private set; }
+
     private Player _playerOne;
     private Player _playerTwo;
     private float _backgroundTop = float.MaxValue;
@@ -153,6 +156,7 @@ public class CyberNetBattleLoader : MonoBehaviour
         if (_levelCharactersRoot != null) _levelCharactersRoot.gameObject.SetActive(false);
         if (_hideDarklingsPlayerHud) HideDarklingsPlayerHud(gm.gameObject.scene);
         if (_hideDarklingsAttackVisuals) HideDarklingsAttackVisuals();
+        Ready = true;
     }
 
     private void OnDestroy()
