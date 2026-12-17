@@ -5,7 +5,7 @@ public class ThrowState : State
     /// <summary>How much higher than on a straight line he is carried over the head.</summary>
     private const int SwingHeight = 10;
     /// <summary>As long as the other one can still break the throw (GrabbedState), the thrower stays where he is.</summary>
-    private const int BreakWindow = 6;
+    private const int BreakWindow = GrabbedState.BreakWindow;
 
     public override void UpdateLogic(PlayerNetwork player)
     {

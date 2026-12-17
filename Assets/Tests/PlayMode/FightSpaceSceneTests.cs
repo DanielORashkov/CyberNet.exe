@@ -137,7 +137,7 @@ public class FightSpaceSceneTests
         float timeout = Time.realtimeSinceStartup + 20f;
         while (Time.realtimeSinceStartup < timeout)
         {
-            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user == null) user = PowerUser.Of(playerOne: true);
             var g = GameplayManager.Instance;
             if (user != null && g != null)
             {

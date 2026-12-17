@@ -2,6 +2,12 @@ using UnityEngine;
 
 public class GrabbedState : State
 {
+    /// <summary>
+    /// CyberNet: for this many fight frames after the grab, the throw button still breaks the throw. A press in the frame of the
+    /// grab itself counts as well (it is still new in the next one). The thrower stays where he is meanwhile (ThrowState).
+    /// </summary>
+    public const int BreakWindow = 6;
+
     public override void UpdateLogic(PlayerNetwork player)
     {
         if (!player.enter)
@@ -26,16 +32,23 @@ public class GrabbedState : State
     {
         if (player.inputBuffer.CurrentTrigger().pressed && player.inputBuffer.CurrentTrigger().inputEnum == InputEnum.Throw)
         {
-            if (player.otherPlayer.state != "Arcana" && player.animationFrames <= 6)
-            {
-                CameraShake.Instance.ZoomDefault(0.1f);
-                player.SetParticle("ThrowTech", new DemonVector2((player.position.x + player.otherPlayer.position.x) / 2, player.position.y + (player.pushbox.size.y / 2)));
-                player.player.PlayerUI.DisplayNotification(NotificationTypeEnum.ThrowBreak);
-                player.sound = "ParryStart";
-                // player.SetEffect("Impact", new DemonicsVector2((player.position.x + player.otherPlayer.position.x) / 2, player.position.y + (player.pushbox.size.y / 2)));
-                EnterState(player, "Knockback");
-                EnterState(player.otherPlayer, "Knockback");
-            }
+            if (player.otherPlayer.state != "Arcana" && player.animationFrames <= BreakWindow)
+                Break(player);
         }
+    }
+
+    /// <summary>
+    /// The throw is broken: both are pushed apart and land on their backs, and nobody takes any damage. CyberNet: also when
+    /// the two throw at the same moment (GrabState), so it is shared.
+    /// </summary>
+    public static void Break(PlayerNetwork player)
+    {
+        CameraShake.Instance.ZoomDefault(0.1f);
+        player.SetParticle("ThrowTech", new DemonVector2((player.position.x + player.otherPlayer.position.x) / 2, player.position.y + (player.pushbox.size.y / 2)));
+        player.player.PlayerUI.DisplayNotification(NotificationTypeEnum.ThrowBreak);
+        player.sound = "ParryStart";
+        // player.SetEffect("Impact", new DemonicsVector2((player.position.x + player.otherPlayer.position.x) / 2, player.position.y + (player.pushbox.size.y / 2)));
+        player.CurrentState.EnterState(player, "Knockback");
+        player.otherPlayer.CurrentState.EnterState(player.otherPlayer, "Knockback");
     }
 }

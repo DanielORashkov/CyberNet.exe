@@ -23,6 +23,12 @@ public class CpuController : BaseController
 
     public float BurstChance { get => _burstChance; set => _burstChance = Mathf.Clamp01(value); }
 
+    /// <summary>
+    /// CyberNet: what the CPU does besides walking and its normals, from the level (BotAbilities: breaking a throw, the powers).
+    /// Asked first in every fight frame the CPU thinks. True = it used that frame, so the CPU neither walks nor attacks in it.
+    /// </summary>
+    public System.Func<bool> Abilities { get; set; }
+
     public void SetOtherPlayer(Transform otherPlayer)
     {
         _otherPlayer = otherPlayer;
@@ -49,6 +55,8 @@ public class CpuController : BaseController
             {
                 LetGoOfButtons();
                 _reset = false;
+                if (Abilities != null && Abilities())
+                    return;
                 Movement();
                 bool attacked = true;
                 if (_distance <= 80)

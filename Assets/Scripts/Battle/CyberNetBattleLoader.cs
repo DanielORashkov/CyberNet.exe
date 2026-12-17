@@ -66,6 +66,8 @@ public class CyberNetBattleLoader : MonoBehaviour
     [SerializeField] private PowerInventory _villainInventory = default;
     [Tooltip("The villain is the player (Player 1). Untick to give the powers to Player 2.")]
     [SerializeField] private bool _villainIsPlayerOne = true;
+    [Tooltip("The CPU opponent gets the same powers (the villain's inventory) under the same rules, and breaks some of the player's throws (BotAbilities).")]
+    [SerializeField] private bool _botUsesPowers = true;
 
     [Tooltip("Shrink / grow each fighter's hurtboxes so his standing box covers exactly the drawn character. His attack hitboxes get the same scale.")]
     [SerializeField] private bool _fitHurtboxesToCharacters = true;
@@ -152,6 +154,7 @@ public class CyberNetBattleLoader : MonoBehaviour
             FitHurtboxes(_playerTwo, skinTwo);
         }
         GivePowers(_villainIsPlayerOne ? _playerOne : _playerTwo, _villainIsPlayerOne ? skinOne : skinTwo);
+        GiveBotPowers(_villainIsPlayerOne ? _playerTwo : _playerOne, _villainIsPlayerOne ? skinTwo : skinOne);
         FrameBigLaunches(skinOne);
         if (_levelCharactersRoot != null) _levelCharactersRoot.gameObject.SetActive(false);
         if (_hideDarklingsPlayerHud) HideDarklingsPlayerHud(gm.gameObject.scene);
@@ -255,6 +258,15 @@ public class CyberNetBattleLoader : MonoBehaviour
     {
         if (villain == null || _villainInventory == null) return;
         villain.gameObject.AddComponent<PowerUser>().Init(villain, _villainInventory, skin);
+    }
+
+    /// <summary>The CPU opponent: a PowerUser that reads no keys, driven by BotAbilities from the CPU's own thinking.</summary>
+    private void GiveBotPowers(Player bot, FighterSkin skin)
+    {
+        if (!_botUsesPowers || bot == null || _villainInventory == null || !bot.TryGetComponent(out CpuController cpu)) return;
+        PowerUser user = bot.gameObject.AddComponent<PowerUser>();
+        user.Init(bot, _villainInventory, skin, readsKeys: false);
+        bot.gameObject.AddComponent<BotAbilities>().Init(user, cpu);
     }
 
     /// <summary>The super uppercut launches almost to the top of the screen: the camera has to keep both fighters in.</summary>

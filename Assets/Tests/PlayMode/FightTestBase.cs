@@ -46,7 +46,7 @@ public abstract class FightTestBase
         int firstFrame = Time.frameCount;
         while (Time.realtimeSinceStartup < timeout)
         {
-            if (_user == null) _user = Object.FindAnyObjectByType<PowerUser>();
+            if (_user == null) _user = PowerUser.Of(playerOne: true);
             if (_user != null && GameplayManager.Instance != null)
             {
                 if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
@@ -225,6 +225,33 @@ public abstract class FightTestBase
     {
         for (int i = 0; i < frames && !condition(); i++) yield return null;
         Assert.IsTrue(condition(), $"{what}: not within {frames} frames ({_me.state}, {_foe.state})");
+    }
+
+    /// <summary>
+    /// Calls step right before each fight frame until it returns true. Frame-exact, where a coroutine can see several fight
+    /// frames go by between two of its steps: what step presses counts in the very next fight frame. Fails after this many.
+    /// </summary>
+    protected IEnumerator BeforeEachFightFrame(System.Func<bool> step, int fightFrames, string what)
+    {
+        int seen = 0;
+        bool done = false;
+        void Before()
+        {
+            if (done || seen >= fightFrames) return;
+            seen++;
+            done = step();
+        }
+        SharedGame.GameManager.BeforeFrame += Before;
+        try
+        {
+            float timeout = Time.realtimeSinceStartup + 30f;
+            while (!done && seen < fightFrames && Time.realtimeSinceStartup < timeout) yield return null;
+        }
+        finally
+        {
+            SharedGame.GameManager.BeforeFrame -= Before;
+        }
+        Assert.IsTrue(done, $"{what}: not within {fightFrames} fight frames ({_me.state}, {_foe.state})");
     }
 
     protected static void ReleaseFoe()

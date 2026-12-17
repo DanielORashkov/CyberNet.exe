@@ -53,7 +53,7 @@ public class FireballPowerTests
         float timeout = Time.realtimeSinceStartup + 20f;
         while (Time.realtimeSinceStartup < timeout)
         {
-            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user == null) user = PowerUser.Of(playerOne: true);
             if (user != null && GameplayManager.Instance != null)
             {
                 if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
@@ -145,7 +145,7 @@ public class FireballPowerTests
         float timeout = Time.realtimeSinceStartup + 20f;
         while (Time.realtimeSinceStartup < timeout)
         {
-            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user == null) user = PowerUser.Of(playerOne: true);
             if (user != null && GameplayManager.Instance != null)
             {
                 if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
@@ -276,7 +276,7 @@ public class FireballPowerTests
         float timeout = Time.realtimeSinceStartup + 20f;
         while (Time.realtimeSinceStartup < timeout)
         {
-            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user == null) user = PowerUser.Of(playerOne: true);
             if (user != null && GameplayManager.Instance != null)
             {
                 if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
@@ -362,7 +362,7 @@ public class FireballPowerTests
         float timeout = Time.realtimeSinceStartup + 20f;
         while (Time.realtimeSinceStartup < timeout)
         {
-            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user == null) user = PowerUser.Of(playerOne: true);
             if (user != null && GameplayManager.Instance != null)
             {
                 if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
@@ -422,7 +422,7 @@ public class FireballPowerTests
         float timeout = Time.realtimeSinceStartup + 20f;
         while (Time.realtimeSinceStartup < timeout)
         {
-            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user == null) user = PowerUser.Of(playerOne: true);
             if (user != null && GameplayManager.Instance != null)
             {
                 if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();
@@ -509,7 +509,7 @@ public class FireballPowerTests
         float timeout = Time.realtimeSinceStartup + 20f;
         while (Time.realtimeSinceStartup < timeout)
         {
-            if (user == null) user = Object.FindAnyObjectByType<PowerUser>();
+            if (user == null) user = PowerUser.Of(playerOne: true);
             if (user != null && GameplayManager.Instance != null)
             {
                 if (GameplayManager.Instance.IsDialogueRunning) GameplayManager.Instance.SkipIntro();

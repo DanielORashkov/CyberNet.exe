@@ -2988,3 +2988,174 @@ MonoBehaviour:
       hurtboxes:
       - size: {x: 28, y: 40}
         offset: {x: 8, y: 19}
+  - celName: 6H
+    loop: 0
+    cameraShake: {fileID: 0}
+    animationCel:
+    - frames: 8
+      sprite: {fileID: 1101414377, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes: []
+      hurtboxes:
+      - size: {x: 30, y: 37.8}
+        offset: {x: 0, y: 18.95}
+    - frames: 5
+      sprite: {fileID: 1951186265, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes:
+      - size: {x: 18, y: 35.7}
+        offset: {x: 11, y: 28.4}
+      hurtboxes:
+      - size: {x: 32, y: 48.3}
+        offset: {x: 3, y: 24.2}
+    - frames: 30
+      sprite: {fileID: -476229041, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes: []
+      hurtboxes:
+      - size: {x: 32, y: 44.1}
+        offset: {x: 3, y: 21.05}
+  - celName: 8H
+    loop: 0
+    cameraShake: {fileID: 0}
+    animationCel:
+    - frames: 5
+      sprite: {fileID: 1101414377, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes: []
+      hurtboxes:
+      - size: {x: 30, y: 37.8}
+        offset: {x: 0, y: 18.95}
+    - frames: 6
+      sprite: {fileID: 1951186265, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes:
+      - size: {x: 22, y: 44.1}
+        offset: {x: 13, y: 30.5}
+      hurtboxes:
+      - size: {x: 32, y: 48.3}
+        offset: {x: 3, y: 24.2}
+    - frames: 26
+      sprite: {fileID: -476229041, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes: []
+      hurtboxes:
+      - size: {x: 32, y: 44.1}
+        offset: {x: 3, y: 21.05}
+  - celName: 9H
+    loop: 0
+    cameraShake: {fileID: 0}
+    animationCel:
+    - frames: 6
+      sprite: {fileID: 1101414377, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes: []
+      hurtboxes:
+      - size: {x: 30, y: 37.8}
+        offset: {x: 0, y: 18.95}
+    - frames: 5
+      sprite: {fileID: 1951186265, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes:
+      - size: {x: 20, y: 39.9}
+        offset: {x: 12, y: 29.45}
+      hurtboxes:
+      - size: {x: 32, y: 48.3}
+        offset: {x: 3, y: 24.2}
+    - frames: 30
+      sprite: {fileID: -476229041, guid: 6bf24118a2d30f349a97fa0562811ce0, type: 3}
+      animationEvent:
+        jump: 0
+        jumpDirection: {x: 0, y: 0}
+        footstep: 0
+        parry: 0
+        projectile: 0
+        projectilePoint: {x: 0, y: 0}
+        invisibile: 0
+        throwEnd: 0
+        throwArcanaEnd: 0
+        grabPoint: {x: 0, y: 0}
+      hitboxes: []
+      hurtboxes:
+      - size: {x: 32, y: 44.1}
+        offset: {x: 3, y: 21.05}

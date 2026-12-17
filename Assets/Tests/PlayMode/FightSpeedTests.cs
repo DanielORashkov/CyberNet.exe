@@ -63,7 +63,7 @@ public class FightSpeedTests : FightTestBase
     private static float BallSpeed()
     {
         FireballPower power = null;
-        foreach (PowerItem item in Object.FindAnyObjectByType<PowerUser>().Inventory.Items) if (item is FireballPower fireball) power = fireball;
+        foreach (PowerItem item in PowerUser.Of(playerOne: true).Inventory.Items) if (item is FireballPower fireball) power = fireball;
         return power.Speed;
     }
 

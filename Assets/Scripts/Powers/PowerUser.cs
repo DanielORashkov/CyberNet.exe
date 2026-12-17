@@ -4,7 +4,8 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Added to the villain's fighter at runtime. Reads his stick + J/K/L, detects motions and fires the
-/// matching power from his inventory. When a power goes off, the Darklings normal attack for that
+/// matching power from his inventory. The CPU opponent gets one too, which reads no keys: BotAbilities feeds its Motion and
+/// calls HandleButton, so the CPU's powers obey the same rules. When a power goes off, the Darklings normal attack for that
 /// button press is cancelled, like a special move replacing a normal in a fighting game.
 /// A motion + button that comes a moment too early, while he is still busy with the move before, is kept and goes off
 /// as soon as he is free (FightTiming.EarlyPower).
@@ -60,12 +61,14 @@ public class PowerUser : MonoBehaviour
     /// <summary>While a super cancels a special: that special. Null the rest of the time.</summary>
     public PowerItem CancellingFrom { get; private set; }
 
-    public void Init(Player player, PowerInventory inventory, FighterSkin skin)
+    /// <param name="readsKeys">False for the CPU: then nothing but HandleButton (and Motion) fires a power.</param>
+    public void Init(Player player, PowerInventory inventory, FighterSkin skin, bool readsKeys = true)
     {
         _player = player;
         _inventory = inventory;
         _skin = skin;
         _index = player.IsPlayerOne ? 0 : 1;
+        if (!readsKeys) return;
         _playerInput = player.GetComponent<PlayerInput>();
         if (_playerInput != null && _playerInput.actions != null)
         {
@@ -328,6 +331,14 @@ public class PowerUser : MonoBehaviour
     {
         Vector3 p = _player.transform.position;
         return new Vector3(p.x + (FacingRight ? forward : -forward), p.y + height, p.z);
+    }
+
+    /// <summary>The PowerUser of player 1 (the villain) or player 2 (the CPU); null if he has none.</summary>
+    public static PowerUser Of(bool playerOne)
+    {
+        foreach (PowerUser user in FindObjectsByType<PowerUser>(FindObjectsSortMode.None))
+            if (user._player != null && user._player.IsPlayerOne == playerOne) return user;
+        return null;
     }
 
     public Player Opponent

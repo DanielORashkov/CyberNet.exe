@@ -64,6 +64,8 @@ public class FireballPower : PowerItem
     /// <summary>Battle units per second: the boosted fireball is faster.</summary>
     public float SpeedFor(AttackButton button) => IsBoostButton(button) ? _speed * _boostSpeedFactor : _speed;
     public float RadiusFor(AttackButton button) => IsBoostButton(button) ? _boostRadius : _radius;
+    /// <summary>How far in front of the thrower's feet this button's fireball can still touch something: spawn point, range and radius.</summary>
+    public float ReachFor(AttackButton button) => _spawnOffset.x + RangeFor(button) + RadiusFor(button);
     public Color ColorFor(AttackButton button) => IsBoostButton(button) ? _boostColor : _color;
     /// <summary>Medium + Heavy together makes the fireball knock down.</summary>
     public static bool KnocksDown(AttackButton button) => button == AttackButton.MediumHeavy;
