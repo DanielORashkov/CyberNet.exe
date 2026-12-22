@@ -12,7 +12,8 @@ public class PlayerController : BaseController
     private bool _dashBackPressed;
     private int _dashForwardLastInputTime;
     private int _dashBackLastInputTime;
-    private readonly int _dashTime = 12;
+    /// <summary>CyberNet: two taps to the same side dash when they are at most this many fight frames apart.</summary>
+    public const int DashTime = 12;
     /// <summary>CyberNet: where the stick or the keys point right now, also while the controller is switched off.</summary>
     private Vector2Int _direction;
     public static UnityEvent<Vector2Int, bool> OnInputDirection = new UnityEvent<Vector2Int, bool>();
@@ -88,7 +89,7 @@ public class PlayerController : BaseController
             else
             {
                 int timeSinceLastPress = DemonicsWorld.Frame - _dashForwardLastInputTime;
-                if (timeSinceLastPress <= _dashTime)
+                if (timeSinceLastPress <= DashTime)
                 {
                     if (_player.IsPlayerOne)
                         NetworkInput.ONE_DASH_FORWARD_INPUT = true;
@@ -119,7 +120,7 @@ public class PlayerController : BaseController
             else
             {
                 int timeSinceLastPress = DemonicsWorld.Frame - _dashBackLastInputTime;
-                if (timeSinceLastPress <= _dashTime)
+                if (timeSinceLastPress <= DashTime)
                 {
                     if (_player.IsPlayerOne)
                         NetworkInput.ONE_DASH_BACKWARD_INPUT = true;

@@ -138,6 +138,9 @@ public class PlatformerLevel : MonoBehaviour
     public Vector2 PartStart => _partStart;
     /// <summary>The area of every part (the background), in world units.</summary>
     public Rect Playfield => _field;
+    public GameObject Background => _background;
+    /// <summary>The camera the parts are seen through.</summary>
+    public Camera View => _camera;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => PlayFromTheStart();
@@ -352,6 +355,24 @@ public class PlatformerLevel : MonoBehaviour
             if (any) return new Rect(all.min.x, all.min.y, all.size.x, all.size.y);
         }
         return CameraView();
+    }
+
+    /// <summary>What a phone has to show of it: the edges, the lowest ground of all parts, and the top of a jump from the highest.</summary>
+    public TouchLayout.LevelSize MeasureForTouch()
+    {
+        float lowest = float.MaxValue, highest = float.MinValue;
+        foreach (Tilemap map in _parts)
+            for (int column = Column(map, _field.xMin); column <= Column(map, _field.xMax - 0.001f); column++)
+                for (int row = Row(map, _field.yMax); row >= Row(map, _field.yMin); row--)
+                {
+                    if (!map.HasTile(new Vector3Int(column, row, 0)) || map.HasTile(new Vector3Int(column, row + 1, 0))) continue;
+                    float ground = CellMin(map, column, row + 1).y;
+                    lowest = Mathf.Min(lowest, ground);
+                    highest = Mathf.Max(highest, ground);
+                }
+        if (lowest > highest) return TouchLayout.LevelSize.Usual;
+        float tall = _bodySize.y / Mathf.Max(0.1f, _bodyHeight); // all of him, not only the body that bumps into tiles
+        return new TouchLayout.LevelSize { field = _field, lowestGround = lowest, highestHead = highest + _jumpHeight + tall };
     }
 
     /// <summary>What the camera sees, in world units.</summary>

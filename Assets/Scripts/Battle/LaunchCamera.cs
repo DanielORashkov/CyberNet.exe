@@ -94,7 +94,7 @@ public class LaunchCamera : CinemachineExtension
     }
 
     /// <summary>The highest he gets in the next few frames (the arc in HurtAirborneState.Knockback).</summary>
-    private static float Highest(PlayerNetwork fighter)
+    public static float Highest(PlayerNetwork fighter)
     {
         float highest = fighter.DrawnPosition.y;
         if (fighter.state != "Airborne" || !fighter.attackHurtNetwork.IsBigLaunch) return highest;

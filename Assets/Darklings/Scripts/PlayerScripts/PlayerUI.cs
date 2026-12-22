@@ -173,6 +173,8 @@ public class PlayerUI : MonoBehaviour
 
     /// <summary>The Arcana bar, which CyberNet uses as the super meter (one stock = PlayerStatsSO.ARCANA_MULTIPLIER).</summary>
     public Slider ArcanaSlider => _arcanaSlider;
+    /// <summary>CyberNet: the fight's pause menu.</summary>
+    public PauseMenu PauseMenu => _pauseMenu;
     /// <summary>The number of full stocks, shown next to the Arcana bar.</summary>
     public TextMeshProUGUI ArcanaAmountText => _arcanaAmountText;
 

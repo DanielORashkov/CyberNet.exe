@@ -107,6 +107,16 @@ public class GameplayManager : MonoBehaviour
     public Player PlayerTwo { get; private set; }
     public CinemachineTargetGroup TargetGroup { get { return _targetGroup; } private set { } }
     public PauseMenu PauseMenu { get; set; }
+    // CyberNet: what the phone's bars and menus show again (TouchHud, TouchMenus).
+    public TextMeshProUGUI CountdownText => _countdownText;
+    public TextMeshProUGUI WinsText => _winsText;
+    public TextMeshProUGUI ReadyText => _readyText;
+    public TextMeshProUGUI WinnerNameText => _winnerNameText;
+    public BaseMenu MatchOverMenu => _matchOverMenu;
+    public IntroUI IntroUI => _introUI;
+    public MusicMenu MusicMenu => _musicMenu;
+    public PlayerDialogue PlayerOneDialogue => _playerOneDialogue;
+    public PlayerDialogue PlayerTwoDialogue => _playerTwoDialogue;
     public static GameplayManager Instance { get; private set; }
     public BrainController PausedController { get; set; }
     public float GameSpeed { get; set; }

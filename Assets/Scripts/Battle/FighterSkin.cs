@@ -155,6 +155,8 @@ public class FighterSkin : MonoBehaviour
     }
 
     public SpriteRenderer Renderer => _skinRenderer;
+    /// <summary>The letters above his head are drawn at least this high (battle units; 0 = as they are). A phone's picture is small.</summary>
+    public float SmallestLabel { get; set; }
 
     /// <summary>
     /// Shows another frame of his. It is placed by the first drawing's outline, so a frame that shares its pivot keeps
@@ -287,6 +289,7 @@ public class FighterSkin : MonoBehaviour
         bool visible = _player.gameObject.activeInHierarchy && (_darklingsRenderer == null || _darklingsRenderer.enabled);
         _skinRenderer.enabled = visible;
         _label.enabled = visible;
+        _label.transform.localScale = Vector3.one * Mathf.Max(1f, SmallestLabel / (_label.fontSize * 0.1f)); // font size 10 = 1 unit
 
         string anim = Time.time < _actionUntil ? _actionText : (_animator != null ? _animator.CurrentAnimationName : "");
         if (_label.text != anim)

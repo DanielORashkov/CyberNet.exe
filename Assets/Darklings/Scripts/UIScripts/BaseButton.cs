@@ -46,6 +46,12 @@ public class BaseButton : MonoBehaviour, ISelectHandler, IDeselectHandler, IPoin
         _defaultPosition = _rect.anchoredPosition;
     }
 
+    /// <summary>CyberNet: the menu was laid out again (for a phone): a press moves the button from where it is now.</summary>
+    public void RememberPosition()
+    {
+        if (_rect != null) _defaultPosition = _rect.anchoredPosition;
+    }
+
     public virtual void OnSelect(BaseEventData eventData)
     {
         _onSelected?.Invoke();

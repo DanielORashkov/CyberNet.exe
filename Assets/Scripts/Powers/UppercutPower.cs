@@ -75,7 +75,7 @@ public class UppercutPower : PowerItem
     public AttackSO AttackFor(AttackButton button) => IsSuper(button) ? _superAttack : IsBoostButton(button) ? _boostAttack : _attack;
     public Looks LooksFor(AttackButton button) => IsSuper(button) ? _superLooks : IsBoost(button) ? _boostLooks : _looks;
     /// <summary>What this button's uppercut costs in super meter (only the super and the boosted uppercut cost any).</summary>
-    public int MeterCostFor(AttackButton button) => IsSuper(button) ? _superCost : IsBoost(button) ? _boostCost : 0;
+    public override int MeterCostFor(AttackButton button) => IsSuper(button) ? _superCost : IsBoost(button) ? _boostCost : 0;
 
     /// <summary>Only the heavy button, alone or together with medium (O); and light with medium (U).</summary>
     public static bool UsesButton(AttackButton button) =>

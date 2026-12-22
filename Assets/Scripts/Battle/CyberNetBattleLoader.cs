@@ -277,6 +277,8 @@ public class CyberNetBattleLoader : MonoBehaviour
         if (healthBar != null && healthBar.transform.parent != null && healthBar.transform.parent.TryGetComponent(out Image frame)) healthBar = frame;
         Image clock = GameplayManager.Instance != null ? GameplayManager.Instance.RoundClock : null;
         CameraShake.Instance.gameObject.AddComponent<LaunchCamera>().Init(skin.TotalHeight, _backgroundTop, healthBar, clock);
+        // The last one to move the camera, and only on a touch screen.
+        CameraShake.Instance.gameObject.AddComponent<TouchFightCamera>().Init(FloorInBattle(), skin.TotalHeight, _levelRoot);
     }
 
     /// <summary>
@@ -360,6 +362,8 @@ public class CyberNetBattleLoader : MonoBehaviour
         UpdateBurst(1, _playerTwoBurstFill);
     }
 
+    public Image PlayerOneHealthFill => _playerOneHealthFill;
+    public Image PlayerTwoHealthFill => _playerTwoHealthFill;
     public Image PlayerOneBurstFill => _playerOneBurstFill;
     public Image PlayerTwoBurstFill => _playerTwoBurstFill;
 

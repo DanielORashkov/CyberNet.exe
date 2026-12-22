@@ -72,6 +72,7 @@ public class BattleBootstrap : MonoBehaviour
         if (_battlePipeline != null)
         {
             _previousPipeline = QualitySettings.renderPipeline;
+            _battlePipeline = PhoneQuality.For(_battlePipeline, gameObject);
             QualitySettings.renderPipeline = _battlePipeline;
         }
 
@@ -107,7 +108,7 @@ public class BattleBootstrap : MonoBehaviour
         }
         else
         {
-            SceneSettings.ControllerOne = Keyboard.current ?? InputSystem.GetDevice<Keyboard>();
+            SceneSettings.ControllerOne = TouchKeys.ForPlayerOne();
             SceneSettings.ControllerOneScheme = ControllerTypeEnum.Keyboard.ToString();
         }
 

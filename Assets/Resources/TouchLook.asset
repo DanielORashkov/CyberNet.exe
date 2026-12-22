@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc6be69201be4e75985819320ff4afb9, type: 3}
+  m_Name: TouchLook
+  m_EditorClassIdentifier: 
+  font: {fileID: 11400000, guid: a39c98d998a271b4d91a89be472ed33f, type: 2}
+  fill: {r: 0, g: 0, b: 0, a: 0.6}
+  line: {r: 1, g: 1, b: 1, a: 1}
+  off: {r: 0.62, g: 0.62, b: 0.62, a: 1}
+  pressed: {r: 0.894, g: 0, b: 0.486, a: 1}
+  super: {r: 0.576, g: 0, b: 1, a: 1}
+  empty: {r: 0.27, g: 0.27, b: 0.27, a: 1}

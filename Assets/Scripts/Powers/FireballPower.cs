@@ -77,7 +77,7 @@ public class FireballPower : PowerItem
     public int BoostExtraStun => _boostExtraStun;
     public int SuperCancelFrames => _superCancelFrames;
     /// <summary>What this button's fireball costs in super meter (only the super and the boosted fireball cost any).</summary>
-    public int MeterCostFor(AttackButton button) => KnocksDown(button) ? _superCost : IsBoostButton(button) ? _boostCost : 0;
+    public override int MeterCostFor(AttackButton button) => KnocksDown(button) ? _superCost : IsBoostButton(button) ? _boostCost : 0;
 
     /// <summary>The villain's standing normal for this button (its hit data is reused for the fireball). Medium + Heavy and Light + Medium = heavy.</summary>
     public static AttackSO NormalFor(PlayerStatsSO stats, AttackButton button)

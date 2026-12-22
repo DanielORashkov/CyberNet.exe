@@ -56,6 +56,28 @@ public class PowerUser : MonoBehaviour
     }
     /// <summary>Super meter: the Darklings arcana gauge. It fills when this fighter hits, gets hit or blocks.</summary>
     public int SuperMeter => SimPlayer != null ? SimPlayer.arcanaGauge : 0;
+    /// <summary>He has the super meter for at least one of his powers that cost some with this button.</summary>
+    public bool CanPayFor(AttackButton button)
+    {
+        if (_inventory == null) return false;
+        foreach (PowerItem item in _inventory.Items)
+        {
+            int cost = item != null ? item.MeterCostFor(button) : 0;
+            if (cost > 0 && SuperMeter >= cost) return true;
+        }
+        return false;
+    }
+    /// <summary>The motion of one of his powers was just done: a button pressed now uses it.</summary>
+    public bool MotionJustDone
+    {
+        get
+        {
+            if (_inventory == null) return false;
+            foreach (PowerItem item in _inventory.Items)
+                if (item != null && Motion.Performed(item.Motion, Time.time)) return true;
+            return false;
+        }
+    }
     /// <summary>Raised after a power fires (item, button).</summary>
     public event Action<PowerItem, AttackButton> OnPowerUsed;
     /// <summary>While a super cancels a special: that special. Null the rest of the time.</summary>

@@ -42,6 +42,7 @@ public static class WebBuild
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true; // works even if the server does not send gzip headers
         PlayerSettings.WebGL.dataCaching = true;
+        PlayerSettings.WebGL.template = "PROJECT:CyberNet"; // Assets/WebGLTemplates/CyberNet: Unity's page, and one for phones
 
         if (Directory.Exists(OutputFolder)) Directory.Delete(OutputFolder, true);
 

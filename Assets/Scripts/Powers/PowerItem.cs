@@ -44,6 +44,9 @@ public abstract class PowerItem : ScriptableObject
     /// <summary>Light + Medium (U): the boosted version, for a little super meter.</summary>
     public static bool IsBoostButton(AttackButton button) => button == AttackButton.LightMedium;
 
+    /// <summary>The super meter it costs with this button.</summary>
+    public virtual int MeterCostFor(AttackButton button) => 0;
+
     /// <summary>
     /// Is everything but the moment right for this button: enough meter, not too many on screen? Then a press that comes
     /// a moment too early, while he is still busy, is kept for when he is free (PowerUser).
