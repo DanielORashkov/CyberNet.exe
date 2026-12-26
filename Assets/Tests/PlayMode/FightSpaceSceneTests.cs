@@ -79,8 +79,10 @@ public class FightSpaceSceneTests
             timeout = Time.realtimeSinceStartup + 20f;
             while (!gm.HasGameStarted && Time.realtimeSinceStartup < timeout) yield return null;
             Assert.IsTrue(gm.HasGameStarted, $"Round {round} never started");
+            Assert.AreEqual($"{round - 1} - 0", gm.WinsText.text, "The score before this round is over");
             GameSimulation._players[1].health = 4000;
             gm.RoundOver(true);
+            Assert.AreEqual($"{round} - 0", gm.WinsText.text, "The score as soon as the round is decided");
             timeout = Time.realtimeSinceStartup + 20f;
             while (gm.HasGameStarted && Time.realtimeSinceStartup < timeout) yield return null;
             if (round == 1)
@@ -114,6 +116,7 @@ public class FightSpaceSceneTests
         Assert.IsNull(GameObject.Find("Rematch_button"), "Match-over menu still showing");
         Assert.AreEqual(2, gm.PlayerOne.Lives);
         Assert.AreEqual(2, gm.PlayerTwo.Lives);
+        Assert.AreEqual("0 - 0", gm.WinsText.text, "A new match, a new score");
         Assert.AreEqual(GameSimulation._players[1].playerStats.maxHealth, GameSimulation._players[1].health, "CPU health not reset");
 
         // And the new match plays: rounds still end normally.

@@ -282,7 +282,11 @@ public class PlatformerTests
     [UnityTest]
     public IEnumerator WinningTheFight_GoesOnAtTheStartOfPart3_OutOfTheBlack()
     {
-        yield return FightPart2sEnemy();
+        yield return FightEnemyOf(1);
+        CpuController first = GameplayManager.Instance.PlayerTwo.GetComponent<CpuController>();
+        float firstPace = first.AttackEvery.x, firstBurst = first.BurstChance, firstThrows = first.GetComponent<BotAbilities>().ThrowBreakChance;
+        Assert.AreEqual(1, PlatformerLevel.FightNumber);
+        Assert.AreEqual(0f, first.BlockChance, "The first opponent does not block");
         PlatformerLevel before = _level;
         yield return EndTheMatch(GameplayManager.Instance, playerOneWins: true);
 
@@ -326,12 +330,21 @@ public class PlatformerTests
         Assert.AreEqual(start.y, _level.Player.position.y, 0.01f, "He should neither sink nor fall at the start of Part3");
         foreach (Transform enemy in _level.EnemiesIn(2))
             Assert.IsTrue(enemy.gameObject.activeInHierarchy, $"{enemy.name} should wait in Part3");
+
+        // The second opponent is the harder one.
+        yield return FightEnemyOf(2);
+        CpuController second = GameplayManager.Instance.PlayerTwo.GetComponent<CpuController>();
+        Assert.AreEqual(2, PlatformerLevel.FightNumber);
+        Assert.Less(second.AttackEvery.x, firstPace, "It should attack more often");
+        Assert.Greater(second.BlockChance, 0f, "It should block");
+        Assert.Greater(second.BurstChance, firstBurst, "It should burst more often");
+        Assert.Greater(second.GetComponent<BotAbilities>().ThrowBreakChance, firstThrows, "It should break more throws");
     }
 
     [UnityTest]
     public IEnumerator LosingTheFight_ShowsTheMatchOverMenu_NotPart3()
     {
-        yield return FightPart2sEnemy();
+        yield return FightEnemyOf(1);
         PlatformerLevel before = _level;
         yield return EndTheMatch(GameplayManager.Instance, playerOneWins: false);
 
@@ -349,11 +362,11 @@ public class PlatformerTests
         Assert.AreEqual(0f, ScreenFade.Alpha, "A lost fight should not fade out");
     }
 
-    /// <summary>Runs into Part2's enemy and waits until the fight's first round has started (the intro skipped).</summary>
-    private IEnumerator FightPart2sEnemy()
+    /// <summary>Runs into the enemy of a part (1 = Part2) and waits until the fight's first round has started (the intro skipped).</summary>
+    private IEnumerator FightEnemyOf(int part)
     {
-        _level.EnterPart(1);
-        _level.Player.position = _level.EnemiesIn(1)[0].position + Vector3.left * 1.5f;
+        _level.EnterPart(part);
+        _level.Player.position = _level.EnemiesIn(part)[0].position + Vector3.left * 1.5f;
         Keys(Key.D);
         float end = Time.realtimeSinceStartup + 5f;
         while (Time.realtimeSinceStartup < end && !_level.InBattle) yield return null;

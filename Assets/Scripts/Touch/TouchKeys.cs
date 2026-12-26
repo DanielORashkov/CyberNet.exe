@@ -29,10 +29,10 @@ public static class TouchKeys
             case TouchButton.Light: return Key.J;
             case TouchButton.Medium: return Key.K;
             case TouchButton.Heavy: return Key.L;
-            case TouchButton.Boost: return Key.U; // light + medium
             case TouchButton.Grab: return Key.I;
             case TouchButton.Super: return Key.O; // medium + heavy
-            case TouchButton.Burst: return Key.M;
+            case TouchButton.Burst: return Key.P;
+            case TouchButton.Harpoon: return Key.M;
             case TouchButton.Left: return Key.A;
             case TouchButton.Right: return Key.D;
             case TouchButton.Jump: return Key.W;

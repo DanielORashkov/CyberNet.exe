@@ -33,7 +33,9 @@ public class Player : MonoBehaviour, IHitstop
     public Transform CameraPoint { get { return _cameraPoint; } private set { } }
     public int Health { get; set; }
     public int HealthRecoverable { get; set; }
-    public int Lives { get; set; } = 2;
+    /// <summary>CyberNet: the rounds he can lose; with the last one the match is over.</summary>
+    public const int FullLives = 2;
+    public int Lives { get; set; } = FullLives;
     public bool IsPlayerOne { get; set; }
     public DemonFloat AssistGauge { get; set; } = (DemonFloat)1;
     public DemonFloat ArcanaGauge { get; set; }
@@ -106,7 +108,7 @@ public class Player : MonoBehaviour, IHitstop
 
     public void ResetLives()
     {
-        Lives = 2;
+        Lives = FullLives;
         _playerUI.ResetLives();
     }
 

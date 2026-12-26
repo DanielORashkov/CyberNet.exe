@@ -94,8 +94,6 @@ public class GameplayManager : MonoBehaviour
     private bool _hasSwitchedCharacters;
     private bool _canCallSwitchCharacter = true;
     private bool _finalRound;
-    private int _playerOneWins;
-    private int _playerTwoWins;
     public Sound CurrentMusic { get; private set; }
     public bool IsDialogueRunning { get; set; }
     public bool HasGameStarted { get; set; }
@@ -656,6 +654,12 @@ public class GameplayManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// CyberNet: the score at the top is the rounds both have won in this match, from the moment a round is decided. (It used
+    /// to count whole matches, and only once one was over, so it always said 0 - 0.) A round he won is a life the other lost.
+    /// </summary>
+    private void ShowScore() => _winsText.text = $"{Player.FullLives - PlayerTwo.Lives} - {Player.FullLives - PlayerOne.Lives}";
+
     public virtual void RoundOver(bool timeout)
     {
         if (HasGameStarted)
@@ -737,6 +741,7 @@ public class GameplayManager : MonoBehaviour
                         PlayerOne.LoseLife();
                     }
                 }
+                ShowScore();
                 if (timeout)
                 {
                     _readyText.text = "TIME UP";
@@ -833,8 +838,6 @@ public class GameplayManager : MonoBehaviour
                             {
                                 if (PlayerTwo.Lives == 0)
                                 {
-                                    _playerOneWins++;
-                                    _winsText.text = $"{_playerOneWins} - {_playerTwoWins}";
                                     MatchOver();
                                 }
                                 else
@@ -847,8 +850,6 @@ public class GameplayManager : MonoBehaviour
                             {
                                 if (PlayerOne.Lives == 0)
                                 {
-                                    _playerTwoWins++;
-                                    _winsText.text = $"{_playerOneWins} - {_playerTwoWins}";
                                     MatchOver();
                                 }
                                 else
@@ -1062,6 +1063,7 @@ public class GameplayManager : MonoBehaviour
         _matchOverMenu.Hide();
         PlayerOne.ResetLives();
         PlayerTwo.ResetLives();
+        ShowScore();
         ResetFightersForRematch();
         CurrentMusic.Stop();
         if (SceneSettings.MusicName == "Random")

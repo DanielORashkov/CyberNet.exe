@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The CPU opponent's powers and throw breaks. Its powers go through exactly what the player's keys go through: the motion
 /// into its PowerUser's Motion, then PowerUser.HandleButton. So the same rules hold for it: a power only out of neutral, each
-/// power's cooldown, the super meter a super (O) or boosted (U) version costs, and one fireball of its own on screen at a time
+/// power's cooldown, the super meter a super (O) or boosted version costs, and one fireball of its own on screen at a time
 /// (FireballPower / UppercutPower.IsReady). The CPU asks it first in every fight frame (CpuController.Abilities).
 ///
 /// It looks at its powers now and then (ThinkEvery) and uses one only when one fits:
@@ -15,6 +15,8 @@ using UnityEngine;
 ///   (O, knocks down) or boosted (U, flies further) one only with meter to spare: SpareMeter must be left after paying;
 /// - anything else: nothing, the CPU walks and uses its normals as before.
 /// Grabbed, it breaks the throw at the rate ThrowBreakChance, pressing throw a few frames in (inside GrabbedState.BreakWindow).
+/// A fireball flying at it, it blocks or jumps over, if the fight's BotLevel wants that (Fireballs). The harpoon it can only
+/// jump over (Harpoons). It has the harpoon in its inventory too, but never throws one: that is the player's own move.
 /// </summary>
 public class BotAbilities : MonoBehaviour
 {
@@ -33,11 +35,11 @@ public class BotAbilities : MonoBehaviour
     [SerializeField, Min(0f)] private float _firstLook = 0.75f;
     [Tooltip("Battle units between the fighters: closer than this it throws no fireball.")]
     [SerializeField, Min(0f)] private float _fireballMinDistance = 60f;
-    [Tooltip("Super meter the super (O) and boosted (U) fireballs must leave over: it keeps a bar for the super uppercut. One bar = 1000.")]
+    [Tooltip("Super meter the super (O) and boosted fireballs must leave over: it keeps a bar for the super uppercut. One bar = 1000.")]
     [SerializeField, Min(0)] private int _spareMeter = PlayerStatsSO.ARCANA_MULTIPLIER;
 
     /// <summary>States in which a fighter can't block the uppercut: in the air, in a move, or still in a hit.</summary>
-    private static readonly string[] OpenStates = { "Attack", "Jump", "JumpForward", "Fall", "PreJump", "Dash", "DashAir", "Run", "Grab", "Hurt", "Taunt" };
+    private static readonly string[] OpenStates = { "Attack", "Jump", "JumpForward", "Fall", "PreJump", "Dash", "DashAir", "Run", "Grab", "Hurt", "Taunt", HarpoonState.Name };
     /// <summary>States in which a fighter takes no hit: down, getting up, thrown, or the round is over.</summary>
     private static readonly string[] OutStates = { "Airborne", "HardKnockdown", "SoftKnockdown", "WakeUp", "Knockback", "Grabbed", "Throw", "Death", "GiveUp", "WallSplat" };
     private static readonly AttackButton[] PlainFireballs = { AttackButton.Light, AttackButton.Medium, AttackButton.Heavy };
@@ -53,6 +55,10 @@ public class BotAbilities : MonoBehaviour
     private int _grab = -1, _breakAt = -1;
     private bool _pressingThrow;
 
+    /// <summary>What it does about the player's fireballs. As it is here: nothing.</summary>
+    public FireballDefense Fireballs { get; } = new FireballDefense();
+    /// <summary>What it does about the player's harpoons. As it is here: nothing.</summary>
+    public HarpoonDodge Harpoons { get; } = new HarpoonDodge();
     public PowerUser User => _user;
     public float ThrowBreakChance { get => _throwBreakChance; set => _throwBreakChance = Mathf.Clamp01(value); }
     public float UseChance { get => _useChance; set => _useChance = Mathf.Clamp01(value); }
@@ -96,12 +102,13 @@ public class BotAbilities : MonoBehaviour
     private void OnDisable()
     {
         ReleaseThrow();
+        StopDefending();
         if (_cpu != null && _cpu.Abilities == (System.Func<bool>)Think) _cpu.Abilities = null;
     }
 
     /// <summary>
     /// One fight frame of thinking, before the frame runs (the CPU asks it first). True = the frame is taken: it is being
-    /// thrown (and may break the throw), or a power went off.
+    /// thrown (and may break the throw), it blocks a fireball, jumps over one or over a harpoon, or a power went off.
     /// </summary>
     public bool Think()
     {
@@ -112,13 +119,16 @@ public class BotAbilities : MonoBehaviour
         {
             _lookIn = -1; // a new round: wait a moment before the first look
             _grab = -1;
+            StopDefending();
             return false;
         }
         if (me.state == "Grabbed")
         {
+            StopDefending();
             BreakThrow(me);
             return true;
         }
+        if (Harpoons.Think(me) || Fireballs.Think(me)) return true;
         if (_lookIn < 0) _lookIn = Frames(_firstLook);
         if (_lookIn > 0)
         {
@@ -242,6 +252,13 @@ public class BotAbilities : MonoBehaviour
             size = new DemonVector2((DemonFloat)(box.size.x * sx), (DemonFloat)(box.size.y * sy)),
             active = true,
         };
+    }
+
+    private void StopDefending()
+    {
+        if (_user == null || _user.Player == null) return;
+        Fireballs.Stop(_user.Player.IsPlayerOne);
+        Harpoons.Stop(_user.Player.IsPlayerOne);
     }
 
     private void PressThrow(bool on)

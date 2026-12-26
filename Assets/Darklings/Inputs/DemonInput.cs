@@ -217,6 +217,15 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Harpoon"",
+                    ""type"": ""Button"",
+                    ""id"": ""f018e6c6-8daa-401c-8dc3-a554131c6fb9"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -235,17 +244,6 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
                     ""name"": """",
                     ""id"": ""5ab39dcb-5594-42f3-b7bb-2f5e2f15e55e"",
                     ""path"": ""<Keyboard>/j"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": ""Keyboard"",
-                    ""action"": ""Light"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""a7d3e915-2c4b-4f86-9e1a-5b0c8d27f3a4"",
-                    ""path"": ""<Keyboard>/u"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard"",
@@ -673,17 +671,6 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""c41e8b07-93d5-4a2f-b6e8-0f7a1d5c9e32"",
-                    ""path"": ""<Keyboard>/u"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": ""Keyboard"",
-                    ""action"": ""Medium"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
                     ""id"": ""4c312544-e02c-4f2f-b843-9e211eddf92c"",
                     ""path"": ""<Keyboard>/t"",
                     ""interactions"": """",
@@ -707,7 +694,7 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
                 {
                     ""name"": """",
                     ""id"": ""20e38642-b7ec-4cb5-9e05-3b12696478c9"",
-                    ""path"": ""<Keyboard>/m"",
+                    ""path"": ""<Keyboard>/p"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard"",
@@ -723,6 +710,17 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": ""KeyboardTwo"",
                     ""action"": ""Assist"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""7c9a5667-1a0a-4d06-a5a9-cb3d74b60a2a"",
+                    ""path"": ""<Keyboard>/m"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard"",
+                    ""action"": ""Harpoon"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1578,6 +1576,7 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
         m_Gameplay_Arcane = m_Gameplay.FindAction("Arcane", throwIfNotFound: true);
         m_Gameplay_Throw = m_Gameplay.FindAction("Throw", throwIfNotFound: true);
         m_Gameplay_Pause = m_Gameplay.FindAction("Pause", throwIfNotFound: true);
+        m_Gameplay_Harpoon = m_Gameplay.FindAction("Harpoon", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigation = m_UI.FindAction("Navigation", throwIfNotFound: true);
@@ -1697,6 +1696,7 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
     private readonly InputAction m_Gameplay_Arcane;
     private readonly InputAction m_Gameplay_Throw;
     private readonly InputAction m_Gameplay_Pause;
+    private readonly InputAction m_Gameplay_Harpoon;
     /// <summary>
     /// Provides access to input actions defined in input action map "Gameplay".
     /// </summary>
@@ -1765,6 +1765,10 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Pause => m_Wrapper.m_Gameplay_Pause;
         /// <summary>
+        /// Provides access to the underlying input action "Gameplay/Harpoon".
+        /// </summary>
+        public InputAction @Harpoon => m_Wrapper.m_Gameplay_Harpoon;
+        /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
         public InputActionMap Get() { return m_Wrapper.m_Gameplay; }
@@ -1832,6 +1836,9 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
             @Pause.started += instance.OnPause;
             @Pause.performed += instance.OnPause;
             @Pause.canceled += instance.OnPause;
+            @Harpoon.started += instance.OnHarpoon;
+            @Harpoon.performed += instance.OnHarpoon;
+            @Harpoon.canceled += instance.OnHarpoon;
         }
 
         /// <summary>
@@ -1885,6 +1892,9 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
             @Pause.started -= instance.OnPause;
             @Pause.performed -= instance.OnPause;
             @Pause.canceled -= instance.OnPause;
+            @Harpoon.started -= instance.OnHarpoon;
+            @Harpoon.performed -= instance.OnHarpoon;
+            @Harpoon.canceled -= instance.OnHarpoon;
         }
 
         /// <summary>
@@ -2441,6 +2451,13 @@ public partial class @DemonInput: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnPause(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Harpoon" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnHarpoon(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

@@ -147,6 +147,8 @@ public class State
             pressed = true
         });
         player.dashDirection = 0;
+        player.harpoon = player.hook = null;
+        player.hookGuard = 0;
         player.healthRecoverable = 10000;
         player.health = 10000;
         player.shadowGauge = GameSimulation.maxShadowGauge;
@@ -423,6 +425,38 @@ public class State
         return false;
     }
 
+    /// <summary>
+    /// CyberNet: whatever hits him now takes him out of his state at once: he can't block, and no armor helps. For throwing the
+    /// harpoon and hanging on it. True = something did.
+    /// </summary>
+    protected bool ToHurtUnblocked(PlayerNetwork player)
+    {
+        if (!IsColliding(player))
+            return false;
+        AttackNetwork hit = player.attackHurtNetwork;
+        if (hit.attackType == AttackTypeEnum.Throw)
+        {
+            EnterState(player, "Grabbed");
+            return true;
+        }
+        if (DemonicsPhysics.IsInCorner(player))
+        {
+            player.otherPlayer.knockback = 0;
+            player.otherPlayer.pushbackStart = player.otherPlayer.position;
+            player.otherPlayer.pushbackEnd = new DemonVector2(player.otherPlayer.position.x + (hit.knockbackForce * -player.otherPlayer.flip), DemonicsPhysics.GROUND_POINT);
+            player.otherPlayer.pushbackDuration = hit.knockbackDuration;
+        }
+        player.player.StopShakeCoroutine();
+        player.player.PlayerUI.UpdateHealthDamaged(player.healthRecoverable);
+        if (hit.hardKnockdown || hit.moveName == PsychicBurstState.MoveName)
+            EnterState(player, "Airborne");
+        else if (player.position.y <= DemonicsPhysics.GROUND_POINT && (hit.knockbackArc == 0 || hit.softKnockdown))
+            EnterState(player, "Hurt");
+        else
+            EnterState(player, "HurtAir");
+        return true;
+    }
+
     protected void SuperArmorHurt(PlayerNetwork player)
     {
         player.attackNetwork.superArmor -= 1;
@@ -457,9 +491,12 @@ public class State
             player.shadowGauge = Mathf.Min(GameSimulation.maxShadowGauge, player.shadowGauge + damage / BurstGainPerDamageDivisor);
     }
 
-    /// <summary>Psychic Burst on the burst button (M) with a full gauge: from hitstun, blockstun or neutral.</summary>
+    /// <summary>Psychic Burst on the burst button (P) with a full gauge: from hitstun, blockstun or neutral.</summary>
     protected bool ToPsychicBurstState(PlayerNetwork player)
     {
+        // Knocked out: a burst pressed just before that hit would get him up again, and the round would never end.
+        if (player.health <= 0)
+            return false;
         int press = player.inputBuffer.Find(InputBufferNetwork.Bursts, EarlyPress(player));
         if (press >= 0)
         {

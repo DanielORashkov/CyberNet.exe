@@ -12,7 +12,7 @@ public class GroundParentState : State
         player.hasJumped = false;
         player.canJump = true;
         player.juggleBounce = false;
-        // CyberNet: Arcana, Blue / Red Frenzy and the Assist are removed; M is the Psychic Burst.
+        // CyberNet: Arcana, Blue / Red Frenzy and the Assist are removed; P is the Psychic Burst.
         if (ToPsychicBurstState(player))
             return;
         if (ToPressedMove(player))

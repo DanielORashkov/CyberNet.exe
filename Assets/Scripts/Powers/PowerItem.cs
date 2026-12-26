@@ -3,9 +3,10 @@ using UnityEngine;
 /// <summary>
 /// Attack buttons a power can be triggered with (keyboard: J / K / L).
 /// MediumHeavy = medium and heavy pressed together (the O key is a macro for it): the super version of a power.
-/// LightMedium = light and medium pressed together (the U key is a macro for it): the boosted version of a special.
+/// LightMedium = the boosted version of a special. Only the CPU uses it: no key, button or combination of them gives it.
+/// Harpoon = the button for the attacks that cost health (M). It is no attack button: no normal attack and no other power uses it.
 /// </summary>
-public enum AttackButton { Light = 0, Medium = 1, Heavy = 2, MediumHeavy = 3, LightMedium = 4 }
+public enum AttackButton { Light = 0, Medium = 1, Heavy = 2, MediumHeavy = 3, LightMedium = 4, Harpoon = 5 }
 
 /// <summary>Stick motions a power can need before the button (numpad notation, relative to facing).</summary>
 public enum MotionInput
@@ -14,6 +15,8 @@ public enum MotionInput
     QuarterCircleBack,
     /// <summary>Down, forward - towards the opponent (2-6, or 2-3 with down still held) + button.</summary>
     DownForward,
+    /// <summary>No motion: forward - towards the opponent - is held (6) while the button is pressed. Not down or up as well.</summary>
+    HoldForward,
 }
 
 /// <summary>
@@ -35,14 +38,20 @@ public abstract class PowerItem : ScriptableObject
     public MotionInput Motion => _motion;
     public float Cooldown => _cooldown;
 
-    /// <summary>The Darklings button behind an attack button. Two together count as the stronger one: O as heavy, U as medium.</summary>
+    /// <summary>The Darklings button behind an attack button. Two together count as the stronger one: O as heavy, the boosted one as medium.</summary>
     public static InputEnum InputOf(AttackButton button) =>
         button == AttackButton.Light ? InputEnum.Light : button == AttackButton.Medium || button == AttackButton.LightMedium ? InputEnum.Medium : InputEnum.Heavy;
 
     /// <summary>Medium + Heavy (O): the super version.</summary>
     public static bool IsSuperButton(AttackButton button) => button == AttackButton.MediumHeavy;
-    /// <summary>Light + Medium (U): the boosted version, for a little super meter.</summary>
+    /// <summary>The boosted version (CPU only), for a little super meter.</summary>
     public static bool IsBoostButton(AttackButton button) => button == AttackButton.LightMedium;
+
+    /// <summary>Does this power listen to this button at all?</summary>
+    public virtual bool Uses(AttackButton button) => button != AttackButton.Harpoon;
+
+    /// <summary>If this button can't use the power now, what to tell the player about it. Null: nothing.</summary>
+    public virtual string WhyNot(PowerUser user, AttackButton button) => null;
 
     /// <summary>The super meter it costs with this button.</summary>
     public virtual int MeterCostFor(AttackButton button) => 0;

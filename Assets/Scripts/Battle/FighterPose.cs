@@ -111,9 +111,9 @@ public class FighterPose : MonoBehaviour
     {
         switch (me.state)
         {
-            case "Attack": case "Grab": case "Throw": case "PsychicBurst": case "Dash": case "DashAir":
+            case "Attack": case "Grab": case "Throw": case "PsychicBurst": case "Dash": case "DashAir": case HarpoonState.Name:
                 return FightTiming.AttackBlend;
-            case "Hurt": case "HurtAir": case "Airborne": case "Knockback": case "WallSplat": case "Grabbed":
+            case "Hurt": case "HurtAir": case "Airborne": case "Knockback": case "WallSplat": case "Grabbed": case HookedState.Name:
             case "Block": case "BlockLow": case "BlockAir":
                 return FightTiming.HurtBlend;
             default:
@@ -175,6 +175,12 @@ public class FighterPose : MonoBehaviour
                 return Fall(_fallen, stretch);
             case "PsychicBurst":
                 return Upright(BurstHeight.Evaluate(_time));
+            case HarpoonState.Name:
+                return Harpoon(me.harpoon);
+            case HookedState.Name: // the hook drags him by his chest; then he hangs on it, dazed
+                return me.hook != null && me.animationFrames <= me.hook.pullFrames && me.animation == "HurtAir"
+                    ? Lean(Mathf.Lerp(-14f, 24f, Smooth(me.animationFrames / 5f)), 0.96f)
+                    : Lean(5f + 5f * Wave(_time, 34f), 0.95f);
             case "Taunt":
                 return Lean(3f * Wave(_time, 50f), 1f + 0.025f * Wave(_time, 25f));
             default:
@@ -205,6 +211,28 @@ public class FighterPose : MonoBehaviour
             return (1f - struck, struck);
         }
         return (0f, 1f - Smooth((_frame - over) / Mathf.Max(1, _timing.recovery)));
+    }
+
+    /// <summary>Far back with it, all his weight into the throw, and back again with the chain when it has caught someone.</summary>
+    private FighterSkin.Pose Harpoon(HarpoonThrow harpoon)
+    {
+        const float back = -16f, forward = 21f, pull = -19f;
+        const int throwFrames = 4;
+        if (harpoon == null) return Upright(1f);
+        float frame = harpoon.frame, windUp = Mathf.Max(1f, harpoon.move.windUp - throwFrames);
+        switch (harpoon.phase)
+        {
+            case HarpoonPhase.WindUp:
+                return frame <= windUp ? Lean(back * Smooth(frame / windUp), 1f - 0.06f * Smooth(frame / windUp))
+                    : Lean(Mathf.Lerp(back, forward, Smooth((frame - windUp) / throwFrames)), 0.96f);
+            case HarpoonPhase.Pulling:
+                float time = frame / Mathf.Max(1f, harpoon.pullFrames + harpoon.move.recovery);
+                return Lean(time < 0.4f ? Mathf.Lerp(forward, pull, Smooth(time / 0.4f)) : pull * (1f - Smooth((time - 0.4f) / 0.6f)), 0.96f);
+            case HarpoonPhase.Returning:
+                return Lean(forward * (1f - Smooth(frame / harpoon.move.missRecovery)), 0.97f);
+            default:
+                return Lean(forward, 0.96f);
+        }
     }
 
     /// <summary>The standing overhead: up and back on his toes for a long wind-up, then a chop forward and down.</summary>

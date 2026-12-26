@@ -22,7 +22,7 @@ public class PowerUser : MonoBehaviour
     private PowerInventory _inventory;
     private FighterSkin _skin;
     private PlayerInput _playerInput;
-    private InputAction _move, _light, _medium, _heavy;
+    private InputAction _move, _light, _medium, _heavy, _harpoon;
     private int _index;
     /// <summary>Anti-spam: when each power can be used again (Time.time).</summary>
     private readonly System.Collections.Generic.Dictionary<PowerItem, float> _readyAt = new System.Collections.Generic.Dictionary<PowerItem, float>();
@@ -74,12 +74,14 @@ public class PowerUser : MonoBehaviour
         {
             if (_inventory == null) return false;
             foreach (PowerItem item in _inventory.Items)
-                if (item != null && Motion.Performed(item.Motion, Time.time)) return true;
+                if (item != null && item.Motion != MotionInput.HoldForward && Motion.Performed(item.Motion, Time.time)) return true;
             return false;
         }
     }
     /// <summary>Raised after a power fires (item, button).</summary>
     public event Action<PowerItem, AttackButton> OnPowerUsed;
+    /// <summary>Raised when a power is pressed that he can't use now and that says why (PowerItem.WhyNot).</summary>
+    public event Action<PowerItem, string> OnPowerRefused;
     /// <summary>While a super cancels a special: that special. Null the rest of the time.</summary>
     public PowerItem CancellingFrom { get; private set; }
 
@@ -98,6 +100,7 @@ public class PowerUser : MonoBehaviour
             _light = _playerInput.actions.FindAction("Light");
             _medium = _playerInput.actions.FindAction("Medium");
             _heavy = _playerInput.actions.FindAction("Heavy");
+            _harpoon = _playerInput.actions.FindAction("Harpoon");
         }
         if (_move != null)
         {
@@ -143,24 +146,31 @@ public class PowerUser : MonoBehaviour
         bool lightPressed = _light != null && _light.WasPressedThisFrame();
         bool mediumPressed = _medium != null && _medium.WasPressedThisFrame();
         bool heavyPressed = _heavy != null && _heavy.WasPressedThisFrame();
-        // Two buttons in the same frame (the O key presses K + L, the U key J + K): one combined button.
+        // Two buttons in the same frame (the O key presses K + L): one combined button. Light and medium are just the medium one:
+        // the boosted specials (LightMedium) have no input, only the CPU uses them.
         if (mediumPressed && heavyPressed) HandleButton(AttackButton.MediumHeavy, Time.time);
-        else if (lightPressed && mediumPressed) HandleButton(AttackButton.LightMedium, Time.time);
+        else if (lightPressed && mediumPressed)
+        {
+            ClearDarklingsFlag(AttackButton.Light);
+            HandleButton(AttackButton.Medium, Time.time);
+        }
         else if (heavyPressed) HandleButton(AttackButton.Heavy, Time.time);
         else if (mediumPressed) HandleButton(AttackButton.Medium, Time.time);
         else if (lightPressed) HandleButton(AttackButton.Light, Time.time);
+        else if (_harpoon != null && _harpoon.WasPressedThisFrame()) HandleButton(AttackButton.Harpoon, Time.time);
     }
 
     /// <summary>
     /// A button was pressed: fire the power whose motion was just done. If the inputs fit more than one
     /// motion, the one finished last wins; for the same motion, the first in the inventory. With Medium + Heavy
     /// only the motion finished last counts: a super he can't pay for must not turn into a different one.
-    /// Two buttons with no power going off are just the stronger attack: O the heavy one, U the medium one.
+    /// Two buttons with no power going off are just the stronger attack: O the heavy one. The harpoon's button does nothing
+    /// unless forward is held with it.
     /// </summary>
     public bool HandleButton(AttackButton button, float time)
     {
         _early.Clear(); // the newest press counts
-        FindPerformed(time);
+        FindPerformed(button, time);
         bool canAct = CanAct();
         bool fired = Fire(button, _performed, time, canAct);
         if (!fired && !canAct) KeepForLater(button, time);
@@ -168,7 +178,20 @@ public class PowerUser : MonoBehaviour
             ClearDarklingsFlag(AttackButton.Medium);
         if (!fired && button == AttackButton.LightMedium)
             ClearDarklingsFlag(AttackButton.Light);
+        if (!fired) SayWhyNot(button);
         return fired;
+    }
+
+    private void SayWhyNot(AttackButton button)
+    {
+        if (Time.timeScale <= 0f || GameplayManager.Instance == null || !GameplayManager.Instance.HasGameStarted) return;
+        foreach ((PowerItem item, _) in _performed)
+        {
+            string why = item.WhyNot(this, button);
+            if (why == null) continue;
+            OnPowerRefused?.Invoke(item, why);
+            return;
+        }
     }
 
     /// <summary>The first of these powers that can go off now: out of neutral, or as a super that cancels a special.</summary>
@@ -212,13 +235,13 @@ public class PowerUser : MonoBehaviour
         me.CurrentState.EnterState(me, "Idle");
     }
 
-    private void FindPerformed(float time)
+    private void FindPerformed(AttackButton button, float time)
     {
         _performed.Clear();
         if (_inventory == null) return;
         foreach (PowerItem item in _inventory.Items)
         {
-            if (item == null) continue;
+            if (item == null || !item.Uses(button)) continue;
             float completedAt = Motion.CompletedAt(item.Motion, time);
             if (completedAt == MotionInputReader.NotPerformed) continue;
             int i = _performed.Count;
@@ -247,7 +270,7 @@ public class PowerUser : MonoBehaviour
         PlayerNetwork me = SimPlayer;
         // Too long ago, or the press has become a normal attack after all (a chain, or an attack in the air).
         if (me == null || !GameSimulation.Run || GameSimulation.FramesStatic - _earlyFrame > FightTiming.EarlyPower
-            || me.inputBuffer.WasUsed(PowerItem.InputOf(_earlyButton), _earlySince))
+            || _earlyButton != AttackButton.Harpoon && me.inputBuffer.WasUsed(PowerItem.InputOf(_earlyButton), _earlySince))
         {
             _early.Clear();
             return;
@@ -276,7 +299,7 @@ public class PowerUser : MonoBehaviour
             RememberSpecial(item, button);
             CancelDarklingsButton(button);
             Motion.Clear();
-            if (_skin != null) _skin.ShowAction($"{item.DisplayName} ({button})", 0.5f);
+            if (_skin != null) _skin.ShowAction(button == AttackButton.Harpoon ? item.DisplayName : $"{item.DisplayName} ({button})", 0.5f);
             OnPowerUsed?.Invoke(item, button);
             return true;
         }
@@ -311,8 +334,9 @@ public class PowerUser : MonoBehaviour
 
     private void CancelDarklingsButton(AttackButton button)
     {
+        if (button == AttackButton.Harpoon) return; // it is no Darklings attack
         // A press from before this frame already waits in the simulation: it must not become a normal attack as well.
-        // Two of them for the buttons that press two (O, U).
+        // Two of them for the buttons that press two (O, and the CPU's boosted specials).
         PlayerNetwork me = SimPlayer;
         int presses = button == AttackButton.MediumHeavy || button == AttackButton.LightMedium ? 2 : 1;
         for (int i = 0; i < presses && me != null; i++)

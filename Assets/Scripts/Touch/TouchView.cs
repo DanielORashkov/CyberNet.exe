@@ -11,6 +11,8 @@ public class TouchView : MonoBehaviour
 {
     /// <summary>Over the fight and its bars, below the fade to black.</summary>
     private const int Order = 900;
+    /// <summary>What the harpoon's button says.</summary>
+    public const string HarpoonLabel = "AI";
 
     private class ButtonLook
     {
@@ -73,7 +75,7 @@ public class TouchView : MonoBehaviour
         if (look.letter != null)
         {
             look.letter.fontSize = size * 0.44f;
-            Place(look.letter.rectTransform, new Vector2(0f, size * 0.1f), rect.size);
+            Place(look.letter.rectTransform, new Vector2(0f, look.word != null ? size * 0.1f : 0f), rect.size);
         }
         for (int i = 0; i < look.icons.Count; i++)
         {
@@ -112,9 +114,10 @@ public class TouchView : MonoBehaviour
         Color fill = _look.fill;
         switch (button)
         {
-            // The two that a power costs super meter with: purple as long as he has enough for the cheaper one.
+            // The one that a power costs super meter with: purple as long as he has enough for the cheaper one.
             case TouchButton.Super: ready = _user != null && _user.CanPayFor(AttackButton.MediumHeavy); break;
-            case TouchButton.Boost: ready = _user != null && _user.CanPayFor(AttackButton.LightMedium); break;
+            // The harpoon costs health: off when he has too little left.
+            case TouchButton.Harpoon: ready = CanPayHarpoon(); break;
             case TouchButton.Burst:
                 // Fills up and flashes like the bar.
                 Image bar = _controls.Battle != null ? _controls.Battle.PlayerOneBurstFill : null;
@@ -122,7 +125,7 @@ public class TouchView : MonoBehaviour
                 if (bar != null) look.box.Fill(pressed ? 0f : bar.fillAmount, ready ? bar.color : Faded(bar.color, 0.45f));
                 break;
         }
-        if (ready && (button == TouchButton.Super || button == TouchButton.Boost)) fill = Faded(_look.super, 0.75f);
+        if (ready && button == TouchButton.Super) fill = Faded(_look.super, 0.75f);
         if (pressed) fill = _look.pressed;
         Color line = ready || pressed ? _look.line : _look.off;
         look.box.Paint(fill, line);
@@ -130,6 +133,14 @@ public class TouchView : MonoBehaviour
         if (look.word != null) look.word.color = text;
         if (look.letter != null) look.letter.color = text;
         foreach (TouchShape icon in look.icons) icon.Paint(line, Color.clear);
+    }
+
+    private bool CanPayHarpoon()
+    {
+        if (_user == null || _user.Inventory == null) return false;
+        foreach (PowerItem item in _user.Inventory.Items)
+            if (item is HarpoonPower harpoon) return harpoon.CanPay(_user.SimPlayer);
+        return false;
     }
 
     private void ShowStick()
@@ -169,10 +180,10 @@ public class TouchView : MonoBehaviour
         Add(TouchButton.Light, "Light", "L");
         Add(TouchButton.Medium, "Medium", "M");
         Add(TouchButton.Heavy, "Heavy", "H");
-        Add(TouchButton.Boost, "Boost");
         Add(TouchButton.Grab, "Grab");
         Add(TouchButton.Super, "Super");
         Add(TouchButton.Burst, "Burst");
+        Add(TouchButton.Harpoon, null, HarpoonLabel);
         Add(TouchButton.Left, null, null, 90f);
         Add(TouchButton.Right, null, null, -90f);
         Add(TouchButton.Jump, "Jump", null, 0f);

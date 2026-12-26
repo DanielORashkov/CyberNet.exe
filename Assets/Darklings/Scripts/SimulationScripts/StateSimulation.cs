@@ -72,5 +72,9 @@ public class StateSimulation
             player.CurrentState = new ThrowState();
         if (player.state == "PsychicBurst")
             player.CurrentState = new PsychicBurstState();
+        if (player.state == HarpoonState.Name)
+            player.CurrentState = new HarpoonState();
+        if (player.state == HookedState.Name)
+            player.CurrentState = new HookedState();
     }
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// A plain fireball: a red circle flying in a straight line. It disappears after its range or when it
-/// touches the opponent, hitting him through the Darklings hurt/block states (see ExternalHits).
+/// touches the opponent, hitting him through the Darklings hurt/block states (see ExternalHits), or his harpoon.
 /// </summary>
 public class Fireball : MonoBehaviour
 {
@@ -71,6 +71,21 @@ public class Fireball : MonoBehaviour
         return fireball;
     }
 
+    /// <summary>The fireball that reaches this fighter next, of those flying at him: not yet past him. Null if there is none.</summary>
+    public static Fireball NextAt(PlayerNetwork target)
+    {
+        Fireball next = null;
+        foreach (Fireball f in Active)
+            if (f != null && f._owner != null && SimPlayer(f._owner.Opponent) == target
+                && f.GapTo(target) > -(float)target.hurtbox.size.x - f._radius * 2f
+                && (next == null || f.GapTo(target) < next.GapTo(target))) next = f;
+        return next;
+    }
+
+    /// <summary>Battle units it still has to fly until it touches this fighter's hurtbox. Below 0: it is level with him, or past him.</summary>
+    public float GapTo(PlayerNetwork target) =>
+        ((float)target.hurtbox.position.x - transform.position.x) * _direction - (float)target.hurtbox.size.x / 2f - _radius;
+
     private void Update()
     {
         float step = _speed * FightClock.Main.Seconds; // as fast as the rest of the fight
@@ -79,13 +94,32 @@ public class Fireball : MonoBehaviour
         _travelled += step;
 
         UpdateHitboxView();
-        if (TouchesOpponent())
+        if (CutByHarpoon())
+            Destroy(gameObject);
+        else if (TouchesOpponent())
         {
             HitOpponent();
             Destroy(gameObject);
         }
         else if (_travelled >= _range - 0.001f)
             Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// The opponent's harpoon flies on the same line, and steel wins: it cuts through a fireball that comes at him, and so
+    /// does the tight chain while he pulls. While he still winds up it can hit him.
+    /// </summary>
+    private bool CutByHarpoon()
+    {
+        PlayerNetwork target = SimPlayer(_owner != null ? _owner.Opponent : null);
+        HarpoonThrow harpoon = target?.harpoon;
+        if (harpoon == null || target.state != HarpoonState.Name || harpoon.phase is not (HarpoonPhase.Flying or HarpoonPhase.Pulling)) return false;
+        Vector3 p = transform.position;
+        float ahead = (p.x - (float)target.position.x) * harpoon.direction, height = p.y - (float)target.position.y;
+        if (ahead < 0f || ahead > (float)harpoon.reach + _radius || Mathf.Abs(height - harpoon.move.hand.y) > _radius + harpoon.move.thickness / 2f) return false;
+        target.SetParticle("Parry", new DemonVector2((DemonFloat)p.x, (DemonFloat)p.y));
+        target.sound = "Parry";
+        return true;
     }
 
     private void HitOpponent()

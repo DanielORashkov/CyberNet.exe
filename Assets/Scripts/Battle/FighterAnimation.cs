@@ -123,7 +123,11 @@ public class FighterAnimation : MonoBehaviour
                 Show(clip, name, name == "burst" ? Played(clip, _time)
                     : Spread(clip, 0, clip.frames.Length, me.animationFrames, PsychicBurstState.DurationFrames));
                 break;
-            case "Hurt": case "HurtAir":
+            case HarpoonState.Name:
+                (clip, name) = Own(FighterSheet.Harpoon, _sheet.cast, "cast");
+                Show(clip, name, Thrown(clip, me.harpoon));
+                break;
+            case "Hurt": case "HurtAir": case HookedState.Name:
                 Show(_sheet.hurt, "hurt", Played(_sheet.hurt, _time));
                 break;
             case "Block": case "BlockLow": case "BlockAir": // braced, without the flash of a hit
@@ -208,6 +212,20 @@ public class FighterAnimation : MonoBehaviour
         if (frame < startup + _timing.active) return hit;
         if (hit == count - 1) return hit;
         return Spread(clip, hit + 1, count, frame - startup - _timing.active, Mathf.Max(1, _timing.recovery));
+    }
+
+    /// <summary>
+    /// The harpoon has its own timing (HarpoonMove): the frames before the strike over the wind-up, the strike while it flies
+    /// and in the impact freeze, the rest over the pull, or until the chain is back.
+    /// </summary>
+    private static int Thrown(FighterSheet.Clip clip, HarpoonThrow harpoon)
+    {
+        int count = clip.frames.Length, hit = Mathf.Clamp(clip.hitFrame, 0, Mathf.Max(0, count - 1));
+        if (count == 0 || harpoon == null) return 0;
+        if (harpoon.phase == HarpoonPhase.WindUp) return hit == 0 ? 0 : Spread(clip, 0, hit, harpoon.frame, harpoon.move.windUp);
+        if (harpoon.phase == HarpoonPhase.Flying || harpoon.frame == 0 || hit == count - 1) return hit;
+        int length = harpoon.phase == HarpoonPhase.Pulling ? harpoon.pullFrames + harpoon.move.recovery : harpoon.move.missRecovery;
+        return Spread(clip, hit + 1, count, harpoon.frame, length);
     }
 
     /// <summary>

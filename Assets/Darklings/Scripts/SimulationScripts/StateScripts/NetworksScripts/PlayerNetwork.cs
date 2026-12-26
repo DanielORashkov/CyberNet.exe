@@ -82,6 +82,11 @@ public class PlayerNetwork
     public EffectNetwork[] particles;
     public ProjectileNetwork[] projectiles;
 
+    /// <summary>CyberNet: the harpoon he threw last (HarpoonState), and the one that caught him last (HookedState).</summary>
+    [NonSerialized] public HarpoonThrow harpoon, hook;
+    /// <summary>CyberNet: fight frames until a harpoon can catch him again. They only count while he is not in a combo.</summary>
+    [NonSerialized] public int hookGuard;
+
     // CyberNet: for drawing only, nothing in the fight depends on it.
     /// <summary>Goes up with every state he enters, also when it is the same one again (hit while being hit).</summary>
     [NonSerialized] public int statesEntered;

@@ -7,6 +7,9 @@ public class TauntState : State
         CheckFlip(player);
         if (!player.enter)
         {
+            // CyberNet: the round can end while he is in a combo or on a hook, and he has won. Nothing of it stays for the next one.
+            if (player.combo > 0)
+                ResetCombo(player);
             if (player.otherPlayer.health <= 0)
                 player.comboLocked = true;
             else
@@ -15,7 +18,8 @@ public class TauntState : State
             player.animationFrames = 0;
             player.animation = "Taunt";
         }
-        player.velocity = DemonVector2.Zero;
+        // CyberNet: he comes down if the round ended while he was in the air.
+        player.velocity = player.position.y > DemonicsPhysics.GROUND_POINT ? new DemonVector2((DemonFloat)0, player.velocity.y - DemonicsPhysics.GRAVITY) : DemonVector2.Zero;
         player.animationFrames++;
         if (GameSimulation.Timer <= 0)
             return;

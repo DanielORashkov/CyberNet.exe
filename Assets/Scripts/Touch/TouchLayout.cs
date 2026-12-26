@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>What the player can press on the screen. (The stick is not a button.)</summary>
-public enum TouchButton { Light, Medium, Heavy, Boost, Grab, Super, Burst, Left, Right, Jump, Pause }
+public enum TouchButton { Light, Medium, Heavy, Grab, Super, Burst, Left, Right, Jump, Pause, Harpoon }
 
 /// <summary>
 /// What is being played: every part of the game shows only the buttons it needs. Nothing = the fight with a menu over it,
@@ -76,7 +76,7 @@ public class TouchLayout
     public Rect SuperOne { get; private set; }
     public Rect SuperTwo { get; private set; }
     public Rect Clock { get; private set; }
-    /// <summary>The matches won.</summary>
+    /// <summary>The score: the rounds won.</summary>
     public Rect Wins { get; private set; }
 
     // ---- the platformer's picture
@@ -145,13 +145,13 @@ public class TouchLayout
         }
         float bottom = Safe.yMin + Mathf.Min(spare * 0.4f, 200f);
 
-        // The keyboard's two rows: U I O above J K L. The burst (M) stands apart.
+        // The keyboard's two rows: I O above K L, with J beside them. Above J is the harpoon (M). The burst (P) stands apart.
         float right = Safe.xMax;
         for (int column = 0; column < 3; column++)
         {
             float x = right - (3 - column) * size - (2 - column) * Gap;
             _buttons[TouchButton.Light + column] = new Rect(x, bottom, size, size);
-            _buttons[TouchButton.Boost + column] = new Rect(x, bottom + size + Gap, size, size);
+            _buttons[column == 0 ? TouchButton.Harpoon : column == 1 ? TouchButton.Grab : TouchButton.Super] = new Rect(x, bottom + size + Gap, size, size);
         }
         float left = right - 3f * size - 2f * Gap;
         Rect burst = Upright

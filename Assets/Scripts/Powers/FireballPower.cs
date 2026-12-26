@@ -5,8 +5,8 @@ using UnityEngine;
 /// Quarter circle back + J / K / L: the button decides how far it flies before it disappears.
 /// Quarter circle back + K and L together (O): the super fireball. Heavy range and damage, it knocks the
 /// opponent down, and it costs super meter; without enough meter O is just the heavy attack.
-/// Quarter circle back + J and K together (U): the boosted fireball. Faster, further, bigger and a little stronger, and it
-/// keeps the opponent busy longer, for a quarter of a bar; without enough meter U is just the medium attack.
+/// The boosted fireball (only the CPU uses it). Faster, further, bigger and a little stronger, and it
+/// keeps the opponent busy longer, for a quarter of a bar.
 /// Right after a fireball a super (O) can still cancel it (PowerUser), even the super fireball while this one is on screen.
 /// </summary>
 [CreateAssetMenu(fileName = "Fireball", menuName = "CyberNet/Powers/Fireball")]
@@ -39,7 +39,7 @@ public class FireballPower : PowerItem
     [Tooltip("Super meter the O fireball costs. One stock = 1000; a fighter holds up to 3 stocks.")]
     [Min(0)][SerializeField] private int _superCost = PlayerStatsSO.ARCANA_MULTIPLIER / 2;
 
-    [Header("Light + Medium (U): boosted fireball")]
+    [Header("Boosted fireball (CPU only)")]
     [Tooltip("Super meter the U fireball costs. One stock = 1000.")]
     [Min(0)][SerializeField] private int _boostCost = PlayerStatsSO.ARCANA_MULTIPLIER / 4;
     [Tooltip("How many times as fast as the others it flies.")]
@@ -72,7 +72,7 @@ public class FireballPower : PowerItem
     public float DamageFactor => _damageFactor;
     /// <summary>Super meter one super (O) fireball costs.</summary>
     public int SuperCost => _superCost;
-    /// <summary>Super meter one boosted (U) fireball costs.</summary>
+    /// <summary>Super meter one boosted fireball costs.</summary>
     public int BoostCost => _boostCost;
     public int BoostExtraStun => _boostExtraStun;
     public int SuperCancelFrames => _superCancelFrames;

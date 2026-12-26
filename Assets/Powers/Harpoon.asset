@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ce56c05bcf14588875956bfc68d5bfd, type: 3}
+  m_Name: Harpoon
+  m_EditorClassIdentifier: 
+  _displayName: Harpoon
+  _description: Forward + M (on a phone the stick towards him and AI). Flies across almost the whole stage, goes through block, hooks the opponent and drags him close. While he hangs on it he can't block. Costs 15 percent of the health he has left.
+  _icon: {fileID: 0}
+  _motion: 2
+  _cooldown: 1.5
+  _healthCost: 0.15
+  _move:
+    windUp: 20
+    speed: 360
+    range: 200
+    hand: {x: 13, y: 17}
+    thickness: 7
+    missRecovery: 34
+    damage: 100
+    hitstop: 11
+    shake: {x: 22, y: 0.16}
+    pullFrames: {x: 10, y: 24}
+    pullTo: 24
+    recovery: 4
+    hold: 42
+    hookAgainAfter: 120
+  _looks:
+    glow: {r: 1, g: 0.16, b: 0.12, a: 1}
+    stageDim: 0.45
+    refused: {r: 1, g: 0.3, b: 0.25, a: 1}

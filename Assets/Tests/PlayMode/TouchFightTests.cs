@@ -64,8 +64,8 @@ public class TouchFightTests : FightTestBase
             ("2L", 1, TouchButton.Light), ("2M", 3, TouchButton.Medium), ("2H", 1, TouchButton.Heavy),
             ("6M", 6, TouchButton.Medium), ("5M", 4, TouchButton.Medium), ("5L", 6, TouchButton.Light), ("5H", 6, TouchButton.Heavy),
             ("Grab", 5, TouchButton.Grab), ("Grab", 6, TouchButton.Grab),
-            // Without the meter, or without a motion, the two extra buttons are the stronger attack of their two.
-            ("5H", 5, TouchButton.Super), ("5M", 5, TouchButton.Boost), ("2H", 2, TouchButton.Super), ("2M", 2, TouchButton.Boost),
+            // Without the meter, or without a motion, the super button is the heavy attack.
+            ("5H", 5, TouchButton.Super), ("2H", 2, TouchButton.Super),
         })
         {
             yield return Ready(FarAway);
@@ -110,7 +110,7 @@ public class TouchFightTests : FightTestBase
 
     /// <summary>
     /// Down, diagonal, to the side, and a button: with the thumb rolling at different speeds, and to both sides. (The uppercut
-    /// is on HEAVY, BOOST and SUPER; with the other two buttons the motion gives the normal attack, like on the keyboard.)
+    /// is on HEAVY and SUPER; with the other two buttons the motion gives the normal attack, like on the keyboard.)
     /// </summary>
     [UnityTest, Timeout(300000)]
     public IEnumerator EveryPower_WithAQuarterCircle([Values(1, 3, 5)] int framesPerStep, [Values(1, -1)] int facing)
@@ -121,12 +121,10 @@ public class TouchFightTests : FightTestBase
             (fireball, TouchButton.Light, AttackButton.Light, ""),
             (fireball, TouchButton.Medium, AttackButton.Medium, ""),
             (fireball, TouchButton.Heavy, AttackButton.Heavy, ""),
-            (fireball, TouchButton.Boost, AttackButton.LightMedium, ""),
             (fireball, TouchButton.Super, AttackButton.MediumHeavy, ""),
             (null, TouchButton.Light, AttackButton.Light, "5L"),
             (null, TouchButton.Medium, AttackButton.Medium, "6M"),
             (_uppercut, TouchButton.Heavy, AttackButton.Heavy, "6H"),
-            (_uppercut, TouchButton.Boost, AttackButton.LightMedium, "9H"),
             (_uppercut, TouchButton.Super, AttackButton.MediumHeavy, "8H"),
         })
         {
@@ -134,7 +132,7 @@ public class TouchFightTests : FightTestBase
             string what = $"{(power != null ? power.DisplayName : move)} with {button}";
             _me.arcanaGauge = _me.playerStats.Arcana;
             int full = _me.arcanaGauge, cost = power != null ? power.MeterCostFor(expected) : 0;
-            Assert.AreEqual(expected is AttackButton.LightMedium or AttackButton.MediumHeavy, cost > 0, $"{what}: only the super and the boosted one cost meter");
+            Assert.AreEqual(expected == AttackButton.MediumHeavy, cost > 0, $"{what}: only the super costs meter");
 
             bool toTheRight = power != fireball == (facing > 0);
             foreach (int direction in toTheRight ? new[] { 2, 3, 6 } : new[] { 2, 1, 4 })
@@ -210,6 +208,50 @@ public class TouchFightTests : FightTestBase
         Assert.AreEqual("Idle", _me.state, "Without a full gauge there is no burst");
     }
 
+    /// <summary>The button AI: the harpoon. It is dark when he can't pay for it, and pressing it then only says so.</summary>
+    [UnityTest]
+    public IEnumerator Harpoon_WithItsOwnButton()
+    {
+        HarpoonPower harpoon = null;
+        foreach (PowerItem item in _user.Inventory.Items) harpoon = item as HarpoonPower ?? harpoon;
+        yield return ReadyForPowers(FarAway, 1);
+        TMPro.TextMeshProUGUI label = null;
+        foreach (TMPro.TextMeshProUGUI text in Controls.GetComponentsInChildren<TMPro.TextMeshProUGUI>())
+            if (text.text == "AI") label = text;
+        Assert.IsNotNull(label, "No button says AI");
+        Color on = label.color;
+        int health = _me.health;
+        _fingers.Down(2, TouchButton.Harpoon);
+        yield return Frames(4);
+        _fingers.Up(2);
+        Assert.AreEqual("Idle", _me.state, "Without the stick the button does nothing");
+        Assert.AreEqual(health, _me.health);
+        yield return Frames(2);
+        _fingers.Stick(6);
+        _fingers.Down(2, TouchButton.Harpoon);
+        yield return null;
+        Assert.AreEqual(HarpoonState.Name, _me.state, "The harpoon, in the next fight frame");
+        Assert.AreEqual(health - harpoon.CostAt(health), _me.health);
+        Assert.AreEqual(((PowerItem)harpoon, AttackButton.Harpoon), _powers[0]);
+        _fingers.AllUp();
+        yield return Until(() => _foe.state == HookedState.Name, "Hooked");
+        yield return Until(() => _me.state == "Idle" && _foe.state == "Idle", "Both stand again");
+
+        yield return ReadyForPowers(FarAway, 1);
+        _me.health = _me.healthRecoverable = 1;
+        string why = null;
+        _user.OnPowerRefused += (_, reason) => why = reason;
+        yield return Frames(2);
+        Assert.AreNotEqual(on, label.color, "The button should be dark");
+        _fingers.Stick(6);
+        _fingers.Down(2, TouchButton.Harpoon);
+        yield return Frames(2);
+        _fingers.AllUp();
+        Assert.AreNotEqual(HarpoonState.Name, _me.state);
+        Assert.AreEqual(HarpoonPower.NotEnoughHealth, why);
+        Assert.IsEmpty(_powers);
+    }
+
     [UnityTest]
     public IEnumerator Throw_CatchesHim()
     {
@@ -262,15 +304,16 @@ public class TouchFightTests : FightTestBase
     [UnityTest]
     public IEnumerator TwoButtonsAtOnce_AreTheirTwoButtons()
     {
-        foreach ((TouchButton one, TouchButton two, AttackButton together, string move) in new[]
+        foreach ((TouchButton one, TouchButton two, AttackButton together, int[] motion, string state) in new[]
         {
-            (TouchButton.Medium, TouchButton.Heavy, AttackButton.MediumHeavy, "8H"),
-            (TouchButton.Light, TouchButton.Medium, AttackButton.LightMedium, "9H"),
+            (TouchButton.Medium, TouchButton.Heavy, AttackButton.MediumHeavy, new[] { 2, 3, 6 }, "Attack"),
+            // Not a boosted fireball: that has no input. The plain medium one, and the light attack does not come out as well.
+            (TouchButton.Light, TouchButton.Medium, AttackButton.Medium, new[] { 2, 1, 4 }, "Walk"),
         })
         {
             yield return ReadyForPowers(FarAway, 1);
             _me.arcanaGauge = _me.playerStats.Arcana;
-            foreach (int direction in new[] { 2, 3, 6 })
+            foreach (int direction in motion)
             {
                 _fingers.Stick(direction);
                 yield return Frames(2);
@@ -280,7 +323,7 @@ public class TouchFightTests : FightTestBase
             yield return null;
             Assert.AreEqual(1, _powers.Count, $"{one} and {two} with a motion");
             Assert.AreEqual(together, _powers[0].button, $"{one} and {two} at once");
-            Assert.AreEqual(move, _me.animation, $"{one} and {two} at once");
+            Assert.AreEqual(state, _me.state, $"{one} and {two} at once");
             _fingers.AllUp();
         }
     }
@@ -293,7 +336,7 @@ public class TouchFightTests : FightTestBase
         yield return Frames(3);
         // A whole hand of buttons, down and up in every order.
         int next = 2;
-        foreach (TouchButton button in new[] { TouchButton.Light, TouchButton.Heavy, TouchButton.Grab, TouchButton.Medium, TouchButton.Super, TouchButton.Boost })
+        foreach (TouchButton button in new[] { TouchButton.Light, TouchButton.Heavy, TouchButton.Grab, TouchButton.Medium, TouchButton.Super })
         {
             _fingers.Down(next, button);
             yield return Frames(2);
@@ -312,8 +355,8 @@ public class TouchFightTests : FightTestBase
         _fingers.Stick(5);
         yield return null;
         Assert.IsFalse(Down(Key.S) || Down(Key.D));
-        Assert.IsTrue(Controls.IsPressed(TouchButton.Boost) && Controls.IsPressed(TouchButton.Super), "The thumb took the buttons with it");
-        Assert.IsTrue(Down(Key.U) && Down(Key.O));
+        Assert.IsTrue(Controls.IsPressed(TouchButton.Medium) && Controls.IsPressed(TouchButton.Super), "The thumb took the buttons with it");
+        Assert.IsTrue(Down(Key.K) && Down(Key.O));
         _fingers.AllUp();
         yield return null;
         AssertNothingHeld("All fingers are up");
@@ -426,10 +469,11 @@ public class TouchFightTests : FightTestBase
         }),
         ("a fireball", FarAway, false, new[] { Hold(3, 2), Hold(2, 1), Hold(3, 4), Hold(3, 4, TouchButton.Heavy), Hold(70, 5) }),
         ("a super uppercut", Close, true, new[] { Hold(3, 2), Hold(2, 3), Hold(2, 6), Hold(3, 6, TouchButton.Super), Hold(80, 5) }),
-        ("a boosted fireball", FarAway, true, new[] { Hold(3, 2), Hold(2, 1), Hold(3, 4), Hold(3, 4, TouchButton.Boost), Hold(70, 5) }),
+        ("a fireball with two buttons at once", FarAway, true, new[] { Hold(3, 2), Hold(2, 1), Hold(3, 4), Hold(3, 4, TouchButton.Light, TouchButton.Medium), Hold(70, 5) }),
         ("a dash and a throw", 60f, false, new[] { Hold(3, 6), Hold(3, 5), Hold(3, 6), Hold(22, 5), Hold(3, 5, TouchButton.Grab), Hold(90, 5) }),
         ("an overhead out of a walk back", 40f, false, new[] { Hold(12, 4), Hold(3, 6, TouchButton.Medium), Hold(50, 6), Hold(10, 5) }),
         ("a back dash and a burst", Close, false, new[] { Hold(3, 4), Hold(3, 5), Hold(3, 4), Hold(25, 1), Hold(3, 1, TouchButton.Burst), Hold(60, 5) }),
+        ("a harpoon and a hit", FarAway, false, new[] { Hold(6, 6), Hold(3, 6, TouchButton.Harpoon), Hold(68, 5), Hold(3, 5, TouchButton.Medium), Hold(60, 5) }),
         ("a press too early", FarAway, false, new[] { Hold(2, 5, TouchButton.Heavy), Hold(22, 5), Hold(2, 5, TouchButton.Light), Hold(3, 5), Hold(2, 5, TouchButton.Medium), Hold(50, 5) }),
     };
 
@@ -438,7 +482,7 @@ public class TouchFightTests : FightTestBase
     /// to where he stands, what it costs and what it does to the opponent.
     /// </summary>
     [UnityTest, Timeout(600000)]
-    public IEnumerator FingersAndKeys_PlayTheSameFight_FrameByFrame([NUnit.Framework.Range(0, 8)] int fight)
+    public IEnumerator FingersAndKeys_PlayTheSameFight_FrameByFrame([NUnit.Framework.Range(0, 9)] int fight)
     {
         (string name, float distance, bool meter, Step[] steps) = Fights[fight];
         var keys = new List<string>();
@@ -511,6 +555,7 @@ public class TouchFightTests : FightTestBase
         }, "Cooldowns");
         _me.shadowGauge = _foe.shadowGauge = GameSimulation.maxShadowGauge;
         _me.arcanaGauge = 0;
+        _foe.hookGuard = 0; // a harpoon can catch him again
         yield return Frames(10);
         _powers.Clear();
     }

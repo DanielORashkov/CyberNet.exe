@@ -253,6 +253,31 @@ public class AwkwardMomentsTests : FightTestBase
     // ---------------------------------------------------------------- just any buttons
 
     /// <summary>What has to be shown from the first frame of a state on.</summary>
+    /// <summary>
+    /// A burst pressed a moment before the hit that knocks him out comes too late. (It used to go off after the knockout: he
+    /// stood there without health, and the next round never began.)
+    /// </summary>
+    [UnityTest, Timeout(300000)]
+    public IEnumerator ABurstJustBeforeTheKnockout_ComesTooLate_AndTheNextRoundBegins([Values(1, 3, 5)] int before)
+    {
+        yield return Ready(FarAway);
+        _me.health = _me.healthRecoverable = 1;
+        Keys(Key.J);
+        yield return Until(() => _me.state == "Attack", "An attack", 12);
+        Keys(Key.P); // he can't burst out of his own attack, so the press waits
+        yield return Frames(before);
+        ExternalHits.Queue(_me, SuperFireball.HitFor(_foe.playerStats, AttackButton.Heavy), _me.position);
+        yield return Until(() => _me.health <= 0, "Knocked out", 12);
+        Keys();
+        yield return Until(() =>
+        {
+            Assert.AreNotEqual(PsychicBurstState.MoveName, _me.state, "He burst after he was knocked out");
+            return _me.state == "Death";
+        }, "Down", 400);
+        yield return Until(() => GameSimulation.Run && _me.state == "Idle" && _foe.state == "Idle", "The next round", 1600);
+        Assert.AreEqual(_me.playerStats.maxHealth, _me.health);
+    }
+
     private static readonly Dictionary<string, string> Shows = new Dictionary<string, string>
     {
         { "Idle", "Idle" }, { "Walk", "WalkForward WalkBackward" }, { "Run", "Run" }, { "Dash", "Dash" }, { "DashAir", "DashAir" }, { "Crouch", "Crouch" },
@@ -261,6 +286,7 @@ public class AwkwardMomentsTests : FightTestBase
         { "Hurt", "Hurt" }, { "HurtAir", "HurtAir" }, { "Airborne", "HurtAir" }, { "Knockback", "HurtAir" }, { "WallSplat", "Wallsplat" },
         { "Block", "Block" }, { "BlockLow", "BlockLow" }, { "BlockAir", "BlockAir" },
         { "HardKnockdown", "Knockdown" }, { "SoftKnockdown", "Knockdown" }, { "WakeUp", "WakeUp" }, { "PsychicBurst", "Shadowbreak" },
+        { HarpoonState.Name, "Taunt" }, { HookedState.Name, "HurtAir" },
     };
 
     /// <summary>
@@ -273,7 +299,7 @@ public class AwkwardMomentsTests : FightTestBase
         yield return Ready(40f);
         var random = new System.Random(seed);
         var drawn = new[] { new DrawnFighter(_me, GameplayManager.Instance.PlayerOne), new DrawnFighter(_foe, GameplayManager.Instance.PlayerTwo) };
-        Key[] buttons = { Key.None, Key.J, Key.K, Key.L, Key.I, Key.O, Key.U, Key.M };
+        Key[] buttons = { Key.None, Key.J, Key.K, Key.L, Key.I, Key.O, Key.P, Key.M };
         // Mostly towards each other, or they would only hit the air.
         Vector2Int Direction(PlayerNetwork p)
         {

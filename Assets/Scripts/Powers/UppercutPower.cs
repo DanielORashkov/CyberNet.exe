@@ -8,7 +8,7 @@ using UnityEngine;
 /// Down, forward + K and L together (O): the super uppercut. Faster and stronger, the villain leaps with it and it
 /// launches the opponent almost to the top of the screen. It costs super meter; without enough meter O is just the
 /// heavy attack, like with the super fireball.
-/// Down, forward + J and K together (U): the boosted uppercut, for a quarter of a bar. It comes out faster and hits harder,
+/// The boosted uppercut (only the CPU uses it), for a quarter of a bar. It comes out faster and hits harder,
 /// and nothing can hit or throw him at its start (AttackSO.invulnerableFrames): a way out of pressure. Without enough
 /// meter U is just the medium attack.
 /// Once the uppercut or the boosted one has hit or been blocked, a super (O) can cancel the rest of it (PowerUser).
@@ -53,7 +53,7 @@ public class UppercutPower : PowerItem
     [Min(0)][SerializeField] private int _superCost = PlayerStatsSO.ARCANA_MULTIPLIER;
     [SerializeField] private Looks _superLooks = new Looks();
 
-    [Header("Light + Medium (U): boosted uppercut")]
+    [Header("Boosted uppercut (CPU only)")]
     [Tooltip("The boosted uppercut's values; its Invulnerable Frames make it a way out of pressure. Left empty, U is no uppercut.")]
     [SerializeField] private AttackSO _boostAttack = default;
     [Tooltip("Super meter the U uppercut costs. One stock = 1000.")]
@@ -65,19 +65,19 @@ public class UppercutPower : PowerItem
     public AttackSO BoostAttack => _boostAttack;
     /// <summary>Super meter one super (O) uppercut costs.</summary>
     public int SuperCost => _superCost;
-    /// <summary>Super meter one boosted (U) uppercut costs.</summary>
+    /// <summary>Super meter one boosted uppercut costs.</summary>
     public int BoostCost => _boostCost;
 
     /// <summary>Medium + Heavy together (O) is the super uppercut.</summary>
     public bool IsSuper(AttackButton button) => button == AttackButton.MediumHeavy && _superAttack != null;
-    /// <summary>Light + Medium together (U) is the boosted uppercut.</summary>
+    /// <summary>LightMedium is the boosted uppercut (CPU only).</summary>
     public bool IsBoost(AttackButton button) => IsBoostButton(button) && _boostAttack != null;
     public AttackSO AttackFor(AttackButton button) => IsSuper(button) ? _superAttack : IsBoostButton(button) ? _boostAttack : _attack;
     public Looks LooksFor(AttackButton button) => IsSuper(button) ? _superLooks : IsBoost(button) ? _boostLooks : _looks;
     /// <summary>What this button's uppercut costs in super meter (only the super and the boosted uppercut cost any).</summary>
     public override int MeterCostFor(AttackButton button) => IsSuper(button) ? _superCost : IsBoost(button) ? _boostCost : 0;
 
-    /// <summary>Only the heavy button, alone or together with medium (O); and light with medium (U).</summary>
+    /// <summary>Only the heavy button, alone or together with medium (O); and the CPU's boosted one.</summary>
     public static bool UsesButton(AttackButton button) =>
         button == AttackButton.Heavy || button == AttackButton.MediumHeavy || button == AttackButton.LightMedium;
 

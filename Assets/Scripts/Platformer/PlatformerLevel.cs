@@ -101,6 +101,12 @@ public class PlatformerLevel : MonoBehaviour
     /// <summary>The part whose enemy started the fight (kept when the fight's Restart reloads the scene). -1 = none.</summary>
     private static int _fightPart = -1;
 
+    /// <summary>
+    /// Which of the level's fights is on, or was the last one: 1 = the first part with an enemy, 2 = the next... 0 = none, or
+    /// the fight was loaded on its own. It is how good the CPU is (CyberNetBattleLoader).
+    /// </summary>
+    public static int FightNumber { get; private set; }
+
     /// <summary>The fight was won: the next FightSpace starts the platformer at this part. -1 = at Part1.</summary>
     private static int _resumePart = -1;
 
@@ -151,6 +157,7 @@ public class PlatformerLevel : MonoBehaviour
         SkipToBattle = false;
         _battleWasReached = false;
         _fightPart = -1;
+        FightNumber = 0;
         _resumePart = -1;
         GameplayManager.MatchOverOverride = null;
     }
@@ -161,6 +168,7 @@ public class PlatformerLevel : MonoBehaviour
         if (_battle != null) _battle.SetActive(false);
         if (_battleUi != null) _battleUi.SetActive(false);
 
+        if (SkipToBattle) FightNumber = 0;
         // A won fight reloads this scene to go on at the next part.
         int resume = _resumePart;
         _resumePart = -1;
@@ -599,6 +607,9 @@ public class PlatformerLevel : MonoBehaviour
         if (_enteringFight || _inBattle) return;
         _enteringFight = true;
         _fightPart = _part;
+        FightNumber = 0;
+        for (int part = 0; part <= _part; part++)
+            if (EnemiesIn(part).Count > 0) FightNumber++;
         _velocity = Vector2.zero;
         _left?.Disable();
         _right?.Disable();

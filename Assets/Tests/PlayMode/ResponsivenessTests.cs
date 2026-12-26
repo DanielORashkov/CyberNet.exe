@@ -28,7 +28,7 @@ public class ResponsivenessTests : FightTestBase
     {
         foreach ((Key key, string state, string animation) in new[]
         {
-            (Key.J, "Attack", "5L"), (Key.K, "Attack", "5M"), (Key.L, "Attack", "5H"), (Key.I, "Grab", "Grab"), (Key.M, "PsychicBurst", "Shadowbreak"),
+            (Key.J, "Attack", "5L"), (Key.K, "Attack", "5M"), (Key.L, "Attack", "5H"), (Key.I, "Grab", "Grab"), (Key.P, "PsychicBurst", "Shadowbreak"),
             (Key.W, "PreJump", "Crouch"), (Key.S, "Crouch", "Crouch"), (Key.D, "Walk", "WalkForward"), (Key.A, "Walk", "WalkBackward"),
         })
         {
@@ -56,6 +56,8 @@ public class ResponsivenessTests : FightTestBase
         yield return Expect("Attack 5L", "lets go of forward and presses light", new[] { Key.J }, Hold(10, Key.D));
         yield return Expect("Attack 5L", "lets go of down and presses light", new[] { Key.J }, Hold(10, Key.S));
         yield return Expect("Walk", "lets go of down, forward is still held", new[] { Key.D }, Hold(10, Key.D), Hold(3, Key.D, Key.S));
+        yield return Expect("Harpoon", "forward and M", new[] { Key.D, Key.M });
+        yield return Expect("Walk", "back and M", new[] { Key.A, Key.M });
         yield return Expect("PreJump", "jumps out of a crouch", new[] { Key.W }, Hold(10, Key.S));
         yield return Expect("Dash > Idle > Attack 5L", "dashes and presses light at once", new[] { Key.J },
             Hold(2, Key.D), Hold(2), Hold(2, Key.D), Hold(1));
@@ -134,7 +136,7 @@ public class ResponsivenessTests : FightTestBase
             case Busy.HeavyMissed: yield return Start("Attack", Key.L); break;
             case Busy.CrouchingMediumMissed: yield return Start("Attack", Key.S, Key.K); break;
             case Busy.ThrowMissed: yield return Start("Grab", Key.I); break;
-            case Busy.Burst: yield return Start("PsychicBurst", Key.M); break;
+            case Busy.Burst: yield return Start("PsychicBurst", Key.P); break;
             case Busy.Landing: yield return Start("PreJump", Key.W); break;
             case Busy.UppercutMissed:
                 Assert.IsTrue(Cast());
@@ -205,7 +207,7 @@ public class ResponsivenessTests : FightTestBase
             ("heavy", "Attack", "5H", () => Hold(2, Key.L)),
             ("down + medium", "Attack", "2M", () => Hold(2, Key.S, Key.K)),
             ("throw", "Grab", "Grab", () => Hold(2, Key.I)),
-            ("burst", "PsychicBurst", "Shadowbreak", () => Hold(2, Key.M)),
+            ("burst", "PsychicBurst", "Shadowbreak", () => Hold(2, Key.P)),
             ("jump", "PreJump", "Crouch", () => Hold(2, Key.W)),
             ("dash", "Dash", "Dash", () => DoubleTap(Key.D)),
         })

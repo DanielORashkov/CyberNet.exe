@@ -49,6 +49,7 @@ public class MotionInputReader
             case MotionInput.QuarterCircleBack: return Sequence(time, 2, 1, 4);
             // Forward counts with down still held (3) too: on a keyboard the keys overlap when pressed quickly.
             case MotionInput.DownForward: return System.Math.Max(Sequence(time, 2, 6), Sequence(time, 2, 3));
+            case MotionInput.HoldForward: return _current == 6 ? time : NotPerformed;
             default: return NotPerformed;
         }
     }

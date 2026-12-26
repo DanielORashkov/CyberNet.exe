@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Uppercut
   m_EditorClassIdentifier: 
   _displayName: Uppercut
-  _description: "Rising punch that only reaches an opponent right in front of him, and knocks him onto his back. Down, forward + L. K+L together (O) is the super uppercut: faster and stronger, it launches him almost to the top of the screen and costs one bar of super meter. J+K together (U) is the boosted uppercut: faster and stronger, and nothing can hit or throw him at its start; it costs a quarter of a bar. Once the uppercut has hit or been blocked, a super motion + O cancels the rest of it into that super."
+  _description: "Rising punch that only reaches an opponent right in front of him, and knocks him onto his back. Down, forward + L. K+L together (O) is the super uppercut: faster and stronger, it launches him almost to the top of the screen and costs one bar of super meter. Once the uppercut has hit or been blocked, a super motion + O cancels the rest of it into that super."
   _icon: {fileID: 0}
   _motion: 1
   _cooldown: 1.4

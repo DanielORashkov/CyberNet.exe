@@ -205,24 +205,36 @@ public class FireballPowerTests
         Assert.IsTrue(Bound("Medium", "<Keyboard>/k"), "K is still medium");
         Assert.IsTrue(Bound("Heavy", "<Keyboard>/l"), "L is still heavy");
         Assert.IsFalse(Bound("Assist", "<Keyboard>/o"), "O is not assist any more");
-        Assert.IsTrue(Bound("Assist", "<Keyboard>/m"), "Assist moved to M");
+        Assert.IsTrue(Bound("Assist", "<Keyboard>/p"), "The burst is on P");
+        Assert.IsTrue(Bound("Harpoon", "<Keyboard>/m"), "The harpoon is on M");
+        // No key of the fight means two things, except O, and the directions (D is also the dash, W the jump...).
+        var used = new System.Collections.Generic.Dictionary<string, string>();
+        foreach (var b in actions.FindActionMap("Gameplay", true).bindings)
+            if (b.path == "<Keyboard>/p" || b.path == "<Keyboard>/m")
+            {
+                Assert.IsFalse(used.ContainsKey(b.path), $"{b.path} is {b.action} and {(used.TryGetValue(b.path, out string other) ? other : "")}");
+                used[b.path] = b.action;
+            }
 #else
         Assert.Ignore("Needs the editor's AssetDatabase");
 #endif
     }
 
     [Test]
-    public void ArcanaAndFrenzies_HaveNoKeys_BurstKeepsM()
+    public void ArcanaAndFrenzies_HaveNoKeys_BurstIsOnP()
     {
 #if UNITY_EDITOR
         var actions = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>("Assets/Darklings/Inputs/DemonInput.inputactions");
         Assert.IsNotNull(actions, "DemonInput.inputactions not found");
         foreach (string action in new[] { "Arcane", "BlueFrenzy", "RedFrenzy" })
             Assert.AreEqual(0, actions.FindAction("Gameplay/" + action, true).bindings.Count, action + " still has keys");
-        bool m = false;
+        bool p = false;
         foreach (var b in actions.FindAction("Gameplay/Assist", true).bindings)
-            if (b.path == "<Keyboard>/m") m = true;
-        Assert.IsTrue(m, "M (Psychic Burst) should stay");
+        {
+            if (b.path == "<Keyboard>/p") p = true;
+            Assert.AreNotEqual("<Keyboard>/m", b.path, "M is the harpoon now");
+        }
+        Assert.IsTrue(p, "The Psychic Burst is on P");
 #else
         Assert.Ignore("Needs the editor's AssetDatabase");
 #endif

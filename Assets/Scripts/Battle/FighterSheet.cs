@@ -36,13 +36,14 @@ public class FighterSheet : ScriptableObject
     public class Move
     {
         [Tooltip("The move's animation in the moveset (5L, 2L, JL, 5M, 2M, JM, 6M, 5H, 2H, JH, 6H, 8H, 9H, Grab, Throw) or a " +
-                 "CyberNet move: " + PsychicBurst + ", " + Fireball + ", " + SuperFireball + ", " + BoostedFireball + ".")]
+                 "CyberNet move: " + PsychicBurst + ", " + Fireball + ", " + SuperFireball + ", " + BoostedFireball + ", " + Harpoon + ".")]
         public string name = "";
         public Clip clip = new Clip();
     }
 
     /// <summary>The names of the CyberNet moves that are not animations of the moveset.</summary>
-    public const string PsychicBurst = "PsychicBurst", Fireball = "Fireball", SuperFireball = "SuperFireball", BoostedFireball = "BoostedFireball";
+    public const string PsychicBurst = "PsychicBurst", Fireball = "Fireball", SuperFireball = "SuperFireball", BoostedFireball = "BoostedFireball",
+        Harpoon = "Harpoon";
 
     [Tooltip("The frames are drawn looking right.")]
     public bool facesRight = true;

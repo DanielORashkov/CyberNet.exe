@@ -23,6 +23,8 @@ public class FighterSkin : MonoBehaviour
     private Shadow _shadow;
     private string _actionText = "";
     private float _actionUntil = -1f;
+    private Color _labelColor, _actionColor;
+    private float _actionSize = 1f;
     private bool _spriteFacesRight;
     private float _height;
     private float _labelGap;
@@ -124,7 +126,7 @@ public class FighterSkin : MonoBehaviour
         _label = labelGo.AddComponent<TextMeshPro>();
         _label.alignment = TextAlignmentOptions.Bottom;
         _label.fontSize = labelFontSize;
-        _label.color = labelColor;
+        _label.color = _labelColor = labelColor;
         _label.outlineWidth = 0.2f;
         _label.outlineColor = Color.black;
         _label.textWrappingMode = TextWrappingModes.NoWrap;
@@ -204,8 +206,13 @@ public class FighterSkin : MonoBehaviour
     public string LabelText => _label != null ? _label.text : "";
 
     /// <summary>Show an action name (e.g. a power) above the head instead of the animation for a moment.</summary>
-    public void ShowAction(string text, float seconds)
+    public void ShowAction(string text, float seconds) => ShowAction(text, seconds, _labelColor);
+
+    /// <summary>The same in another colour, and this many times as big.</summary>
+    public void ShowAction(string text, float seconds, Color color, float size = 1f)
     {
+        _actionSize = size;
+        _actionColor = color;
         _actionText = text;
         _actionUntil = Time.time + seconds;
     }
@@ -289,9 +296,13 @@ public class FighterSkin : MonoBehaviour
         bool visible = _player.gameObject.activeInHierarchy && (_darklingsRenderer == null || _darklingsRenderer.enabled);
         _skinRenderer.enabled = visible;
         _label.enabled = visible;
-        _label.transform.localScale = Vector3.one * Mathf.Max(1f, SmallestLabel / (_label.fontSize * 0.1f)); // font size 10 = 1 unit
+        bool action = Time.time < _actionUntil;
+        _label.transform.localScale = Vector3.one * (Mathf.Max(1f, SmallestLabel / (_label.fontSize * 0.1f)) * (action ? _actionSize : 1f)); // font size 10 = 1 unit
 
-        string anim = Time.time < _actionUntil ? _actionText : (_animator != null ? _animator.CurrentAnimationName : "");
+        string anim = action ? _actionText : (_animator != null ? _animator.CurrentAnimationName : "");
+        Color letters = action ? _actionColor : _labelColor;
+        if (_label.color != letters)
+            _label.color = letters;
         if (_label.text != anim)
             _label.text = anim;
     }

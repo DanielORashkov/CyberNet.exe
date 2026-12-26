@@ -4,26 +4,18 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
-/// <summary>The U key presses light and medium together, the boosted specials' button.</summary>
+/// <summary>The boosted specials have no key any more: U does nothing.</summary>
 public class BoostKeyTests
 {
     [Test]
-    public void UKey_IsAMacroForLightAndMedium()
+    public void UKey_IsNotBoundToAnything()
     {
 #if UNITY_EDITOR
         var actions = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Darklings/Inputs/DemonInput.inputactions");
         Assert.IsNotNull(actions, "DemonInput.inputactions not found");
-        bool Bound(string action, string path)
-        {
-            foreach (var b in actions.FindAction("Gameplay/" + action, true).bindings)
-                if (b.path == path && b.groups.Contains("Keyboard")) return true;
-            return false;
-        }
-        Assert.IsTrue(Bound("Light", "<Keyboard>/u"), "U should press light");
-        Assert.IsTrue(Bound("Medium", "<Keyboard>/u"), "U should press medium");
-        Assert.IsFalse(Bound("Heavy", "<Keyboard>/u"), "U should not press heavy");
-        Assert.IsTrue(Bound("Light", "<Keyboard>/j"), "J is still light");
-        Assert.IsTrue(Bound("Medium", "<Keyboard>/k"), "K is still medium");
+        foreach (InputActionMap map in actions.actionMaps)
+            foreach (InputBinding b in map.bindings)
+                Assert.AreNotEqual("<Keyboard>/u", b.path, $"U is still bound to {map.name}/{b.action}");
 #else
         Assert.Ignore("Needs the editor's AssetDatabase");
 #endif
@@ -52,9 +44,9 @@ public class BoostKeyTests
 }
 
 /// <summary>
-/// The boosted specials in the real fight: motion + U (J and K together) for a quarter of a bar. The boosted fireball
+/// The boosted specials in the real fight: for a quarter of a bar. Only the CPU uses them, the player has no input for them. The boosted fireball
 /// is faster, flies further, hits a little harder and keeps the opponent busy longer. The boosted uppercut comes out
-/// faster and harder, and at its start nothing can hit or throw him. Without the meter U is just the medium attack.
+/// faster and harder, and at its start nothing can hit or throw him.
 /// </summary>
 public class BoostedSpecialTests : FightTestBase
 {
@@ -165,41 +157,30 @@ public class BoostedSpecialTests : FightTestBase
         yield return Until(() => _me.state == "Hurt", "After its start the boosted uppercut should be open", 10);
     }
 
+    /// <summary>With all the meter there is: U does nothing, and J and K in the same frame are just K.</summary>
     [UnityTest]
-    public IEnumerator OnTheKeyboard_U_IsBoosted_OrTheMediumAttackWithoutMeter([Values(1, -1)] int facing)
+    public IEnumerator OnTheKeyboard_NothingGivesABoostedSpecial([Values(1, -1)] int facing)
     {
         Key forward = facing > 0 ? Key.D : Key.A, back = facing > 0 ? Key.A : Key.D;
-        string seen = "";
-
-        // Down, forward + U.
-        yield return Place(Close, facing);
-        _me.arcanaGauge = _uppercut.BoostCost;
-        Keys(Key.S); yield return Frames(3); Keys(Key.S, forward); yield return Frames(3); Keys(forward); yield return Frames(3); Keys(forward, Key.U);
-        yield return NextAttack(s => seen = s);
-        Assert.AreEqual(Boosted, seen, "Down, forward + U");
-        Assert.AreEqual(0, _me.arcanaGauge);
-
-        // Down, back + U.
-        yield return Place(FarAway, facing);
-        yield return Until(() => _user.CooldownLeft(SuperFireball, Time.time) <= 0f, "The fireball's cooldown", 120);
-        _me.arcanaGauge = SuperFireball.BoostCost;
-        Keys(Key.S); yield return Frames(3); Keys(Key.S, back); yield return Frames(3); Keys(back); yield return Frames(3); Keys(back, Key.U);
-        yield return Frames(3);
-        Keys();
-        Fireball shot = Object.FindAnyObjectByType<Fireball>();
-        Assert.IsNotNull(shot, "Down, back + U: no fireball");
-        Assert.Greater(shot.Speed, SuperFireball.Speed, "Down, back + U: not the boosted fireball");
-        Assert.AreEqual(0, _me.arcanaGauge);
-
-        // Without the meter: the medium attack, and nothing is spent.
-        foreach ((string motion, Key last) in new[] { ("uppercut", forward), ("fireball", back) })
-        {
-            yield return Place(OutOfRange, facing);
-            _me.arcanaGauge = 0;
-            Keys(Key.S); yield return Frames(3); Keys(Key.S, last); yield return Frames(3); Keys(last); yield return Frames(3); Keys(Key.U);
-            yield return NextAttack(s => seen = s);
-            Assert.AreEqual("5M", seen, $"U after the {motion} motion without meter");
-            Assert.AreEqual(0, FireballCount, "A fireball came out without meter");
-        }
+        foreach (Key last in new[] { forward, back })
+            foreach (Key[] buttons in new[] { new[] { Key.U }, new[] { Key.J, Key.K } })
+            {
+                string what = $"Down, {(last == forward ? "forward" : "back")} + {string.Join(" and ", buttons)}";
+                yield return Place(FarAway, facing);
+                yield return Until(() => _user.CooldownLeft(SuperFireball, Time.time) <= 0f, "The fireball's cooldown", 120);
+                int meter = _me.arcanaGauge = _me.playerStats.Arcana;
+                Keys(Key.S); yield return Frames(3); Keys(Key.S, last); yield return Frames(3); Keys(last); yield return Frames(3);
+                Keys(buttons.Length == 1 ? new[] { last, buttons[0] } : new[] { last, buttons[0], buttons[1] });
+                yield return Frames(3);
+                Assert.AreEqual(meter, _me.arcanaGauge, $"{what} cost meter");
+                Fireball shot = Object.FindAnyObjectByType<Fireball>();
+                bool fireball = last == back && buttons.Length == 2;
+                Assert.AreEqual(fireball, shot != null, $"{what}: fireball");
+                if (fireball) Assert.AreEqual(SuperFireball.RangeFor(AttackButton.Medium), shot.Range, 0.01f, $"{what}: the plain medium fireball");
+                if (last == forward && buttons.Length == 2) Assert.AreEqual("6M", _me.animation, $"{what}: the medium attack");
+                else Assert.AreNotEqual("Attack", _me.state, $"{what}: an attack came out");
+                Keys();
+                yield return Until(() => IsFree(_me), $"{what} is over", 300);
+            }
     }
 }

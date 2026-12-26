@@ -4,7 +4,7 @@ public class AirParentState : State
 {
     public override void UpdateLogic(PlayerNetwork player)
     {
-        // CyberNet: Arcana, Red Frenzy and the Assist are removed; M is the Psychic Burst.
+        // CyberNet: Arcana, Red Frenzy and the Assist are removed; P is the Psychic Burst.
         if (ToPsychicBurstState(player))
             return;
         ToHurtState(player);

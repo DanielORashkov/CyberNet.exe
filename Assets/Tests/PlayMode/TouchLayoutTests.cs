@@ -20,7 +20,8 @@ public class TouchLayoutTests
 
     private static readonly TouchButton[] FightButtons =
     {
-        TouchButton.Light, TouchButton.Medium, TouchButton.Heavy, TouchButton.Boost, TouchButton.Grab, TouchButton.Super, TouchButton.Burst, TouchButton.Pause,
+        TouchButton.Light, TouchButton.Medium, TouchButton.Heavy, TouchButton.Grab, TouchButton.Super, TouchButton.Burst, TouchButton.Pause,
+        TouchButton.Harpoon,
     };
 
     [Test]

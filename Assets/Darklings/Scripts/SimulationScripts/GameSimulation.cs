@@ -263,6 +263,8 @@ public struct GameSimulation : IGame
 				_players[index].shadowGauge = maxShadowGauge;
 			else if (!_players[index].usedPsychicBurst) // the burst gauge refills over time once the burst is over
 				_players[index].shadowGauge += 2;
+			if (_players[index].hookGuard > 0 && _players[index].combo == 0)
+				_players[index].hookGuard--;
 			AddPresses(_players[index]);
 		}
 		else

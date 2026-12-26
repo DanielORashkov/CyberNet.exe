@@ -110,7 +110,7 @@ public class AttackAnimationTests : FightTestBase
     {
         yield return Ready(FarAway);
         Watch(_me);
-        Keys(Key.M);
+        Keys(Key.P);
         yield return Until(() => _me.state == PsychicBurstState.MoveName, "No burst", 12);
         Keys();
         yield return UntilStanding(_me);

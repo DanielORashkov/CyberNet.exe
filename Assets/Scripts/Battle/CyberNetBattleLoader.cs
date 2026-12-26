@@ -68,6 +68,8 @@ public class CyberNetBattleLoader : MonoBehaviour
     [SerializeField] private bool _villainIsPlayerOne = true;
     [Tooltip("The CPU opponent gets the same powers (the villain's inventory) under the same rules, and breaks some of the player's throws (BotAbilities).")]
     [SerializeField] private bool _botUsesPowers = true;
+    [Tooltip("How good the CPU opponent is, one for every fight in the order they are played. More fights than this: the last one goes on.")]
+    [SerializeField] private BotLevel[] _botLevels = { BotLevel.First, BotLevel.Second };
 
     [Tooltip("Shrink / grow each fighter's hurtboxes so his standing box covers exactly the drawn character. His attack hitboxes get the same scale.")]
     [SerializeField] private bool _fitHurtboxesToCharacters = true;
@@ -120,6 +122,8 @@ public class CyberNetBattleLoader : MonoBehaviour
 
         SetupHealthFill(_playerOneHealthFill, Image.OriginHorizontal.Right);
         SetupHealthFill(_playerTwoHealthFill, Image.OriginHorizontal.Left);
+        _healthBaseColors[0] = _playerOneHealthFill != null ? _playerOneHealthFill.color : Color.white;
+        _healthBaseColors[1] = _playerTwoHealthFill != null ? _playerTwoHealthFill.color : Color.white;
         FindBurstFills();
         _burstBaseColors[0] = _playerOneBurstFill != null ? _playerOneBurstFill.color : Color.white;
         _burstBaseColors[1] = _playerTwoBurstFill != null ? _playerTwoBurstFill.color : Color.white;
@@ -154,7 +158,9 @@ public class CyberNetBattleLoader : MonoBehaviour
             FitHurtboxes(_playerTwo, skinTwo);
         }
         GivePowers(_villainIsPlayerOne ? _playerOne : _playerTwo, _villainIsPlayerOne ? skinOne : skinTwo);
-        GiveBotPowers(_villainIsPlayerOne ? _playerTwo : _playerOne, _villainIsPlayerOne ? skinTwo : skinOne);
+        Player bot = _villainIsPlayerOne ? _playerTwo : _playerOne;
+        GiveBotPowers(bot, _villainIsPlayerOne ? skinTwo : skinOne);
+        SetBotLevel(bot);
         FrameBigLaunches(skinOne);
         if (_levelCharactersRoot != null) _levelCharactersRoot.gameObject.SetActive(false);
         if (_hideDarklingsPlayerHud) HideDarklingsPlayerHud(gm.gameObject.scene);
@@ -257,8 +263,26 @@ public class CyberNetBattleLoader : MonoBehaviour
     private void GivePowers(Player villain, FighterSkin skin)
     {
         if (villain == null || _villainInventory == null) return;
-        villain.gameObject.AddComponent<PowerUser>().Init(villain, _villainInventory, skin);
+        PowerUser user = villain.gameObject.AddComponent<PowerUser>();
+        user.Init(villain, _villainInventory, skin);
+        user.OnPowerUsed += (item, _) =>
+        {
+            if (item is HarpoonPower harpoon) Blink(0, harpoon.Look.glow, 0.3f, 1); // that is what it cost
+        };
+        user.OnPowerRefused += (item, why) =>
+        {
+            Color color = item is HarpoonPower harpoon ? harpoon.Look.refused : _labelColor;
+            skin.ShowAction(why, 0.9f, color, 1.6f);
+            if (user.SimPlayer != null) user.SimPlayer.sound = "Block";
+            if (why == HarpoonPower.NotEnoughHealth) Blink(0, color, 0.6f, 3);
+        };
     }
+
+    private readonly (Color color, float from, float until, int times)[] _blinks = new (Color, float, float, int)[2];
+    private readonly Color[] _healthBaseColors = new Color[2];
+
+    /// <summary>The health bar lights up in another colour this many times.</summary>
+    private void Blink(int index, Color color, float seconds, int times) => _blinks[index] = (color, Time.time, Time.time + seconds, times);
 
     /// <summary>The CPU opponent: a PowerUser that reads no keys, driven by BotAbilities from the CPU's own thinking.</summary>
     private void GiveBotPowers(Player bot, FighterSkin skin)
@@ -267,6 +291,14 @@ public class CyberNetBattleLoader : MonoBehaviour
         PowerUser user = bot.gameObject.AddComponent<PowerUser>();
         user.Init(bot, _villainInventory, skin, readsKeys: false);
         bot.gameObject.AddComponent<BotAbilities>().Init(user, cpu);
+    }
+
+    /// <summary>The CPU is as good as this fight of the level wants it. A fight loaded on its own leaves it as it is.</summary>
+    private void SetBotLevel(Player bot)
+    {
+        int fight = PlatformerLevel.FightNumber;
+        if (fight < 1 || _botLevels == null || _botLevels.Length == 0 || bot == null || !bot.TryGetComponent(out CpuController cpu)) return;
+        _botLevels[Mathf.Min(fight, _botLevels.Length) - 1].Apply(cpu, bot.GetComponent<BotAbilities>());
     }
 
     /// <summary>The super uppercut launches almost to the top of the screen: the camera has to keep both fighters in.</summary>
@@ -428,12 +460,16 @@ public class CyberNetBattleLoader : MonoBehaviour
     /// <summary>Show / hide the fighters' hurtboxes (key 5).</summary>
     public static void ToggleHurtboxes() => TrainingSettings.ShowHurtboxes = !TrainingSettings.ShowHurtboxes;
 
-    private static void UpdateHealth(int index, Player player, Image fill)
+    private void UpdateHealth(int index, Player player, Image fill)
     {
         if (player == null || fill == null || player.playerStats == null) return;
         var sim = GameSimulation._players;
         if (sim == null || index >= sim.Length || sim[index] == null) return;
         float max = Mathf.Max(1, player.playerStats.maxHealth);
         fill.fillAmount = Mathf.Clamp01(sim[index].health / max);
+        (Color color, float from, float until, int times) = _blinks[index];
+        float time = Mathf.InverseLerp(from, until, Time.time);
+        bool lit = Time.time < until && Mathf.Repeat(time * times, 1f) < 0.6f; // at once, and off at the end
+        fill.color = lit ? color : _healthBaseColors[index];
     }
 }
