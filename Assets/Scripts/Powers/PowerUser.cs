@@ -56,6 +56,33 @@ public class PowerUser : MonoBehaviour
     }
     /// <summary>Super meter: the Darklings arcana gauge. It fills when this fighter hits, gets hit or blocks.</summary>
     public int SuperMeter => SimPlayer != null ? SimPlayer.arcanaGauge : 0;
+    /// <summary>
+    /// The direction he holds now, as on a number pad, towards the opponent = 6. It goes by where the opponent really is, not by
+    /// which way he looks: they may have changed sides in the middle of his last move.
+    /// </summary>
+    public int HeldDirection
+    {
+        get
+        {
+            PlayerNetwork me = SimPlayer;
+            if (_move == null || me == null || me.otherPlayer == null) return Motion.CurrentDirection;
+            Vector2 stick = _move.ReadValue<Vector2>();
+            bool right = me.otherPlayer.position.x == me.position.x ? FacingRight : me.otherPlayer.position.x > me.position.x;
+            return MotionInputReader.ToNumpad(Mathf.RoundToInt(stick.x), Mathf.RoundToInt(stick.y), right);
+        }
+    }
+    /// <summary>The attack M would be right now, with the direction he holds. Null: none.</summary>
+    public HealthPower OnM
+    {
+        get
+        {
+            if (_inventory == null) return null;
+            int held = HeldDirection;
+            foreach (PowerItem item in _inventory.Items)
+                if (item is HealthPower power && MotionInputReader.HeldFor(power.Motion) == held) return power;
+            return null;
+        }
+    }
     /// <summary>He has the super meter for at least one of his powers that cost some with this button.</summary>
     public bool CanPayFor(AttackButton button)
     {
@@ -74,7 +101,7 @@ public class PowerUser : MonoBehaviour
         {
             if (_inventory == null) return false;
             foreach (PowerItem item in _inventory.Items)
-                if (item != null && item.Motion != MotionInput.HoldForward && Motion.Performed(item.Motion, Time.time)) return true;
+                if (item != null && Motion.Performed(item.Motion, Time.time)) return true;
             return false;
         }
     }
@@ -111,12 +138,14 @@ public class PowerUser : MonoBehaviour
 
     private void OnEnable()
     {
+        SharedGame.GameManager.BeforeFrame += DecideMAlone;
         SharedGame.GameManager.BeforeFrame += TryEarlyPower;
         SharedGame.GameManager.AfterFrame += WatchSpecial;
     }
 
     private void OnDisable()
     {
+        SharedGame.GameManager.BeforeFrame -= DecideMAlone;
         SharedGame.GameManager.BeforeFrame -= TryEarlyPower;
         SharedGame.GameManager.AfterFrame -= WatchSpecial;
     }
@@ -157,19 +186,54 @@ public class PowerUser : MonoBehaviour
         else if (heavyPressed) HandleButton(AttackButton.Heavy, Time.time);
         else if (mediumPressed) HandleButton(AttackButton.Medium, Time.time);
         else if (lightPressed) HandleButton(AttackButton.Light, Time.time);
-        else if (_harpoon != null && _harpoon.WasPressedThisFrame()) HandleButton(AttackButton.Harpoon, Time.time);
+        else if (_harpoon != null && _harpoon.WasPressedThisFrame())
+        {
+            if (HeldDirection == 5) _mAlone = 0;
+            else HandleButton(AttackButton.Harpoon, Time.time);
+        }
+    }
+
+    /// <summary>
+    /// M and a direction pressed together never arrive in exactly the same moment. So M alone waits this many fight frames: a
+    /// forward or back that comes in that time still counts, and he doesn't pay for the wrong attack.
+    /// </summary>
+    private const int LateDirection = 3;
+    private int _mAlone = -1;
+    private bool _decidedAlone;
+    /// <summary>Fight frames he has waited like that for the attack that starts now. It counts into its cast (VinePower).</summary>
+    public int WaitedForDirection { get; private set; }
+
+    /// <summary>Before every fight frame, while an M without a direction waits.</summary>
+    private void DecideMAlone()
+    {
+        if (_mAlone < 0) return;
+        bool came = HeldDirection is 4 or 6;
+        if (!came && _mAlone < LateDirection)
+        {
+            _mAlone++;
+            return;
+        }
+        _decidedAlone = !came;
+        WaitedForDirection = _mAlone;
+        try { HandleButton(AttackButton.Harpoon, Time.time); }
+        finally
+        {
+            _decidedAlone = false;
+            WaitedForDirection = 0;
+        }
     }
 
     /// <summary>
     /// A button was pressed: fire the power whose motion was just done. If the inputs fit more than one
     /// motion, the one finished last wins; for the same motion, the first in the inventory. With Medium + Heavy
     /// only the motion finished last counts: a super he can't pay for must not turn into a different one.
-    /// Two buttons with no power going off are just the stronger attack: O the heavy one. The harpoon's button does nothing
-    /// unless forward is held with it.
+    /// Two buttons with no power going off are just the stronger attack: O the heavy one. With the button of the attacks
+    /// that cost health the direction he holds says which one it is.
     /// </summary>
     public bool HandleButton(AttackButton button, float time)
     {
         _early.Clear(); // the newest press counts
+        _mAlone = -1;
         FindPerformed(button, time);
         bool canAct = CanAct();
         bool fired = Fire(button, _performed, time, canAct);
@@ -197,9 +261,17 @@ public class PowerUser : MonoBehaviour
     /// <summary>The first of these powers that can go off now: out of neutral, or as a super that cancels a special.</summary>
     private bool Fire(AttackButton button, System.Collections.Generic.List<(PowerItem item, float completedAt)> powers, float time, bool canAct)
     {
-        if (canAct && TryPowers(button, powers, time)) return true;
+        if ((canAct || CanStart(powers)) && TryPowers(button, powers, time)) return true;
         PowerItem special = PowerItem.IsSuperButton(button) ? SuperCancelSource() : null;
         return special != null && TryPowers(button, powers, time, special);
+    }
+
+    /// <summary>Is there one he may start although he is busy (vines while he pulls with the harpoon)?</summary>
+    private bool CanStart(System.Collections.Generic.List<(PowerItem item, float completedAt)> powers)
+    {
+        foreach ((PowerItem item, _) in powers)
+            if (item.CanStart(this)) return true;
+        return false;
     }
 
     /// <summary>The special a super may cancel right now, or null.</summary>
@@ -239,10 +311,12 @@ public class PowerUser : MonoBehaviour
     {
         _performed.Clear();
         if (_inventory == null) return;
+        int direction = _decidedAlone ? 5 : HeldDirection;
         foreach (PowerItem item in _inventory.Items)
         {
             if (item == null || !item.Uses(button)) continue;
-            float completedAt = Motion.CompletedAt(item.Motion, time);
+            int held = MotionInputReader.HeldFor(item.Motion);
+            float completedAt = held == 0 ? Motion.CompletedAt(item.Motion, time) : held == direction ? time : MotionInputReader.NotPerformed;
             if (completedAt == MotionInputReader.NotPerformed) continue;
             int i = _performed.Count;
             while (i > 0 && _performed[i - 1].completedAt < completedAt) i--;
@@ -278,7 +352,7 @@ public class PowerUser : MonoBehaviour
         if (me.state == "Dash") _earlyFrame = GameSimulation.FramesStatic; // like the normal attacks: right after the dash
         bool canAct = CanAct();
         // Still busy. A super pressed a moment before his special connected goes off as soon as it does.
-        if (!canAct && (!PowerItem.IsSuperButton(_earlyButton) || SuperCancelSource() == null)) return;
+        if (!canAct && !CanStart(_early) && (!PowerItem.IsSuperButton(_earlyButton) || SuperCancelSource() == null)) return;
         Fire(_earlyButton, _early, Time.time, canAct);
         _early.Clear();
     }

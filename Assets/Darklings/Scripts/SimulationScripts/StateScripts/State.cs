@@ -148,7 +148,10 @@ public class State
         });
         player.dashDirection = 0;
         player.harpoon = player.hook = null;
-        player.hookGuard = 0;
+        player.vines = player.rootedBy = null;
+        player.truck = null;
+        player.cast = null;
+        player.hookGuard = player.vineGuard = 0;
         player.healthRecoverable = 10000;
         player.health = 10000;
         player.shadowGauge = GameSimulation.maxShadowGauge;
@@ -181,12 +184,14 @@ public class State
             }
             calculatedDamage *= damageScale;
         }
-        int calculatedIntDamage = (int)calculatedDamage;
+        int calculatedIntDamage = player.attackHurtNetwork.exactDamage ? damage : (int)calculatedDamage;
         SetResultAttack(player, calculatedIntDamage, player.attackHurtNetwork);
         return calculatedIntDamage;
     }
     protected int CalculateRecoverableDamage(PlayerNetwork player, int damage, float defense)
     {
+        if (player.attackHurtNetwork.exactDamage)
+            return Mathf.Max(0, damage - 120);
         DemonFloat calculatedDamage = ((DemonFloat)damage / (DemonFloat)defense) - 120;
         if (player.combo > 1)
         {
@@ -426,8 +431,8 @@ public class State
     }
 
     /// <summary>
-    /// CyberNet: whatever hits him now takes him out of his state at once: he can't block, and no armor helps. For throwing the
-    /// harpoon and hanging on it. True = something did.
+    /// CyberNet: whatever hits him now takes him out of his state at once: he can't block, and no armor helps. For the attacks
+    /// on M, for hanging on the hook and for being held by the vines. True = something did.
     /// </summary>
     protected bool ToHurtUnblocked(PlayerNetwork player)
     {
@@ -455,6 +460,62 @@ public class State
         else
             EnterState(player, "HurtAir");
         return true;
+    }
+
+    /// <summary>CyberNet: whatever he was doing is over. For being caught by the harpoon or the vines.</summary>
+    protected void StopEverything(PlayerNetwork player)
+    {
+        if (player.usedPsychicBurst)
+            GameplayManager.Instance.SetCameraTargets(0.5f, 0.5f);
+        player.usedPsychicBurst = false;
+        player.isAir = false;
+        player.isCrouch = false;
+        player.canChainAttack = false;
+        player.juggleBounce = false;
+        player.runJump = false;
+        player.hasJumped = false;
+        player.dashFrames = 0;
+        player.dashDirection = 0;
+        player.pushbackDuration = 0;
+        player.knockback = 0;
+        player.rise = (DemonFloat)0;
+        player.velocity = DemonVector2.Zero;
+        CheckFlip(player);
+    }
+
+    /// <summary>CyberNet: counts and shows being caught like any other hit, only that it never knocks him out.</summary>
+    protected void Caught(PlayerNetwork player, AttackNetwork hit)
+    {
+        player.attackHurtNetwork = hit;
+        player.otherPlayer.ArcanaGain(ArcanaGainTypes.AttackOnHit);
+        player.ArcanaGain(ArcanaGainTypes.DefendOnHit);
+        if (player.combo == 0)
+        {
+            player.comboTimerStarter = hit.comboTimerStarter;
+            player.comboTimer = ComboTimerStarterTypes.GetComboTimerStarterValue(player.comboTimerStarter);
+        }
+        player.combo++;
+        int health = player.health;
+        TakeDamage(player);
+        player.health = Mathf.Max(1, player.health);
+        player.healthRecoverable = Mathf.Max(player.health, player.healthRecoverable - Mathf.Max(0, health - player.health - 120));
+        player.player.PlayerUI.Damaged();
+        player.player.OtherPlayerUI.IncreaseCombo(player.combo);
+        player.player.StopShakeCoroutine();
+        player.player.StartShakeContact();
+        player.sound = hit.impactSound;
+        player.soundGroup = "Hurt";
+        player.SetParticle(hit.hurtEffect, player.hurtPosition);
+        CameraShake.Instance.Shake(hit.cameraShakerNetwork);
+    }
+
+    /// <summary>CyberNet: off the hook or out of the vines without a hit: he can do everything again at once.</summary>
+    protected void Free(PlayerNetwork player)
+    {
+        ResetCombo(player);
+        player.player.PlayerUI.UpdateHealthDamaged(player.healthRecoverable);
+        player.stunFrames = 0;
+        EnterState(player, player.position.y > DemonicsPhysics.GROUND_POINT ? "Fall" : "Idle");
     }
 
     protected void SuperArmorHurt(PlayerNetwork player)

@@ -84,8 +84,14 @@ public class PlayerNetwork
 
     /// <summary>CyberNet: the harpoon he threw last (HarpoonState), and the one that caught him last (HookedState).</summary>
     [NonSerialized] public HarpoonThrow harpoon, hook;
-    /// <summary>CyberNet: fight frames until a harpoon can catch him again. They only count while he is not in a combo.</summary>
-    [NonSerialized] public int hookGuard;
+    /// <summary>CyberNet: the vine trap he cast last (VinesState), and the one that held him last (RootedState).</summary>
+    [NonSerialized] public VineTrap vines, rootedBy;
+    /// <summary>CyberNet: the truck he called last (TruckDrop).</summary>
+    [NonSerialized] public TruckDrop truck;
+    /// <summary>CyberNet: his cast of vines or a truck (CastState).</summary>
+    [NonSerialized] public CastState.Cast cast;
+    /// <summary>CyberNet: fight frames until a harpoon, or vines, can catch him again. They only count while he is not in a combo.</summary>
+    [NonSerialized] public int hookGuard, vineGuard;
 
     // CyberNet: for drawing only, nothing in the fight depends on it.
     /// <summary>Goes up with every state he enters, also when it is the same one again (hit while being hit).</summary>

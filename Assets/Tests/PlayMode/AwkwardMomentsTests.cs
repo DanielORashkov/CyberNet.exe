@@ -287,6 +287,7 @@ public class AwkwardMomentsTests : FightTestBase
         { "Block", "Block" }, { "BlockLow", "BlockLow" }, { "BlockAir", "BlockAir" },
         { "HardKnockdown", "Knockdown" }, { "SoftKnockdown", "Knockdown" }, { "WakeUp", "WakeUp" }, { "PsychicBurst", "Shadowbreak" },
         { HarpoonState.Name, "Taunt" }, { HookedState.Name, "HurtAir" },
+        { VinesState.Name, "Taunt" }, { TruckState.Name, "Taunt" }, { RootedState.Name, "Hurt HurtAir" },
     };
 
     /// <summary>

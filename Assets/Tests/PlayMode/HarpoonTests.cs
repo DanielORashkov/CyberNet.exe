@@ -9,19 +9,16 @@ using UnityEngine.TestTools;
 /// The harpoon (forward and M) in the real fight: what it costs and when it can't be paid, that it goes through every block, the pull,
 /// what the hooked one can and can't do, every way it can go wrong, and that nobody ever stays hooked or unable to block.
 /// </summary>
-public class HarpoonTests : FightTestBase
+public class HarpoonTests : MAttackTestBase
 {
     private const string Harpooning = HarpoonState.Name, Hooked = HookedState.Name;
 
     private HarpoonPower _harpoon;
-    private readonly List<string> _refused = new List<string>();
 
     private HarpoonMove Move => _harpoon.Move;
     private int Full => _me.playerStats.maxHealth;
     /// <summary>What is left of full health after one throw.</summary>
     private int AfterOne => Full - Mathf.RoundToInt(Full * 0.15f);
-    /// <summary>The key that goes towards him.</summary>
-    private Key Forward => _foe.position.x > _me.position.x ? Key.D : Key.A;
 
     [UnitySetUp]
     public IEnumerator FindTheHarpoon()
@@ -30,47 +27,16 @@ public class HarpoonTests : FightTestBase
         foreach (PowerItem item in _user.Inventory.Items)
             if (item is HarpoonPower harpoon) _harpoon = harpoon;
         Assert.IsNotNull(_harpoon, "The villain has no harpoon");
-        _refused.Clear();
-        _user.OnPowerRefused += Refused;
         yield return null;
     }
-
-    [UnityTearDown]
-    public IEnumerator Forget()
-    {
-        if (_user != null) _user.OnPowerRefused -= Refused;
-        yield return null;
-    }
-
-    private void Refused(PowerItem item, string why) => _refused.Add(why);
 
     // ---------------------------------------------------------------- the button
 
-    /// <summary>Only with forward, whichever side he is on. M alone or with any other direction does nothing at all.</summary>
+    /// <summary>Only with forward, whichever side he is on. (What M does with the other directions: MAttackTests.)</summary>
     [UnityTest]
     public IEnumerator OnlyTowardsHim([Values(1, -1)] int facing)
     {
-        Key forward = facing > 0 ? Key.D : Key.A, back = facing > 0 ? Key.A : Key.D;
-        foreach (Key[] held in new[]
-        {
-            new Key[0], new[] { back }, new[] { Key.S }, new[] { Key.S, forward }, new[] { Key.S, back }, new[] { Key.W }, new[] { Key.W, forward },
-        })
-        {
-            yield return Get(120f, facing);
-            string what = $"M with {(held.Length == 0 ? "nothing" : string.Join(" and ", held))}";
-            Keys(held);
-            yield return Frames(2);
-            Keys(new List<Key>(held) { Key.M }.ToArray());
-            for (int i = 0; i < 20; i++)
-            {
-                yield return null;
-                if (i == 1) Keys(held);
-                Assert.AreNotEqual(Harpooning, _me.state, $"{what} threw it");
-            }
-            Assert.AreEqual(Full, _me.health, $"{what} cost health");
-            Assert.IsEmpty(_refused, $"{what}: there is nothing to refuse");
-            Assert.IsNull(Line, what);
-        }
+        Key forward = facing > 0 ? Key.D : Key.A;
         foreach ((string what, int before) in new[] { ("both at once", 0), ("while he walks to him", 15) })
         {
             yield return Get(120f, facing);
@@ -127,10 +93,10 @@ public class HarpoonTests : FightTestBase
     [UnityTest]
     public IEnumerator ItNeverKnocksTheThrowerOut_AndTheLastPointIsNotEnough()
     {
-        for (int health = Full; health > 1; health -= _harpoon.CostAt(health))
+        for (_me.health = Full; _me.health > 1; _me.health -= _harpoon.CostFor(_me))
         {
-            Assert.GreaterOrEqual(_harpoon.CostAt(health), 1, $"At {health} it is free");
-            Assert.Less(_harpoon.CostAt(health), health, $"At {health} it knocks him out");
+            Assert.GreaterOrEqual(_harpoon.CostFor(_me), 1, $"At {_me.health} it is free");
+            Assert.IsTrue(_harpoon.CanPay(_me), $"At {_me.health} it can't be paid");
         }
         yield return Get(FarAway);
         CyberNetBattleLoader battle = Object.FindAnyObjectByType<CyberNetBattleLoader>();
@@ -154,15 +120,15 @@ public class HarpoonTests : FightTestBase
             Assert.IsNull(Line, "No harpoon");
             if (i == 2)
             {
-                CollectionAssert.AreEqual(new[] { HarpoonPower.NotEnoughHealth }, _refused, "The sign");
-                Assert.AreEqual(HarpoonPower.NotEnoughHealth, _user.Skin.LabelText, "The letters above his head");
+                CollectionAssert.AreEqual(new[] { HealthPower.NotEnoughHealth }, _refused, "The sign");
+                Assert.AreEqual(HealthPower.NotEnoughHealth, _user.Skin.LabelText, "The letters above his head");
                 Assert.AreNotEqual(bar, battle.PlayerOneHealthFill.color, "The health bar blinks");
             }
             yield return null;
         }
         yield return Frames(30);
         Assert.AreEqual(bar, battle.PlayerOneHealthFill.color, "The bar has its own colour again");
-        Assert.AreNotEqual(HarpoonPower.NotEnoughHealth, _user.Skin.LabelText, "The letters go away again");
+        Assert.AreNotEqual(HealthPower.NotEnoughHealth, _user.Skin.LabelText, "The letters go away again");
     }
 
     // ---------------------------------------------------------------- hitting
@@ -291,11 +257,11 @@ public class HarpoonTests : FightTestBase
         yield return Get(90f);
         yield return PressM();
         yield return Until(() => _foe.state == Hooked, "Hooked");
-        yield return HeTriesEverythingUntil(() => _me.state == "Idle", down);
+        yield return HeTriesEverythingUntil(Hooked, () => _me.state == "Idle", down);
         Assert.AreEqual(Hooked, _foe.state, "I should be free before he is");
         int health = _foe.health;
         Keys(button);
-        yield return HeTriesEverythingUntil(() => _foe.state != Hooked, down);
+        yield return HeTriesEverythingUntil(Hooked, () => _foe.state != Hooked, down);
         Keys();
         Assert.Contains(_foe.state, new[] { "Hurt", "HurtAir", "Airborne" }, $"{button} should hit him");
         Assert.Less(_foe.health, health, "Damage");
@@ -812,12 +778,6 @@ public class HarpoonTests : FightTestBase
         Keys();
     }
 
-    private static void FoeHoldsNow(Vector2Int direction)
-    {
-        NetworkInput.HoldDirection(false, Vector2Int.zero);
-        if (direction != Vector2Int.zero) NetworkInput.HoldDirection(false, direction);
-    }
-
     private IEnumerator UntilPhase(string when)
     {
         switch (when)
@@ -828,71 +788,5 @@ public class HarpoonTests : FightTestBase
             case "pull": yield return Until(() => _me.harpoon.phase == HarpoonPhase.Pulling && _me.harpoon.frame > 8, when); break;
             case "hold": yield return Until(() => _foe.state == Hooked && _me.state == "Idle", when); break;
         }
-    }
-
-    private IEnumerator UntilBothStand()
-    {
-        FoeHoldsNow(Vector2Int.zero);
-        return Until(() => _me.state == "Idle" && _foe.state == "Idle", "Both stand again", 500);
-    }
-
-    /// <summary>He holds back (or down and back) and hits every button, the burst too.</summary>
-    private IEnumerator HeTriesEverythingUntil(System.Func<bool> done, int down)
-    {
-        _foe.shadowGauge = GameSimulation.maxShadowGauge;
-        for (int i = 0; i < 90 && !done(); i++)
-        {
-            FoeHoldsNow(new Vector2Int(-_foe.flip, down));
-            NetworkInput.TWO_LIGHT_INPUT = i % 8 == 0;
-            NetworkInput.TWO_HEAVY_INPUT = i % 8 == 2;
-            NetworkInput.TWO_GRAB_INPUT = i % 8 == 4;
-            NetworkInput.TWO_SHADOW_INPUT = i % 8 == 6 && _foe.state == Hooked;
-            yield return null;
-            Assert.IsFalse(_foe.state.StartsWith("Block") || _foe.state is "Attack" or "Grab" or "PsychicBurst", $"He got into {_foe.state} on the hook");
-        }
-        Assert.IsTrue(done(), $"Not within 90 frames ({_me.state}, {_foe.state})");
-        ReleaseFoe();
-    }
-
-    private IEnumerator HeCanDoEverythingAgain() => CanDoEverythingAgain(_foe);
-    private IEnumerator MeCanDoEverythingAgain() => CanDoEverythingAgain(_me);
-
-    /// <summary>He walks, blocks high and low, jumps and attacks.</summary>
-    private IEnumerator CanDoEverythingAgain(PlayerNetwork who)
-    {
-        bool one = who == _me;
-        string name = one ? "I" : "He";
-        void Hold(Vector2Int direction)
-        {
-            if (!one) { FoeHoldsNow(direction); return; }
-            var keys = new List<Key>();
-            if (direction.x != 0) keys.Add(direction.x > 0 ? Key.D : Key.A);
-            if (direction.y != 0) keys.Add(direction.y > 0 ? Key.W : Key.S);
-            Keys(keys.ToArray());
-        }
-        ReleaseFoe();
-        yield return Until(() => who.state == "Idle", $"{name} stands", 400);
-        foreach (int down in new[] { 0, -1 })
-        {
-            Hold(new Vector2Int(-who.flip, down));
-            yield return Until(() => who.state == (down < 0 ? "Crouch" : "Walk"), $"{name} can move", 12);
-            int health = who.health;
-            ExternalHits.Queue(who, SuperFireball.HitFor(who.otherPlayer.playerStats, AttackButton.Medium), who.position);
-            yield return Until(() => who.state == (down < 0 ? "BlockLow" : "Block"), $"{name} can block", 12);
-            Assert.AreEqual(health, who.health, $"{name}: a blocked hit does no damage");
-            yield return Until(() => IsFree(who), $"{name} is done blocking", 90);
-        }
-        Hold(Vector2Int.zero);
-        yield return Until(() => who.state == "Idle", $"{name} stands", 30);
-        Hold(Vector2Int.up);
-        yield return Until(() => who.state == "Jump", $"{name} can jump", 20);
-        Hold(Vector2Int.zero);
-        yield return Until(() => who.state == "Idle", $"{name} lands", 90);
-        if (one) Keys(Key.J);
-        else NetworkInput.TWO_LIGHT_INPUT = true;
-        yield return Until(() => who.state == "Attack", $"{name} can attack", 12);
-        if (one) Keys();
-        else NetworkInput.TWO_LIGHT_INPUT = false;
-        yield return UntilBothStand();
     }
 }

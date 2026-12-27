@@ -221,17 +221,11 @@ public class TouchFightTests : FightTestBase
         Assert.IsNotNull(label, "No button says AI");
         Color on = label.color;
         int health = _me.health;
-        _fingers.Down(2, TouchButton.Harpoon);
-        yield return Frames(4);
-        _fingers.Up(2);
-        Assert.AreEqual("Idle", _me.state, "Without the stick the button does nothing");
-        Assert.AreEqual(health, _me.health);
-        yield return Frames(2);
         _fingers.Stick(6);
         _fingers.Down(2, TouchButton.Harpoon);
         yield return null;
         Assert.AreEqual(HarpoonState.Name, _me.state, "The harpoon, in the next fight frame");
-        Assert.AreEqual(health - harpoon.CostAt(health), _me.health);
+        Assert.AreEqual(health - Mathf.RoundToInt(health * 0.15f), _me.health);
         Assert.AreEqual(((PowerItem)harpoon, AttackButton.Harpoon), _powers[0]);
         _fingers.AllUp();
         yield return Until(() => _foe.state == HookedState.Name, "Hooked");
@@ -248,7 +242,7 @@ public class TouchFightTests : FightTestBase
         yield return Frames(2);
         _fingers.AllUp();
         Assert.AreNotEqual(HarpoonState.Name, _me.state);
-        Assert.AreEqual(HarpoonPower.NotEnoughHealth, why);
+        Assert.AreEqual(HealthPower.NotEnoughHealth, why);
         Assert.IsEmpty(_powers);
     }
 

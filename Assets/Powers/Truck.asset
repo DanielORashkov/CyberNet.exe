@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3f7bacb681b4e54a61a4efae91c11cc, type: 3}
+  m_Name: Truck
+  m_EditorClassIdentifier: 
+  _displayName: Truck
+  _description: Back + M (on a phone the stick away from him and AI). A red truck drops onto him from above. Takes a quarter of his full health. Costs a third of full health.
+  _icon: {fileID: 0}
+  _motion: 3
+  _cooldown: 6
+  _healthCost: 0.33333334
+  _costOf: 1
+  _move:
+    cast: 20
+    fall: 28
+    recovery: 16
+    height: 130
+    width: 46
+    tall: 31
+    damage: 0.25
+    throughBlock: 0.25
+    hitstop: 16
+    shake: {x: 48, y: 0.4}
+    knockdown: {x: 36, y: 20}
+    blockStun: 24
+    stays: {x: 20, y: 26}
+  _looks:
+    truck: {fileID: 2800000, guid: dfa555b257874c34a9f8240554b4ff80, type: 3}
+    glow: {r: 1, g: 0.16, b: 0.12, a: 1}
+    stageDim: 0.55

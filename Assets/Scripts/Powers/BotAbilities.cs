@@ -16,7 +16,8 @@ using UnityEngine;
 /// - anything else: nothing, the CPU walks and uses its normals as before.
 /// Grabbed, it breaks the throw at the rate ThrowBreakChance, pressing throw a few frames in (inside GrabbedState.BreakWindow).
 /// A fireball flying at it, it blocks or jumps over, if the fight's BotLevel wants that (Fireballs). The harpoon it can only
-/// jump over (Harpoons). It has the harpoon in its inventory too, but never throws one: that is the player's own move.
+/// jump over (Harpoons), the vines it can block and the truck it can dash away from (Casts). It has all of these in its inventory
+/// too, but never uses one: the attacks on M are the player's own.
 /// </summary>
 public class BotAbilities : MonoBehaviour
 {
@@ -39,7 +40,7 @@ public class BotAbilities : MonoBehaviour
     [SerializeField, Min(0)] private int _spareMeter = PlayerStatsSO.ARCANA_MULTIPLIER;
 
     /// <summary>States in which a fighter can't block the uppercut: in the air, in a move, or still in a hit.</summary>
-    private static readonly string[] OpenStates = { "Attack", "Jump", "JumpForward", "Fall", "PreJump", "Dash", "DashAir", "Run", "Grab", "Hurt", "Taunt", HarpoonState.Name };
+    private static readonly string[] OpenStates = { "Attack", "Jump", "JumpForward", "Fall", "PreJump", "Dash", "DashAir", "Run", "Grab", "Hurt", "Taunt", HarpoonState.Name, VinesState.Name, TruckState.Name };
     /// <summary>States in which a fighter takes no hit: down, getting up, thrown, or the round is over.</summary>
     private static readonly string[] OutStates = { "Airborne", "HardKnockdown", "SoftKnockdown", "WakeUp", "Knockback", "Grabbed", "Throw", "Death", "GiveUp", "WallSplat" };
     private static readonly AttackButton[] PlainFireballs = { AttackButton.Light, AttackButton.Medium, AttackButton.Heavy };
@@ -59,6 +60,8 @@ public class BotAbilities : MonoBehaviour
     public FireballDefense Fireballs { get; } = new FireballDefense();
     /// <summary>What it does about the player's harpoons. As it is here: nothing.</summary>
     public HarpoonDodge Harpoons { get; } = new HarpoonDodge();
+    /// <summary>What it does about the player's vines and trucks. As it is here: nothing.</summary>
+    public CastDefense Casts { get; } = new CastDefense();
     public PowerUser User => _user;
     public float ThrowBreakChance { get => _throwBreakChance; set => _throwBreakChance = Mathf.Clamp01(value); }
     public float UseChance { get => _useChance; set => _useChance = Mathf.Clamp01(value); }
@@ -108,7 +111,7 @@ public class BotAbilities : MonoBehaviour
 
     /// <summary>
     /// One fight frame of thinking, before the frame runs (the CPU asks it first). True = the frame is taken: it is being
-    /// thrown (and may break the throw), it blocks a fireball, jumps over one or over a harpoon, or a power went off.
+    /// thrown (and may break the throw), it blocks a fireball, jumps over one or over a harpoon, gets away from vines or a truck, or a power went off.
     /// </summary>
     public bool Think()
     {
@@ -128,7 +131,7 @@ public class BotAbilities : MonoBehaviour
             BreakThrow(me);
             return true;
         }
-        if (Harpoons.Think(me) || Fireballs.Think(me)) return true;
+        if (Harpoons.Think(me) || Casts.Think(me) || Fireballs.Think(me)) return true;
         if (_lookIn < 0) _lookIn = Frames(_firstLook);
         if (_lookIn > 0)
         {
@@ -259,6 +262,7 @@ public class BotAbilities : MonoBehaviour
         if (_user == null || _user.Player == null) return;
         Fireballs.Stop(_user.Player.IsPlayerOne);
         Harpoons.Stop(_user.Player.IsPlayerOne);
+        Casts.Stop(_user.Player.IsPlayerOne);
     }
 
     private void PressThrow(bool on)

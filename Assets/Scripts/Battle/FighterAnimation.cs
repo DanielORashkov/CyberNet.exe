@@ -127,7 +127,11 @@ public class FighterAnimation : MonoBehaviour
                 (clip, name) = Own(FighterSheet.Harpoon, _sheet.cast, "cast");
                 Show(clip, name, Thrown(clip, me.harpoon));
                 break;
-            case "Hurt": case "HurtAir": case HookedState.Name:
+            case VinesState.Name: case TruckState.Name:
+                (clip, name) = Own(me.state == VinesState.Name ? FighterSheet.Vines : FighterSheet.Truck, _sheet.cast, "cast");
+                Show(clip, name, Casting(clip, me.cast));
+                break;
+            case "Hurt": case "HurtAir": case HookedState.Name: case RootedState.Name:
                 Show(_sheet.hurt, "hurt", Played(_sheet.hurt, _time));
                 break;
             case "Block": case "BlockLow": case "BlockAir": // braced, without the flash of a hit
@@ -226,6 +230,15 @@ public class FighterAnimation : MonoBehaviour
         if (harpoon.phase == HarpoonPhase.Flying || harpoon.frame == 0 || hit == count - 1) return hit;
         int length = harpoon.phase == HarpoonPhase.Pulling ? harpoon.pullFrames + harpoon.move.recovery : harpoon.move.missRecovery;
         return Spread(clip, hit + 1, count, harpoon.frame, length);
+    }
+
+    /// <summary>Vines and truck: the frames before the strike over the cast, the strike and the rest over his recovery.</summary>
+    private static int Casting(FighterSheet.Clip clip, CastState.Cast cast)
+    {
+        int count = clip.frames.Length, hit = Mathf.Clamp(clip.hitFrame, 0, Mathf.Max(0, count - 1));
+        if (count == 0 || cast == null) return 0;
+        if (cast.released) return Spread(clip, hit, count, cast.frame, cast.recovery);
+        return hit == 0 ? 0 : Spread(clip, 0, hit, cast.frame, cast.windUp);
     }
 
     /// <summary>

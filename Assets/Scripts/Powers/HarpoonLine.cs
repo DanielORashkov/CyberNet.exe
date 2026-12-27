@@ -34,7 +34,7 @@ public class HarpoonLine : MonoBehaviour
         "ksssddkk",
         ".kkkkk..",
     };
-    private static Sprite _headSprite, _chainSprite, _flashSprite, _glowSprite;
+    private static Sprite _headSprite, _chainSprite, _glowSprite;
 
     private PowerUser _user;
     private HarpoonPower _power;
@@ -72,7 +72,7 @@ public class HarpoonLine : MonoBehaviour
         line._chain = line.Part("Chain", ChainSprite(), skin, 4);
         line._chain.drawMode = SpriteDrawMode.Tiled;
         line._head = line.Part("Head", HeadSprite(), skin, 5);
-        line._flash = line.Part("Flash", FlashSprite(), skin, 6);
+        line._flash = line.Part("Flash", EffectArt.Star(), skin, 6);
         line.LateUpdate();
         return line;
     }
@@ -313,25 +313,5 @@ public class HarpoonLine : MonoBehaviour
         }
         tex.Apply();
         return _glowSprite = Sprite.Create(tex, new Rect(0, 0, height, height), new Vector2(0.5f, 0.5f), height, 0, SpriteMeshType.FullRect);
-    }
-
-    /// <summary>A star of eight long and short points, one unit across.</summary>
-    private static Sprite FlashSprite()
-    {
-        if (_flashSprite != null) return _flashSprite;
-        const int size = 48;
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        float c = (size - 1) / 2f;
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float dx = (x - c) / c, dy = (y - c) / c;
-                float turn = Mathf.Atan2(dy, dx) / (Mathf.PI / 4f), off = Mathf.Abs(turn - Mathf.Round(turn)) * 2f;
-                bool longOne = (Mathf.RoundToInt(turn) & 1) == 0;
-                float edge = Mathf.Lerp(longOne ? 1f : 0.62f, 0.24f, Mathf.Pow(off, 0.55f));
-                tex.SetPixel(x, y, Mathf.Sqrt(dx * dx + dy * dy) <= edge ? Color.white : Color.clear);
-            }
-        tex.Apply();
-        return _flashSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
     }
 }

@@ -39,6 +39,10 @@ public class MotionInputReader
             _history.RemoveAt(0);
     }
 
+    /// <summary>For the motions that are only a direction held together with the button: which one. 0 for real motions.</summary>
+    public static int HeldFor(MotionInput motion) =>
+        motion == MotionInput.HoldForward ? 6 : motion == MotionInput.HoldBack ? 4 : motion == MotionInput.NoDirection ? 5 : 0;
+
     public bool Performed(MotionInput motion, float time) => CompletedAt(motion, time) != NotPerformed;
 
     /// <summary>When the motion's last direction was entered, or NotPerformed if it was not just done.</summary>
@@ -49,7 +53,6 @@ public class MotionInputReader
             case MotionInput.QuarterCircleBack: return Sequence(time, 2, 1, 4);
             // Forward counts with down still held (3) too: on a keyboard the keys overlap when pressed quickly.
             case MotionInput.DownForward: return System.Math.Max(Sequence(time, 2, 6), Sequence(time, 2, 3));
-            case MotionInput.HoldForward: return _current == 6 ? time : NotPerformed;
             default: return NotPerformed;
         }
     }

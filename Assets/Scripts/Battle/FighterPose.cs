@@ -111,9 +111,9 @@ public class FighterPose : MonoBehaviour
     {
         switch (me.state)
         {
-            case "Attack": case "Grab": case "Throw": case "PsychicBurst": case "Dash": case "DashAir": case HarpoonState.Name:
+            case "Attack": case "Grab": case "Throw": case "PsychicBurst": case "Dash": case "DashAir": case HarpoonState.Name: case VinesState.Name: case TruckState.Name:
                 return FightTiming.AttackBlend;
-            case "Hurt": case "HurtAir": case "Airborne": case "Knockback": case "WallSplat": case "Grabbed": case HookedState.Name:
+            case "Hurt": case "HurtAir": case "Airborne": case "Knockback": case "WallSplat": case "Grabbed": case HookedState.Name: case RootedState.Name:
             case "Block": case "BlockLow": case "BlockAir":
                 return FightTiming.HurtBlend;
             default:
@@ -177,6 +177,12 @@ public class FighterPose : MonoBehaviour
                 return Upright(BurstHeight.Evaluate(_time));
             case HarpoonState.Name:
                 return Harpoon(me.harpoon);
+            case VinesState.Name: // up with both fists, then down on the floor with all his weight
+                return Cast(me.cast, 3, up: 1.07f, back: -7f, down: 0.8f, forward: 15f);
+            case TruckState.Name: // calls it from above and tears it down
+                return Cast(me.cast, 4, up: 1.1f, back: -11f, down: 0.88f, forward: 13f);
+            case RootedState.Name: // pulled down into the floor, he tugs at the vines
+                return me.animation == "HurtAir" ? Lean(-10f, 0.95f) : Lean(4f * Wave(_time, 11f), 0.88f + 0.015f * Wave(_time, 7f));
             case HookedState.Name: // the hook drags him by his chest; then he hangs on it, dazed
                 return me.hook != null && me.animationFrames <= me.hook.pullFrames && me.animation == "HurtAir"
                     ? Lean(Mathf.Lerp(-14f, 24f, Smooth(me.animationFrames / 5f)), 0.96f)
@@ -211,6 +217,21 @@ public class FighterPose : MonoBehaviour
             return (1f - struck, struck);
         }
         return (0f, 1f - Smooth((_frame - over) / Mathf.Max(1, _timing.recovery)));
+    }
+
+    /// <summary>Stretches up and back over the cast, comes down with the release, and straightens up again.</summary>
+    private FighterSkin.Pose Cast(CastState.Cast cast, int strike, float up, float back, float down, float forward)
+    {
+        if (cast == null) return Upright(1f);
+        if (cast.released)
+        {
+            float left = 1f - Smooth(cast.frame / Mathf.Max(1f, cast.recovery));
+            return Lean(forward * left, Mathf.Lerp(1f, down, left));
+        }
+        float windUp = Mathf.Max(1f, cast.windUp - strike), rise = Smooth(cast.frame / windUp);
+        if (cast.frame <= windUp) return Lean(back * rise, Mathf.Lerp(1f, up, rise));
+        float fall = Smooth((cast.frame - windUp) / strike);
+        return Lean(Mathf.Lerp(back, forward, fall), Mathf.Lerp(up, down, fall));
     }
 
     /// <summary>Far back with it, all his weight into the throw, and back again with the chain when it has caught someone.</summary>

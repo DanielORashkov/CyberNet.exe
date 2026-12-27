@@ -265,6 +265,8 @@ public struct GameSimulation : IGame
 				_players[index].shadowGauge += 2;
 			if (_players[index].hookGuard > 0 && _players[index].combo == 0)
 				_players[index].hookGuard--;
+			if (_players[index].vineGuard > 0 && _players[index].combo == 0)
+				_players[index].vineGuard--;
 			AddPresses(_players[index]);
 		}
 		else
@@ -364,6 +366,8 @@ public struct GameSimulation : IGame
 		}
 		_players[index].hurtbox.position = _players[index].position + _players[index].hurtbox.offset;
 		_players[index].pushbox.position = _players[index].position + _players[index].pushbox.offset;
+
+		TruckDrop.Step(_players[index]);
 
 		_players[index].inputBuffer.Age();
 		_players[index].gotHit = false;

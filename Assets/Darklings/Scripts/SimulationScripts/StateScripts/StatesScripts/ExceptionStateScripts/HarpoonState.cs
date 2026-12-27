@@ -13,11 +13,11 @@ public class HarpoonState : State
 {
     public const string Name = "Harpoon";
 
-    /// <summary>States in which the harpoon can hook a fighter. In all others nothing else can hit him either.</summary>
-    private static readonly string[] Hookable =
+    /// <summary>States in which the harpoon, the vines and the truck can catch a fighter. In all others nothing else can hit him either.</summary>
+    private static readonly string[] Catchable =
     {
         "Idle", "Walk", "Crouch", "Run", "Dash", "DashAir", "PreJump", "Jump", "JumpForward", "Fall", "Block", "BlockLow", "BlockAir",
-        "Attack", "Grab", "Hurt", "HurtAir", "PsychicBurst", Name,
+        "Attack", "Grab", "Hurt", "HurtAir", "PsychicBurst", Name, HookedState.Name, RootedState.Name, VinesState.Name, TruckState.Name,
     };
 
     public override void UpdateLogic(PlayerNetwork player)
@@ -86,7 +86,7 @@ public class HarpoonState : State
         DemonFloat end = (DemonFloat)Mathf.Min(move.range, (float)wall);
         harpoon.reach = (DemonFloat)Mathf.Min((float)end, (float)start + move.speed / FightTiming.FramesPerSecond);
         PlayerNetwork other = player.otherPlayer;
-        if (CanBeHooked(other) && Touches(player, harpoon, from, other))
+        if (other.hookGuard <= 0 && CanBeCaught(other) && Touches(player, harpoon, from, other))
             Hook(player, harpoon, other);
         else if (harpoon.reach >= end)
             ComeBack(harpoon);
@@ -110,14 +110,14 @@ public class HarpoonState : State
         }, other.hurtbox);
     }
 
-    private static bool CanBeHooked(PlayerNetwork other)
+    public static bool CanBeCaught(PlayerNetwork other)
     {
-        if (!GameSimulation.Run || other.health <= 0 || other.invincible || other.hookGuard > 0)
+        if (!GameSimulation.Run || other.health <= 0 || other.invincible)
             return false;
         if (other.state == "PsychicBurst" && other.animationFrames <= PsychicBurstState.InvulnerableFrames
             || other.state == "Attack" && other.animationFrames < other.attackNetwork.invulnerableFrames)
             return false;
-        return System.Array.IndexOf(Hookable, other.state) >= 0;
+        return System.Array.IndexOf(Catchable, other.state) >= 0;
     }
 
     private void Hook(PlayerNetwork player, HarpoonThrow harpoon, PlayerNetwork other)

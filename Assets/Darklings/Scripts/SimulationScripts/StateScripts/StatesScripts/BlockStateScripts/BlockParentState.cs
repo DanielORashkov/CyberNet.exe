@@ -40,8 +40,10 @@ public class BlockParentState : State
         if (player.attackHurtNetwork.hardKnockdown)
         {
             player.SetParticle("Chip", hurtEffectPosition);
-            player.health -= 200;
-            player.healthRecoverable -= 200;
+            // CyberNet: a block never lets anyone be knocked out. (He stood there without health then, and the round went on.)
+            int chip = Mathf.Min(player.attackHurtNetwork.chipDamage > 0 ? player.attackHurtNetwork.chipDamage : 200, player.health - 1);
+            player.health -= chip;
+            player.healthRecoverable -= chip;
             player.player.PlayerUI.Damaged();
             player.player.PlayerUI.UpdateHealthDamaged(player.healthRecoverable);
         }

@@ -388,6 +388,44 @@ MonoBehaviour:
       - 1
       framesPerSecond: 12
       loop: 0
+  - name: Vines
+    clip:
+      frames:
+      - {fileID: 548123214051242158, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: 2428185427987558115, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: -4048034466879096299, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: -1460475716329043028, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: -1303855872025391641, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: -173686127169054958, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      hitFrame: 3
+      holds:
+      - 1
+      - 2
+      - 3
+      - 2
+      - 5
+      - 2
+      framesPerSecond: 12
+      loop: 0
+  - name: Truck
+    clip:
+      frames:
+      - {fileID: 548123214051242158, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: -4453757961801105429, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: 4258538771082667657, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: -1460475716329043028, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: -1303855872025391641, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      - {fileID: -173686127169054958, guid: eef1d8d2b9454c9ca0d313e0932f4a81, type: 3}
+      hitFrame: 3
+      holds:
+      - 2
+      - 7
+      - 1
+      - 2
+      - 4
+      - 2
+      framesPerSecond: 12
+      loop: 0
   light:
     frames:
     - {fileID: -1433592913949782917, guid: a4af52e5317bc7243b2739c1c5aae6a4, type: 3}

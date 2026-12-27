@@ -27,6 +27,10 @@ public class BotLevel
     [Range(0f, 1f)] public float harpoonJumpChance = 0f;
     [Tooltip("Fight frames (60 a second) it takes to see him wind up for the harpoon (at random from x to y). From close up it is then often too late.")]
     public Vector2Int harpoonReaction = new Vector2Int(8, 14);
+    [Tooltip("Share of the player's vines it tries to block. 0 = none on purpose.")]
+    [Range(0f, 1f)] public float vineBlockChance = 0f;
+    [Tooltip("Share of the player's trucks it tries to dash away from. 0 = none on purpose.")]
+    [Range(0f, 1f)] public float truckDodgeChance = 0f;
     [Tooltip("Chance to burst out of a combo when the burst gauge is full.")]
     [Range(0f, 1f)] public float burstChance = 0.5f;
     [Tooltip("Share of the player's throws it breaks.")]
@@ -42,11 +46,12 @@ public class BotLevel
         attackEvery = new Vector2(0.25f, 0.45f), burstChance = 0.3f, throwBreakChance = 0.2f, thinkEvery = new Vector2(0.45f, 0.8f), powerChance = 0.45f,
     };
 
-    /// <summary>The second fight: it blocks, also fireballs or jumps over them, jumps over some harpoons, hits back, attacks only when it can reach, and uses its powers when they fit.</summary>
+    /// <summary>The second fight: it blocks, also fireballs or jumps over them, jumps over some harpoons, blocks some vines and dashes away from some trucks, hits back, attacks only when it can reach, and uses its powers when they fit.</summary>
     public static BotLevel Second => new BotLevel
     {
         attackEvery = new Vector2(0.1f, 0.22f), attackDistance = 50f, blockChance = 0.5f, burstChance = 0.8f, throwBreakChance = 0.5f,
         thinkEvery = new Vector2(0.15f, 0.35f), powerChance = 0.85f, fireballChance = 0.8f, harpoonJumpChance = 0.35f,
+        vineBlockChance = 0.4f, truckDodgeChance = 0.45f,
     };
 
     /// <param name="abilities">Its powers; null if it has none.</param>
@@ -66,5 +71,7 @@ public class BotLevel
         abilities.Fireballs.Reaction = fireballReaction;
         abilities.Harpoons.Chance = harpoonJumpChance;
         abilities.Harpoons.Reaction = harpoonReaction;
+        abilities.Casts.BlockVines = vineBlockChance;
+        abilities.Casts.DodgeTruck = truckDodgeChance;
     }
 }

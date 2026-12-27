@@ -267,14 +267,13 @@ public class CyberNetBattleLoader : MonoBehaviour
         user.Init(villain, _villainInventory, skin);
         user.OnPowerUsed += (item, _) =>
         {
-            if (item is HarpoonPower harpoon) Blink(0, harpoon.Look.glow, 0.3f, 1); // that is what it cost
+            if (item is HealthPower) Blink(0, HealthPower.Red, 0.3f, 1); // that is what it cost
         };
         user.OnPowerRefused += (item, why) =>
         {
-            Color color = item is HarpoonPower harpoon ? harpoon.Look.refused : _labelColor;
-            skin.ShowAction(why, 0.9f, color, 1.6f);
+            skin.ShowAction(why, 0.9f, HealthPower.RefusedRed, 1.6f);
             if (user.SimPlayer != null) user.SimPlayer.sound = "Block";
-            if (why == HarpoonPower.NotEnoughHealth) Blink(0, color, 0.6f, 3);
+            if (why == HealthPower.NotEnoughHealth) Blink(0, HealthPower.RefusedRed, 0.6f, 3);
         };
     }
 

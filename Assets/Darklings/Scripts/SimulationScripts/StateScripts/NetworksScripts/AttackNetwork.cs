@@ -48,6 +48,12 @@ public struct AttackNetwork
     public int leapStart;
     /// <summary>Animation frames from the start during which nothing can hit the attacker (see AttackSO.invulnerableFrames).</summary>
     public int invulnerableFrames;
+    /// <summary>CyberNet: the damage is exactly this, whatever his defense and however long the combo is.</summary>
+    public bool exactDamage;
+    /// <summary>CyberNet: what comes through a block, for a hard knockdown (0 = the usual 200).</summary>
+    public int chipDamage;
+    /// <summary>CyberNet: super armor doesn't stop it.</summary>
+    public bool breaksArmor;
     /// <summary>A hard knockdown straight onto the back, with its own timings (see AttackSO.knockdownFrames).</summary>
     public readonly bool IsShortKnockdown => hardKnockdown && knockdownFrames > 0;
     /// <summary>The spectacular short knockdown (see AttackSO.bigLaunch).</summary>

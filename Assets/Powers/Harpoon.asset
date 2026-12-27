@@ -18,6 +18,7 @@ MonoBehaviour:
   _motion: 2
   _cooldown: 1.5
   _healthCost: 0.15
+  _costOf: 0
   _move:
     windUp: 20
     speed: 360
@@ -36,4 +37,3 @@ MonoBehaviour:
   _looks:
     glow: {r: 1, g: 0.16, b: 0.12, a: 1}
     stageDim: 0.45
-    refused: {r: 1, g: 0.3, b: 0.25, a: 1}

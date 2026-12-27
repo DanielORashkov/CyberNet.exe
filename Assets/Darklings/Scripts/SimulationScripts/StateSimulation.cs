@@ -76,5 +76,11 @@ public class StateSimulation
             player.CurrentState = new HarpoonState();
         if (player.state == HookedState.Name)
             player.CurrentState = new HookedState();
+        if (player.state == VinesState.Name)
+            player.CurrentState = new VinesState();
+        if (player.state == RootedState.Name)
+            player.CurrentState = new RootedState();
+        if (player.state == TruckState.Name)
+            player.CurrentState = new TruckState();
     }
 }

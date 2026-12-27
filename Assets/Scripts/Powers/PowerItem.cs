@@ -4,7 +4,7 @@ using UnityEngine;
 /// Attack buttons a power can be triggered with (keyboard: J / K / L).
 /// MediumHeavy = medium and heavy pressed together (the O key is a macro for it): the super version of a power.
 /// LightMedium = the boosted version of a special. Only the CPU uses it: no key, button or combination of them gives it.
-/// Harpoon = the button for the attacks that cost health (M). It is no attack button: no normal attack and no other power uses it.
+/// Harpoon = the button for the attacks that cost health (M, HealthPower). It is no attack button: no normal attack and no other power uses it.
 /// </summary>
 public enum AttackButton { Light = 0, Medium = 1, Heavy = 2, MediumHeavy = 3, LightMedium = 4, Harpoon = 5 }
 
@@ -17,6 +17,10 @@ public enum MotionInput
     DownForward,
     /// <summary>No motion: forward - towards the opponent - is held (6) while the button is pressed. Not down or up as well.</summary>
     HoldForward,
+    /// <summary>The same with back: away from the opponent (4).</summary>
+    HoldBack,
+    /// <summary>No motion and no direction either (5).</summary>
+    NoDirection,
 }
 
 /// <summary>
@@ -49,6 +53,9 @@ public abstract class PowerItem : ScriptableObject
 
     /// <summary>Does this power listen to this button at all?</summary>
     public virtual bool Uses(AttackButton button) => button != AttackButton.Harpoon;
+
+    /// <summary>May he start it out of what he is doing now?</summary>
+    public virtual bool CanStart(PowerUser user) => user.CanAct();
 
     /// <summary>If this button can't use the power now, what to tell the player about it. Null: nothing.</summary>
     public virtual string WhyNot(PowerUser user, AttackButton button) => null;

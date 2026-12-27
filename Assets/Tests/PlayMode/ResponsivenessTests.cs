@@ -57,7 +57,8 @@ public class ResponsivenessTests : FightTestBase
         yield return Expect("Attack 5L", "lets go of down and presses light", new[] { Key.J }, Hold(10, Key.S));
         yield return Expect("Walk", "lets go of down, forward is still held", new[] { Key.D }, Hold(10, Key.D), Hold(3, Key.D, Key.S));
         yield return Expect("Harpoon", "forward and M", new[] { Key.D, Key.M });
-        yield return Expect("Walk", "back and M", new[] { Key.A, Key.M });
+        yield return Expect("Truck", "back and M", new[] { Key.A, Key.M });
+        yield return Expect("Idle > Vines", "M alone (it waits 3 frames whether a direction still comes)", new[] { Key.M });
         yield return Expect("PreJump", "jumps out of a crouch", new[] { Key.W }, Hold(10, Key.S));
         yield return Expect("Dash > Idle > Attack 5L", "dashes and presses light at once", new[] { Key.J },
             Hold(2, Key.D), Hold(2), Hold(2, Key.D), Hold(1));

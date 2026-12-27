@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85556f6fa49c409ea73e9c2720b42e75, type: 3}
+  m_Name: VineTrap
+  m_EditorClassIdentifier: 
+  _displayName: Vine Trap
+  _description: M without a direction (on a phone AI alone). Red vines shoot up under the opponent and hold him for 1.5 seconds. Blocking stops them. Costs 15 percent of full health.
+  _icon: {fileID: 0}
+  _motion: 4
+  _cooldown: 3
+  _healthCost: 0.15
+  _costOf: 1
+  _move:
+    cast: 12
+    reach: 34
+    recovery: 14
+    missRecovery: 28
+    stun: 90
+    dragDown: 5
+    hitstop: 9
+    shake: {x: 24, y: 0.18}
+    againAfter: 180
+    blockStun: 14
+  _looks:
+    vines: {fileID: 2800000, guid: c3141423664f48eeb2308a3ab628dbae, type: 3}
+    pictures: 8
+    glow: {r: 1, g: 0.16, b: 0.12, a: 1}
+    stageDim: 0.4

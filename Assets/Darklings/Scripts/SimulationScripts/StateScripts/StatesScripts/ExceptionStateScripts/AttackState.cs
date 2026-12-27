@@ -284,7 +284,7 @@ public class AttackState : State
                 EnterState(player, "Knockback");
                 return;
             }
-            if (player.attackNetwork.superArmor > 0 && !player.player.PlayerAnimator.InRecovery(player.animation, player.animationFrames))
+            if (player.attackNetwork.superArmor > 0 && !player.attackHurtNetwork.breaksArmor && !player.player.PlayerAnimator.InRecovery(player.animation, player.animationFrames))
             {
                 SuperArmorHurt(player);
                 return;

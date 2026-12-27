@@ -11,7 +11,7 @@ public class TouchView : MonoBehaviour
 {
     /// <summary>Over the fight and its bars, below the fade to black.</summary>
     private const int Order = 900;
-    /// <summary>What the harpoon's button says.</summary>
+    /// <summary>What the button of the attacks that cost health says.</summary>
     public const string HarpoonLabel = "AI";
 
     private class ButtonLook
@@ -116,8 +116,8 @@ public class TouchView : MonoBehaviour
         {
             // The one that a power costs super meter with: purple as long as he has enough for the cheaper one.
             case TouchButton.Super: ready = _user != null && _user.CanPayFor(AttackButton.MediumHeavy); break;
-            // The harpoon costs health: off when he has too little left.
-            case TouchButton.Harpoon: ready = CanPayHarpoon(); break;
+            // The attacks that cost health: off when he has too little left for the one the stick points to.
+            case TouchButton.Harpoon: ready = CanPayOnM(); break;
             case TouchButton.Burst:
                 // Fills up and flashes like the bar.
                 Image bar = _controls.Battle != null ? _controls.Battle.PlayerOneBurstFill : null;
@@ -135,12 +135,11 @@ public class TouchView : MonoBehaviour
         foreach (TouchShape icon in look.icons) icon.Paint(line, Color.clear);
     }
 
-    private bool CanPayHarpoon()
+    /// <summary>Is there an attack on M for where the stick points now, and has he the health for it?</summary>
+    private bool CanPayOnM()
     {
-        if (_user == null || _user.Inventory == null) return false;
-        foreach (PowerItem item in _user.Inventory.Items)
-            if (item is HarpoonPower harpoon) return harpoon.CanPay(_user.SimPlayer);
-        return false;
+        HealthPower power = _user != null ? _user.OnM : null;
+        return power != null && power.CanPay(_user.SimPlayer);
     }
 
     private void ShowStick()
