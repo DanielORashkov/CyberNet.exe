@@ -1,0 +1,28 @@
+/* CyberNet: the page on phones and tablets (html.touch, set by touch.js). A computer sees none of this. */
+#touch-start { display: none }
+
+/* Nothing on the page can be scrolled, zoomed, selected or pressed long. */
+#unity-canvas { touch-action: none }
+html.touch, html.touch body {
+  position: fixed; inset: 0; margin: 0; padding: 0; overflow: hidden; overscroll-behavior: none; background: #000;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+html.touch #unity-container { position: fixed; inset: 0; width: 100%; height: 100%; background: #000 }
+@supports (height: 100dvh) { html.touch #unity-container { height: 100dvh } }
+html.touch #unity-canvas { display: block; width: 100%; height: 100%; background: #000; outline: none }
+
+/* The loading screen, in the look of the game's menus. The first tap closes it: that is also what lets the sound start. */
+html.touch #touch-start {
+  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #000; color: #fff; text-align: center; text-transform: uppercase; font: 900 16px/1.4 "Arial Black", "Helvetica Neue", Arial, sans-serif;
+}
+#touch-title { font-size: 28px; letter-spacing: 3px }
+#touch-bar { box-sizing: border-box; width: 240px; height: 18px; padding: 3px; border: 2px solid #fff }
+#touch-bar-full { width: 0; height: 100%; background: #e4007c }
+#touch-play { display: none; box-sizing: border-box; min-width: 240px; padding: 15px 26px; border: 2px solid #e4007c; letter-spacing: 2px }
+#touch-hint { max-width: 320px; min-height: 34px; padding: 0 16px; font: 13px/1.35 "Helvetica Neue", Arial, sans-serif; text-transform: none; color: #bbb }
+#touch-start.ready #touch-bar { display: none }
+#touch-start.ready #touch-play { display: block }
+html.touch #touch-start.gone { display: none }
