@@ -1,6 +1,6 @@
 ---
 title: "Testing"
-date: 2026-12-27
+date: 2026-12-28
 tags: [cybernet, workflow, tests]
 ---
 
@@ -12,13 +12,13 @@ PlayMode tests are in `Assets/Tests/PlayMode`. Fight tests derive from `FightTes
 1. Copy `Assets`, `Packages`, `ProjectSettings` and `Library` to a scratch folder, mapped to a drive letter (`subst W:`).
 2. Mirror `Assets` into the copy after each change. Never copy back.
 3. Run Unity in batch mode with `-runTests -testPlatform PlayMode -testFilter "ClassA;ClassB.Method"` (scripts in [Tools](../Tools/README.md)).
-4. At most **two** Unity instances: the computer has 16 GB. Start the second only once the first is past its start, or the package manager times out after 30 s.
-5. At most about **100 fight tests per run**. Every loaded fight leaves some 2900 objects (about 75 MB) in the test runner; two runs of 200 used 30 GB on 2026-12-27 and the computer ran out of memory. Split by class, and never start more before the last ones have ended.
+4. At most **two** Unity instances (only one of them running fight tests): the computer has 16 GB. Start the second only once the first is past its start, or the package manager times out after 30 s.
+5. At most about **80 fight tests per run**, one run at a time; about 40 with 8 GB free. `MAttackTests` has 106: split it by test name. Every loaded fight leaves some 2900 objects (about 75 MB) in the test runner; two runs of 200 used 30 GB on 2026-12-27 and the computer ran out of memory. Never start more before the last ones have ended.
 
 Quick check first: compile with Unity's own `csc.dll` outside the editor. It takes seconds.
 
 ## Known failures
-53 tests are known to fail (2026-12-27). They failed before the attacks on M too, so they are not regressions:
+53 tests are known to fail (the same ones on 2026-12-28; full names in `TESTING.md` in the project root). They failed before the attacks on M too, so they are not regressions:
 
 | Class | Failing |
 |---|---|

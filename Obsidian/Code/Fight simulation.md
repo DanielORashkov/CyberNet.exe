@@ -1,6 +1,6 @@
 ---
 title: "Fight simulation"
-date: 2026-12-27
+date: 2026-12-28
 tags: [cybernet, code, simulation]
 ---
 
@@ -18,6 +18,7 @@ tags: [cybernet, code, simulation]
 - Harpoon states: `HarpoonState` (thrower) and `HookedState` (caught; has its own clock, so nobody gets stuck).
 - Vines and truck: `CastState` is the base of `VinesState` and `TruckState` (the caster), `RootedState` is the one held. `TruckDrop.Step` runs the truck in `GameSimulation.PlayerLogic`, on its own, so it falls even if the caster is hit.
 - `State.StopEverything`, `Caught` and `Free` are shared by hook and vines. `ResetPlayer` clears everything between rounds; new leftovers belong there.
+- `State.PushHeight` gives the height during a knockback (`HurtState`, `HurtAirState`, `HurtAirborneState`, `DeathState`), also when the push goes nowhere.
 - `AttackNetwork.exactDamage` (no defense, no combo scaling), `chipDamage` and `breaksArmor` were added for the truck.
 
 Related: [Code map](Code%20map.md), [Gotchas](Gotchas.md), [How to add an M attack](How%20to%20add%20an%20M%20attack.md)

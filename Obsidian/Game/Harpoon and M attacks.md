@@ -1,6 +1,6 @@
 ---
 title: "Harpoon and M attacks"
-date: 2026-12-27
+date: 2026-12-28
 tags: [cybernet, game, harpoon, vines, truck]
 ---
 

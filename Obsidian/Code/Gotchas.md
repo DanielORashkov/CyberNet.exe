@@ -1,6 +1,6 @@
 ---
 title: "Gotchas"
-date: 2026-12-27
+date: 2026-12-28
 tags: [cybernet, code, pitfalls]
 ---
 
@@ -20,6 +20,7 @@ tags: [cybernet, code, pitfalls]
 - A burst pressed just before a knockout used to freeze the match forever. A fighter without health can't burst.
 - The bot skipped its burst decision when hit again right after a power.
 - The score counted whole matches and always showed 0 - 0.
+- Both hit each other with one at the wall, by a hit that doesn't push: the knockback divided by a distance of 0 and the fight froze for good. Any new knockback takes its height from `State.PushHeight`.
 
 **Tools**
 - A test coroutine sees the picture of the *previous* frame.

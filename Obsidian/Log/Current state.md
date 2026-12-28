@@ -9,8 +9,8 @@ tags: [cybernet, log, status]
 *Update this note at the end of every working session.*
 
 **As of 2026-12-28**
-- On `main`: the new balance of the attacks on M, the end of the freeze after a knockout, the [balance simulator](../Tools/Balance/README.md) and `LongFightTests`.
-- On the branch `examples`: `Assets/Examples`, five playable suggestions with their own tests, and the note with the research behind them. The game doesn't use them. The user tries 1 (training room), 2 (parry) and 4 (more impact) before anything goes into the game.
+- On `main`: the new balance of the attacks on M, the end of the freeze after a knockout, the [balance simulator](../Tools/Balance/README.md) and `LongFightTests` (5 tests, added after the full run below; they pass too).
+- On the branch `examples`: `Assets/Examples`, five playable suggestions with their own tests, and the note with the research behind them. The game doesn't use them. The user tries 1 (training room), 2 (parry) and 4 (more impact) before anything goes into the game. The research is in `Obsidian/Log/Ideas for the fight.md`, only on that branch.
 - Online is that new balance, and the examples in a folder of their own: https://danielorashkov.github.io/CyberNet.exe/examples/ (`gh-pages` `d656448`).
 
 **Tests**
