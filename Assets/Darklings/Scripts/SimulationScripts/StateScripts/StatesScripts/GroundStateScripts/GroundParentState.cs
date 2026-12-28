@@ -5,6 +5,12 @@ public class GroundParentState : State
     /// <summary>CyberNet: a double tap only starts a dash from standing or walking.</summary>
     protected virtual bool CanDash => false;
 
+    /// <summary>
+    /// CyberNet: asked about every hit that reaches a fighter on his feet, before it becomes a hit or a block; true = he parried
+    /// it, and whoever answers has done the rest. Nobody answers in the game itself: only Assets/Examples (Parry) uses it.
+    /// </summary>
+    public static System.Func<PlayerNetwork, bool> Parries;
+
     public override void UpdateLogic(PlayerNetwork player)
     {
         base.UpdateLogic(player);
@@ -70,6 +76,8 @@ public class GroundParentState : State
                 EnterState(player, "Grabbed");
                 return;
             }
+            if (Parries != null && Parries(player))
+                return;
             if (DemonicsPhysics.IsInCorner(player))
             {
                 player.otherPlayer.knockback = 0;

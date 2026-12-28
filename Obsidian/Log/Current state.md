@@ -16,6 +16,7 @@ tags: [cybernet, log, status]
 **Tests**
 - `TESTING.md` in the project root tells another session how to test, what is still unchecked and which 53 failures are known. Keep it up to date.
 - All 702 ran twice on 2026-12-28 with the same result: 649 passed, the known 53 failed.
+- On the branch `examples`, after the question for the parry (`Parries` in `GroundParentState.cs`): the state tests again (108, only known failures), and all 62 of the examples pass. Not run again after it: the rest of the 702.
 
 **Open**
 - The 53 older failures, see [Testing](../Workflow/Testing.md).

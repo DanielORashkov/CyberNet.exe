@@ -1,0 +1,18 @@
+{
+    "name": "CyberNet.Examples.Editor",
+    "rootNamespace": "",
+    "references": [
+        "CyberNet.Examples"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -40,3 +40,4 @@ Claude's memory of the CyberNet.exe project. Start here, then open only the note
 ## Log
 - [Decisions](Log/Decisions.md): why things are the way they are
 - [Project history](Log/Project%20history.md): what was built when
+- [Ideas for the fight](Log/Ideas%20for%20the%20fight.md): what could be next, with sources and playable examples

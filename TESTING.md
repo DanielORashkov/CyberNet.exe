@@ -89,6 +89,7 @@ Exit code 2 only means that some test failed. Tests save pictures if the environ
 | Animations and poses | `AttackAnimationTests`, `SmoothDrawingTests` |
 | Touch controls | `TouchFightTests`, `TouchGameTests`, `TouchLayoutTests` |
 | Level, scenes, score | `PlatformerTests`, `FightSpaceSceneTests`, `ScoreTests` |
+| `Assets/Examples` (suggestions, not part of the game) | `CyberNetExamples.Tests.*`, in `Assets/Examples/Tests`; `PhoneTests` for everything a finger sees |
 
 They are in `Assets/Tests/PlayMode`. Fight tests derive from `FightTestBase`: a real fight, a virtual keyboard, the CPU switched off.
 
