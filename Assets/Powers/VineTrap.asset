@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: VineTrap
   m_EditorClassIdentifier: 
   _displayName: Vine Trap
-  _description: M without a direction (on a phone AI alone). Red vines shoot up under the opponent and hold him for 1.5 seconds. Blocking stops them. Costs 15 percent of full health.
+  _description: M without a direction (on a phone AI alone). Red vines shoot up under the opponent and hold him for 1.5 seconds. Blocking stops them. Costs 3 percent of full health, but never more than 30 percent of what he has left.
   _icon: {fileID: 0}
   _motion: 4
   _cooldown: 3
-  _healthCost: 0.15
+  _healthCost: 0.03
   _costOf: 1
+  _atMostOfWhatHeHas: 0.3
   _move:
     cast: 12
     reach: 34

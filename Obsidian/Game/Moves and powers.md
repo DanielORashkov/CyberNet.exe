@@ -20,7 +20,8 @@ tags: [cybernet, game, balance]
 
 - The SUPER button lights up at half a bar, but the super uppercut needs a full one.
 - Super cancel: a super may cut short an uppercut that touched him, or a fireball just thrown.
-- 5H (heavy) has super armor and costs its user health.
+- 5H (heavy) has super armor and costs its user 350 health.
+- Standing, J goes over into K or L once it has touched him. L never follows K (`AttackState.AttackCancel`).
 - Values live in `Assets/Powers/*.asset`; normals are attack assets plus the cels of the fighter's `AnimationSO`.
 
 Related: [Controls](Controls.md), [Harpoon and M attacks](Harpoon%20and%20M%20attacks.md), [Opponents](Opponents.md)

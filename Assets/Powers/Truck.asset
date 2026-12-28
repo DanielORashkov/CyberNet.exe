@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Truck
   m_EditorClassIdentifier: 
   _displayName: Truck
-  _description: Back + M (on a phone the stick away from him and AI). A red truck drops onto him from above. Takes a quarter of his full health. Costs a third of full health.
+  _description: Back + M (on a phone the stick away from him and AI). A red truck drops onto him from above. Takes 30 percent of his full health. Costs 14 percent of full health, but never more than 30 percent of what he has left.
   _icon: {fileID: 0}
   _motion: 3
-  _cooldown: 6
-  _healthCost: 0.33333334
+  _cooldown: 8
+  _healthCost: 0.14
   _costOf: 1
+  _atMostOfWhatHeHas: 0.3
   _move:
     cast: 20
     fall: 28
@@ -26,7 +27,7 @@ MonoBehaviour:
     height: 130
     width: 46
     tall: 31
-    damage: 0.25
+    damage: 0.3
     throughBlock: 0.25
     hitstop: 16
     shake: {x: 48, y: 0.4}

@@ -225,7 +225,7 @@ public class TouchFightTests : FightTestBase
         _fingers.Down(2, TouchButton.Harpoon);
         yield return null;
         Assert.AreEqual(HarpoonState.Name, _me.state, "The harpoon, in the next fight frame");
-        Assert.AreEqual(health - Mathf.RoundToInt(health * 0.15f), _me.health);
+        Assert.AreEqual(health - 400, _me.health, "4 percent of full health");
         Assert.AreEqual(((PowerItem)harpoon, AttackButton.Harpoon), _powers[0]);
         _fingers.AllUp();
         yield return Until(() => _foe.state == HookedState.Name, "Hooked");

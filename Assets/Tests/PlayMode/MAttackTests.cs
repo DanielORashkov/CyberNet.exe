@@ -18,8 +18,11 @@ public class MAttackTests : MAttackTestBase
     private TruckPower _truck;
 
     private int Full => _me.playerStats.maxHealth;
-    private int VineCost => Mathf.RoundToInt(Full * 0.15f);
-    private int TruckCost => Mathf.RoundToInt(Full / 3f);
+    private int HookCost => Price(HookShare, Full);
+    private int VineCost => Price(VineShare, Full);
+    private int TruckCost => Price(TruckShare, Full);
+
+    private int TruckDamage => _foe.playerStats.maxHealth * 3 / 10;
 
     [UnitySetUp]
     public IEnumerator FindThem()
@@ -43,7 +46,7 @@ public class MAttackTests : MAttackTestBase
         Key forward = facing > 0 ? Key.D : Key.A, back = facing > 0 ? Key.A : Key.D;
         foreach ((Key[] held, string state, int cost) in new[]
         {
-            (new Key[0], Vining, VineCost), (new[] { back }, Calling, TruckCost), (new[] { forward }, HarpoonState.Name, Mathf.RoundToInt(Full * 0.15f)),
+            (new Key[0], Vining, VineCost), (new[] { back }, Calling, TruckCost), (new[] { forward }, HarpoonState.Name, HookCost),
             (new[] { Key.S }, "", 0), (new[] { Key.S, forward }, "", 0), (new[] { Key.S, back }, "", 0), (new[] { Key.W }, "", 0),
         })
             foreach (int before in new[] { 0, 9 })
@@ -74,7 +77,7 @@ public class MAttackTests : MAttackTestBase
     public IEnumerator ADirectionThatComesAMomentLate_StillCounts([Values(1, -1)] int facing)
     {
         Key forward = facing > 0 ? Key.D : Key.A, back = facing > 0 ? Key.A : Key.D;
-        int hook = Mathf.RoundToInt(Full * 0.15f);
+        int hook = HookCost;
         foreach ((Key direction, int late, string state, int cost) in new[]
         {
             (forward, 1, HarpoonState.Name, hook), (back, 1, Calling, TruckCost), (forward, 2, HarpoonState.Name, hook), (back, 2, Calling, TruckCost),
@@ -123,18 +126,19 @@ public class MAttackTests : MAttackTestBase
 
     // ---------------------------------------------------------------- what they cost
 
+    /// <summary>So he can use them however little he has left, and pays less then. Only the very last point is not enough.</summary>
     [UnityTest]
-    public IEnumerator TheCost_IsAShareOfFullHealth_AndTheLimitIsJustAboveIt([Values("vines", "truck")] string which, [Values(10000, 5000, 1, 0, -1)] int health)
+    public IEnumerator TheCost_IsAShareOfFullHealth_ButAtMost30PercentOfWhatHeHas([Values("vines", "truck")] string which, [Values(10000, 5000, 1500, 100, 2, 1)] int health)
     {
         HealthPower power = which == "vines" ? _vines : _truck;
-        int cost = which == "vines" ? VineCost : TruckCost;
+        int cost = Price(which == "vines" ? VineShare : TruckShare, health);
         yield return Get(120f);
         CyberNetBattleLoader battle = Object.FindAnyObjectByType<CyberNetBattleLoader>();
-        _me.health = _me.healthRecoverable = health > 1 ? health : cost + health; // 1 = one point more than it costs
+        _me.health = _me.healthRecoverable = health;
         yield return Frames(2);
         int before = _me.health;
         yield return Press(power);
-        if (before > cost)
+        if (health > 1)
         {
             Assert.IsTrue(CastState.IsMAttack(_me.state), "He can pay for it");
             Assert.AreEqual(before - cost, _me.health, "The cost");
@@ -337,7 +341,7 @@ public class MAttackTests : MAttackTestBase
         Keys();
         Assert.IsTrue(_foe.state is "Hurt" or "HurtAir" or "Airborne" or "Grabbed" or HookedState.Name, $"{what} should hit him, but he is in {_foe.state}");
         yield return Until(() => _foe.health < health, $"{what}: damage", 90);
-        if (what == "truck") Assert.AreEqual(_foe.playerStats.maxHealth / 4, health - _foe.health, "Exactly a quarter, also in a combo");
+        if (what == "truck") Assert.AreEqual(TruckDamage, health - _foe.health, "Exactly its share, also in a combo");
         Debug.Log($"[Vines] he had {free} frames left when I was free; {what} did {health - _foe.health}");
         ReleaseFoe();
         yield return UntilBothStand();
@@ -346,14 +350,14 @@ public class MAttackTests : MAttackTestBase
 
     // ---------------------------------------------------------------- the truck
 
-    /// <summary>A quarter of his full health, no more and no less, whatever he does; standing he can block most of it.</summary>
+    /// <summary>30 percent of his full health, no more and no less, whatever he does; standing he can block most of it.</summary>
     [UnityTest]
-    public IEnumerator TheTruck_TakesAQuarter(
+    public IEnumerator TheTruck_Takes30Percent(
         [Values("stands", "blocks", "blocks crouching", "attacks with armor", "jumps", "at the wall", "at the other wall")] string how)
     {
         float wall = (float)DemonicsPhysics.ARENA_HALF_WIDTH;
         yield return how == "at the wall" ? Get(100f, 1, wall) : how == "at the other wall" ? Get(100f, -1, -wall) : Get(100f);
-        int quarter = _foe.playerStats.maxHealth / 4, pressed = Now;
+        int pressed = Now;
         yield return Press(_truck);
         Assert.AreEqual(Calling, _me.state);
         yield return Until(() => _me.truck.phase == TruckPhase.Falling, "It falls", 40);
@@ -376,7 +380,7 @@ public class MAttackTests : MAttackTestBase
         yield return Until(() => _foe.health < before, "The damage", 8);
         int lost = before - _foe.health;
         Debug.Log($"[Truck] he {how}: dropped after {cast} frames, landed after {landed}, I was free after {free}, he lost {before - _foe.health} and is in {_foe.state}");
-        Assert.AreEqual(how == "blocks" ? Mathf.RoundToInt(quarter * 0.25f) : quarter, lost, "The damage");
+        Assert.AreEqual(how == "blocks" ? TruckDamage / 4 : TruckDamage, lost, "The damage");
         if (how == "blocks") Assert.AreEqual("Block", _foe.state);
         else Assert.AreEqual("Airborne", _foe.state, "It throws him on his back");
         Assert.AreEqual(_truck.Move.cast + _truck.Move.fall, landed, 4, "How long he is warned");
@@ -442,9 +446,8 @@ public class MAttackTests : MAttackTestBase
         Assert.AreEqual("Airborne", _foe.state, "The truck should hit him while the vines hold him");
         Assert.AreEqual(3, _foe.combo);
         ReleaseFoe();
-        int hook = Mathf.RoundToInt(Full * 0.15f);
-        Assert.AreEqual(mine - hook - VineCost - TruckCost, _me.health, "What it cost me");
-        Assert.AreEqual(health - 105 - 2500, _foe.health, 2, "What it did to him: the harpoon, nothing, the truck");
+        Assert.AreEqual(mine - HookCost - VineCost - TruckCost, _me.health, "What it cost me");
+        Assert.AreEqual(health - (int)(450 / _foe.playerStats.Defense) - TruckDamage, _foe.health, 2, "What it did to him: the harpoon, nothing, the truck");
         // Nothing of it goes again.
         yield return Until(() => _me.state == "Idle", "Free");
         foreach (HealthPower power in new HealthPower[] { _harpoon, _vines, _truck })
@@ -517,7 +520,7 @@ public class MAttackTests : MAttackTestBase
             Assert.AreNotEqual(Rooted, _foe.state, "The vines came anyway");
             yield return null;
         }
-        Assert.AreEqual(which == "truck, falling" ? his - 2500 : his, _foe.health);
+        Assert.AreEqual(which == "truck, falling" ? his - TruckDamage : his, _foe.health);
         yield return UntilBothStand();
         yield return HeCanDoEverythingAgain();
         yield return MeCanDoEverythingAgain();
@@ -619,12 +622,15 @@ public class MAttackTests : MAttackTestBase
     }
 
     [Test]
-    public void OnlyTheSecondOpponent_AnswersThem()
+    public void TheFirstOpponent_OnlyDodgesSomeTrucks_TheSecondAnswersAll_AndBothExpectOneAfterTheOther()
     {
         BotLevel first = BotLevel.First, second = BotLevel.Second, alone = new BotLevel();
-        Assert.AreEqual(0f, first.vineBlockChance + first.truckDodgeChance + alone.vineBlockChance + alone.truckDodgeChance);
-        Assert.That(second.vineBlockChance, Is.InRange(0.2f, 0.6f));
+        Assert.AreEqual(0f, first.vineBlockChance + alone.vineBlockChance + alone.truckDodgeChance + alone.expectPerUse);
+        Assert.That(first.truckDodgeChance, Is.InRange(0.2f, second.truckDodgeChance));
+        Assert.That(second.vineBlockChance, Is.InRange(0.01f, 0.3f), "One at the right moment should mostly land");
         Assert.That(second.truckDodgeChance, Is.InRange(0.2f, 0.6f));
+        Assert.That(first.expectPerUse, Is.InRange(0.2f, 0.6f));
+        Assert.That(second.expectPerUse, Is.InRange(0.2f, 0.6f));
     }
 
     // ---------------------------------------------------------------- whatever comes
@@ -730,13 +736,15 @@ public class MAttackTests : MAttackTestBase
         {
             yield return null;
             Keys();
-            string phase = truck ? _me.truck != null ? _me.truck.phase.ToString() : "" : _me.vines.phase == VinePhase.Holding && _foe.state != Rooted ? "Over" : _me.vines.phase.ToString();
+            // M alone waits a moment for a direction: in the first frames there are no vines yet.
+            string phase = truck ? _me.truck != null ? _me.truck.phase.ToString() : "" : _me.vines == null ? ""
+                : _me.vines.phase == VinePhase.Holding && _foe.state != Rooted ? "Over" : _me.vines.phase.ToString();
             since = phase == last ? since + 1 : 0;
             last = phase;
             if (what == "truck missed" && phase == "Falling" && since == 8) NetworkInput.Press(false, NetworkInput.DASH_FORWARD_BYTE);
-            if (phase == "Growing" && since == 9 || phase == "Warning" && since == 14 || phase == "Falling" && since == 20 || phase is "Holding" or "Landed" && since is 4 or 26 or 70
+            if (phase == "Growing" && since == 6 || phase == "Warning" && since == 14 || phase == "Falling" && since == 20 || phase is "Holding" or "Landed" && since is 4 or 26 or 70
                 || phase == "Leaving" && since == 12 || phase == "Over" && since == 6) Shot($"{name}_{phase}_{since}", ref shot);
-            if (phase == "Growing" && since == 9) Assert.IsTrue(Object.FindAnyObjectByType<VineView>().Ring.enabled, "The warning under him");
+            if (phase == "Growing" && since == 6) Assert.IsTrue(Object.FindAnyObjectByType<VineView>().Ring.enabled, "The warning under him");
             if (phase == "Holding" && since == 26) Assert.IsTrue(Object.FindAnyObjectByType<VineView>().Front.enabled, "The vines around him");
             if (phase == "Warning" && since == 14) Assert.IsTrue(Object.FindAnyObjectByType<TruckView>().Warning.enabled, "The warning under him");
             if (phase is "Falling" or "Landed" && since == 5) Assert.IsTrue(Object.FindAnyObjectByType<TruckView>().Body.enabled, "The truck");
@@ -748,6 +756,7 @@ public class MAttackTests : MAttackTestBase
                 if (d.Turn > turn) (turn, turnAt) = (d.Turn, at);
             }
         }
+        Assert.IsTrue(truck ? _me.truck != null : _me.vines != null, "It never began");
         Debug.Log($"[M] drawing {what}: largest step {step:0.0} ({stepAt}), largest turn {turn:0.0} ({turnAt})");
         Assert.Less(step, SmoothDrawingTests.Strike + 2f, stepAt);
         Assert.Less(turn, 1.5f * FightTiming.PoseTurn, turnAt);

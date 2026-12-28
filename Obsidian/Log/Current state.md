@@ -1,6 +1,6 @@
 ---
 title: "Current state"
-date: 2026-12-27
+date: 2026-12-28
 tags: [cybernet, log, status]
 ---
 
@@ -8,14 +8,14 @@ tags: [cybernet, log, status]
 
 *Update this note at the end of every working session.*
 
-**As of 2026-12-27**
-- Committed and pushed: `1def960` on `main`, with the Vine Trap and the Truck.
-- A copy of this vault is in the repo folder `Obsidian/`, committed right after that.
-- Online is still the version before them: `868467e` (`gh-pages` `eaa513c`).
+**As of 2026-12-28**
+- On `main`: the new balance of the attacks on M, the end of the freeze after a knockout, the [balance simulator](../Tools/Balance/README.md) and `LongFightTests`.
+- On the branch `examples`: `Assets/Examples`, five playable suggestions with their own tests, and the note with the research behind them. The game doesn't use them. The user tries 1 (training room), 2 (parry) and 4 (more impact) before anything goes into the game.
+- Online is that new balance, and the examples in a folder of their own: https://danielorashkov.github.io/CyberNet.exe/examples/ (`gh-pages` `d656448`).
 
 **Tests**
 - `TESTING.md` in the project root tells another session how to test, what is still unchecked and which 53 failures are known. Keep it up to date.
-- Still without a result on the final code: `HarpoonTests`, `AwkwardMomentsTests`, `ResponsivenessTests`, and `MAttackTests` in one go.
+- All 702 ran twice on 2026-12-28 with the same result: 649 passed, the known 53 failed.
 
 **Open**
 - The 53 older failures, see [Testing](../Workflow/Testing.md).

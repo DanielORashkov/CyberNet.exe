@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// The truck: back (away from the opponent) held, and M (on a phone the stick and AI). A shadow follows him over the floor, stops, and a red truck
-/// drops onto it from above the picture (TruckState, TruckDrop). It takes a quarter of his full health and throws him on his
+/// drops onto it from above the picture (TruckState, TruckDrop). It takes 30 percent of his full health and throws him on his
 /// back. Standing he can block most of it, crouching nothing, and he can dash out from under it while it falls.
 /// It is for someone who can't get away: held by the vines, for example.
 /// </summary>

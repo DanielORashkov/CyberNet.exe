@@ -9,6 +9,8 @@ public class HarpoonDodge
 {
     /// <summary>Share of the player's harpoons it tries to jump over. 0 = none on purpose.</summary>
     public float Chance { get; set; }
+    /// <summary>Added to that, because the player has used the attacks on M a lot just now (BotAbilities.Expects).</summary>
+    public float Expects { get; set; }
     /// <summary>Fight frames it takes to see that he winds up (at random from x to y).</summary>
     public Vector2Int Reaction { get; set; } = new Vector2Int(8, 14);
 
@@ -36,11 +38,12 @@ public class HarpoonDodge
             if (coming && (takingOff || inTheAir)) return true;
             Stop(one);
         }
-        if (!coming || Chance <= 0f) return false;
+        float chance = Chance + Expects;
+        if (!coming || chance <= 0f) return false;
         if (harpoon != _seen)
         {
             _seen = harpoon;
-            _answerIn = Chance >= 1f || Random.value < Chance ? Random.Range(Reaction.x, Reaction.y + 1) : -1;
+            _answerIn = chance >= 1f || Random.value < chance ? Random.Range(Reaction.x, Reaction.y + 1) : -1;
         }
         else if (_answerIn > 0) _answerIn--;
         if (_answerIn != 0 || !free) return false;

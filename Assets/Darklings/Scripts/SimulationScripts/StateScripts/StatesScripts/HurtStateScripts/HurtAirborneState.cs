@@ -149,20 +149,9 @@ public class HurtAirborneState : HurtParentState
             player.knockback++;
             return;
         }
-        DemonFloat distance = player.pushbackEnd.x - player.pushbackStart.x;
         DemonFloat nextX = DemonFloat.Lerp(player.pushbackStart.x, player.pushbackEnd.x, ratio);
-        DemonFloat baseY = DemonFloat.Lerp(player.pushbackStart.y, player.pushbackEnd.y, (nextX - player.pushbackStart.x) / distance);
-        DemonFloat arc = player.attackHurtNetwork.knockbackArc * (nextX - player.pushbackStart.x) * (nextX - player.pushbackEnd.x) / ((-0.25f) * distance * distance);
-        DemonVector2 nextPosition = DemonVector2.Zero;
-        if (player.attackHurtNetwork.softKnockdown)
-        {
-            nextPosition = new DemonVector2(nextX, baseY + arc);
-        }
-        else
-        {
-            nextPosition = new DemonVector2(nextX, baseY + arc);
-        }
-        player.position = nextPosition;
+        DemonFloat height = PushHeight(player, ratio, nextX, player.attackHurtNetwork.knockbackArc);
+        player.position = new DemonVector2(nextX, height);
         if (player.position.x >= DemonicsPhysics.WALL_RIGHT_POINT)
         {
             player.position = new DemonVector2(DemonicsPhysics.WALL_RIGHT_POINT, player.position.y);

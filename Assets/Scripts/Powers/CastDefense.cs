@@ -10,6 +10,8 @@ public class CastDefense
     /// <summary>Share of the player's vines it tries to block, and of his trucks it tries to dash away from. 0 = none on purpose.</summary>
     public float BlockVines { get; set; }
     public float DodgeTruck { get; set; }
+    /// <summary>Added to both, because the player has used the attacks on M a lot just now (BotAbilities.Expects).</summary>
+    public float Expects { get; set; }
     /// <summary>Fight frames it takes to see his cast, and to see that the truck falls (at random from x to y).</summary>
     public Vector2Int VineReaction { get; set; } = new Vector2Int(2, 5);
     public Vector2Int TruckReaction { get; set; } = new Vector2Int(6, 12);
@@ -37,7 +39,7 @@ public class CastDefense
             }
             Stop(one);
         }
-        if (casts && BlockVines > 0f && Seen(ref _vines, foe.vines, ref _blockIn, BlockVines, VineReaction) && free)
+        if (casts && BlockVines + Expects > 0f && Seen(ref _vines, foe.vines, ref _blockIn, BlockVines + Expects, VineReaction) && free)
         {
             _guarding = true;
             FireballDefense.Press(one, new Vector2Int(-me.flip, 0));
@@ -45,8 +47,8 @@ public class CastDefense
         }
 
         TruckDrop truck = foe.truck;
-        if (truck == null || truck.phase != TruckPhase.Falling || DodgeTruck <= 0f) return false;
-        if (!Seen(ref _truck, truck, ref _dashIn, DodgeTruck, TruckReaction) || !free) return false;
+        if (truck == null || truck.phase != TruckPhase.Falling || DodgeTruck + Expects <= 0f) return false;
+        if (!Seen(ref _truck, truck, ref _dashIn, DodgeTruck + Expects, TruckReaction) || !free) return false;
         float off = (float)(me.position.x - truck.x), wall = (float)DemonicsPhysics.ARENA_HALF_WIDTH - 2f;
         if (Mathf.Abs(off) > truck.move.width / 2f + 11f) return false; // it won't hit here
         if (me.state == "Crouch")

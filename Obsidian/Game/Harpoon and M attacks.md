@@ -10,19 +10,21 @@ M is the button for attacks that cost **health**. The direction held at that mom
 
 | Input | Attack | Costs | Does | Cooldown |
 |---|---|---|---|---|
-| forward + M | Harpoon | 15% of *current* health | 100 damage, pulls him here | 1.5 s |
-| M alone | Vine Trap | 15% of *full* health (1500) | holds him 1.5 s, no damage | 3 s |
-| back + M | Truck | a third of *full* health (3333) | a quarter of his full health (2500) | 6 s |
+| forward + M | Harpoon | 4% of full health (400) | 450 damage, pulls him here | 1.5 s |
+| M alone | Vine Trap | 3% of full health (300) | holds him 1.5 s, no damage | 3 s |
+| back + M | Truck | 14% of full health (1400) | 30% of his full health (3000) | 8 s |
+
+None ever costs more than 30% of what he has left, so he can use them until the last point.
 
 - **Free:** down, up and all diagonals. They do nothing.
 - Forward and back go by where the opponent *is*, not by where the fighter looks, so they stay right after changing sides.
 - M alone waits 3 frames whether a forward or back still comes (nobody presses two keys in the same instant). That wait is part of the vines' 12 frames.
 - Always paid on pressing: hit, miss, blocked or interrupted. He must have more health than it costs, else "NOT ENOUGH HEALTH" and nothing happens. Too early: "HARPOON / VINES / TRUCK NOT READY".
-- Harpoon > Vines (even while he is still being pulled) > Truck is a real combo. It costs 6333 health and does about 2600. Afterwards nothing goes again.
+- Harpoon > Vines (even while he is still being pulled) > Truck is a real combo. It costs 2100 health and does about 3470. Afterwards nothing goes again.
 - No endless stun: vines need 180 frames, the harpoon 120, in which he is free and out of the combo.
 
 ## Harpoon
-- 15% of the health he has at that moment, paid on throwing, hit or miss. It never knocks him out; with one point left it is refused.
+- Paid on throwing, hit or miss. It never knocks him out; with one point left it is refused.
 - Goes through every block, and hooks out of attacks and hits. Passes over someone knocked down or getting up.
 - Can be jumped over. Catches him in the air if it touches him, and pulls him to the floor.
 - On the hook he can't move, block or burst. The first hit frees him into a normal combo.
@@ -34,9 +36,9 @@ M is the button for attacks that cost **health**. The direction held at that mom
 | Wind-up | 20 frames |
 | Speed / range | 360 / 200 |
 | Open after a miss | 34 frames |
-| Damage | 100 (can't knock out) |
+| Damage | 450 (can't knock out) |
 | Pull | 10 to 24 frames, to 24 units |
-| Held after the pull | 42 frames; the thrower is free after 4 |
+| Held after the pull | 50 frames; the thrower is free after 4 |
 | Same enemy again | 120 frames after he is free |
 | Cooldown | 1.5 s |
 
@@ -53,13 +55,13 @@ All in `Assets/Powers/Harpoon.asset`.
 ## Truck
 - 20 frames cast with a red circle and light that follow him; then the spot stays and it falls 28 frames. It lands about 0.8 s after the button; the caster can move after 0.6 s.
 - 46 units wide, about 2.5 fighters. A dash gets out from under it; walking does not.
-- Overhead: blocked standing it does 625, a crouching block does not help. A block never lets it knock out.
-- Exactly 2500 whatever his defense or the combo; breaks super armor; knocks down.
+- Overhead: blocked standing it does 750, a crouching block does not help. A block never lets it knock out.
+- Exactly 3000 whatever his defense or the combo; breaks super armor; knocks down.
 - Hit the caster before it drops: called off. After that it falls anyway.
 - The wreck has no body. It stands behind the fighters for 20 frames and falls apart in 26.
 
 Numbers: `Assets/Powers/VineTrap.asset`, `Truck.asset`. Bots use neither; the second one answers them, see [Opponents](Opponents.md).
 
-**Harpoon tip against the second bot:** block his fireball, then throw. Of 14 such throws, 7 hooked and 7 were jumped over. Throwing blindly mostly fails.
+**Harpoon tip against the second bot:** throw it when he guards, or after blocking his fireball. One after the other he sees coming.
 
 Related: [How to add an M attack](../Code/How%20to%20add%20an%20M%20attack.md), [Opponents](Opponents.md), [Decisions](../Log/Decisions.md)

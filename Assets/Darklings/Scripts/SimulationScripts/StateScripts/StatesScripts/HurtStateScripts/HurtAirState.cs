@@ -115,10 +115,8 @@ public class HurtAirState : HurtParentState
     protected override void Knockback(PlayerNetwork player)
     {
         DemonFloat ratio = (DemonFloat)player.knockback / (DemonFloat)player.attackHurtNetwork.knockbackDuration;
-        DemonFloat distance = player.pushbackEnd.x - player.pushbackStart.x;
         DemonFloat nextX = DemonFloat.Lerp(player.pushbackStart.x, player.pushbackEnd.x, ratio);
-        DemonFloat baseY = DemonFloat.Lerp(player.pushbackStart.y, player.pushbackEnd.y, (nextX - player.pushbackStart.x) / distance);
-        DemonFloat arc = player.attackHurtNetwork.knockbackArc * (nextX - player.pushbackStart.x) * (nextX - player.pushbackEnd.x) / ((-0.25f) * distance * distance);
+        DemonFloat height = PushHeight(player, ratio, nextX, player.attackHurtNetwork.knockbackArc);
         DemonVector2 nextPosition = DemonVector2.Zero;
         if (player.attackHurtNetwork.knockbackArc == 0 || player.attackHurtNetwork.softKnockdown)
         {
@@ -126,7 +124,7 @@ public class HurtAirState : HurtParentState
         }
         else
         {
-            nextPosition = new DemonVector2(nextX, baseY + arc);
+            nextPosition = new DemonVector2(nextX, height);
         }
         player.position = nextPosition;
         if (player.position.x >= DemonicsPhysics.WALL_RIGHT_POINT)

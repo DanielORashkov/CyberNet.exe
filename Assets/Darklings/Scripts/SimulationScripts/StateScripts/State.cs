@@ -96,6 +96,20 @@ public class State
         DemonFloat rest = (DemonFloat)1 - time;
         return (DemonFloat)1 - rest * rest;
     }
+    /// <summary>
+    /// CyberNet: how high he is on the way he is pushed, after this share of the time, at this x: the line from the start to the
+    /// end, and the arc of the hit on top. A push may also go nowhere (both hit each other in the corner, and the attack that
+    /// pushes him back has no force): then the height comes from the time. Dividing by that distance stopped the whole fight.
+    /// </summary>
+    protected static DemonFloat PushHeight(PlayerNetwork player, DemonFloat ratio, DemonFloat nextX, int arcHeight)
+    {
+        DemonFloat distance = player.pushbackEnd.x - player.pushbackStart.x;
+        DemonFloat below = (-0.25f) * distance * distance;
+        if (distance == (DemonFloat)0 || below == (DemonFloat)0)
+            return DemonFloat.Lerp(player.pushbackStart.y, player.pushbackEnd.y, ratio) + (DemonFloat)(4 * arcHeight) * ratio * ((DemonFloat)1 - ratio);
+        DemonFloat baseY = DemonFloat.Lerp(player.pushbackStart.y, player.pushbackEnd.y, (nextX - player.pushbackStart.x) / distance);
+        return baseY + arcHeight * (nextX - player.pushbackStart.x) * (nextX - player.pushbackEnd.x) / below;
+    }
     public static AttackNetwork SetAttack(InputEnum input, AttackSO attack)
     {
         AttackNetwork attackNetwork = new AttackNetwork()

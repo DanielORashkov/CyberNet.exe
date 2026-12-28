@@ -23,13 +23,18 @@ public abstract class HealthPower : PowerItem
     [Range(0f, 0.9f)][SerializeField] private float _healthCost = 0.15f;
     [Tooltip("Whether that is a share of the health he has left, or of his full health.")]
     [SerializeField] private CostOf _costOf = CostOf.TheHealthHeHas;
+    [Tooltip("But never more than this share of the health he has left. So he can still use it when he is nearly beaten, and pays less then.")]
+    [Range(0.01f, 1f)][SerializeField] private float _atMostOfWhatHeHas = 1f;
 
     /// <summary>What he is told while it can't be used yet.</summary>
     public abstract string NotReady { get; }
 
     /// <summary>What it costs him now (at least one point).</summary>
-    public int CostFor(PlayerNetwork me) =>
-        Mathf.Max(1, Mathf.RoundToInt((_costOf == CostOf.HisFullHealth ? me.playerStats.maxHealth : me.health) * _healthCost));
+    public int CostFor(PlayerNetwork me)
+    {
+        float cost = (_costOf == CostOf.HisFullHealth ? me.playerStats.maxHealth : me.health) * _healthCost;
+        return Mathf.Max(1, Mathf.RoundToInt(Mathf.Min(cost, me.health * _atMostOfWhatHeHas)));
+    }
 
     public bool CanPay(PlayerNetwork me) => me != null && me.health > CostFor(me);
 

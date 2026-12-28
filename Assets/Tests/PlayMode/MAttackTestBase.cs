@@ -11,6 +11,11 @@ public abstract class MAttackTestBase : FightTestBase
     /// <summary>The signs shown when an attack could not be used.</summary>
     protected readonly List<string> _refused = new List<string>();
 
+    /// <summary>What they cost: this share of full health, but never more than 30 percent of what he has left.</summary>
+    protected const float HookShare = 0.04f, VineShare = 0.03f, TruckShare = 0.14f, AtMostOfWhatHeHas = 0.3f;
+
+    protected static int Price(float share, int health) => Mathf.Max(1, Mathf.RoundToInt(Mathf.Min(10000 * share, health * AtMostOfWhatHeHas)));
+
     /// <summary>The key that goes towards him, and the one away from him.</summary>
     protected Key Forward => _foe.position.x > _me.position.x ? Key.D : Key.A;
     protected Key Back => _foe.position.x > _me.position.x ? Key.A : Key.D;

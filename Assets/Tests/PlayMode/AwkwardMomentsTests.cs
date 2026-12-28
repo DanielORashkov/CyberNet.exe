@@ -37,6 +37,29 @@ public class AwkwardMomentsTests : FightTestBase
         }
     }
 
+    /// <summary>
+    /// Both hit each other while one has his back to the wall. The other one is then pushed back by the hit that he gave: if
+    /// that one doesn't push, he goes nowhere. That stopped the whole fight for good (a division by the distance).
+    /// </summary>
+    [UnityTest]
+    public IEnumerator BothAreHitAtTheWall_ByAHitThatDoesNotPush_TheFightGoesOn([Values(1, -1)] int facing, [Values(0, 1, 2)] int later, [Values(0, 7)] int arc)
+    {
+        AttackNetwork pushes = State.SetAttack(InputEnum.Medium, _foe.playerStats.m5M), stays = State.SetAttack(InputEnum.Medium, _me.playerStats.m5M);
+        pushes.knockbackArc = arc;
+        stays.knockbackForce = (DemonFloat)0;
+        yield return Ready(Close);
+        DemonFloat wall = facing > 0 ? DemonicsPhysics.WALL_RIGHT_POINT : DemonicsPhysics.WALL_LEFT_POINT;
+        _foe.position = new DemonVector2(wall, DemonicsPhysics.GROUND_POINT);
+        _me.position = new DemonVector2(wall - (DemonFloat)(Close * facing), DemonicsPhysics.GROUND_POINT);
+        yield return Frames(4);
+        ExternalHits.Queue(_me, pushes, _me.position);
+        yield return Frames(later);
+        ExternalHits.Queue(_foe, stays, _foe.position);
+        yield return Until(() => _me.state is "Hurt" or "HurtAir" && _foe.state == "Hurt", "Both are hit", 12);
+        yield return Until(() => _me.state == "Idle" && _foe.state == "Idle", "Both stand again", 300);
+        yield return BothCanAct("After it");
+    }
+
     /// <summary>Both attack in the next fight frame when told to.</summary>
     private IEnumerator BothCanAct(string what)
     {

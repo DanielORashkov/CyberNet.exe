@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Harpoon
   m_EditorClassIdentifier: 
   _displayName: Harpoon
-  _description: Forward + M (on a phone the stick towards him and AI). Flies across almost the whole stage, goes through block, hooks the opponent and drags him close. While he hangs on it he can't block. Costs 15 percent of the health he has left.
+  _description: Forward + M (on a phone the stick towards him and AI). Flies across almost the whole stage, goes through block, hooks the opponent and drags him close. While he hangs on it he can't block. Costs 4 percent of full health, but never more than 30 percent of what he has left.
   _icon: {fileID: 0}
   _motion: 2
   _cooldown: 1.5
-  _healthCost: 0.15
-  _costOf: 0
+  _healthCost: 0.04
+  _costOf: 1
+  _atMostOfWhatHeHas: 0.3
   _move:
     windUp: 20
     speed: 360
@@ -26,13 +27,13 @@ MonoBehaviour:
     hand: {x: 13, y: 17}
     thickness: 7
     missRecovery: 34
-    damage: 100
+    damage: 450
     hitstop: 11
     shake: {x: 22, y: 0.16}
     pullFrames: {x: 10, y: 24}
     pullTo: 24
     recovery: 4
-    hold: 42
+    hold: 50
     hookAgainAfter: 120
   _looks:
     glow: {r: 1, g: 0.16, b: 0.12, a: 1}

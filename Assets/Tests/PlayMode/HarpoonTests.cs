@@ -18,7 +18,7 @@ public class HarpoonTests : MAttackTestBase
     private HarpoonMove Move => _harpoon.Move;
     private int Full => _me.playerStats.maxHealth;
     /// <summary>What is left of full health after one throw.</summary>
-    private int AfterOne => Full - Mathf.RoundToInt(Full * 0.15f);
+    private int AfterOne => Full - Price(HookShare, Full);
 
     [UnitySetUp]
     public IEnumerator FindTheHarpoon()
@@ -70,15 +70,15 @@ public class HarpoonTests : MAttackTestBase
 
     // ---------------------------------------------------------------- the cost
 
-    /// <summary>15 percent of the health he has then, not of his full health.</summary>
+    /// <summary>4 percent of full health. With little left it is less: never more than 30 percent of what he has then.</summary>
     [UnityTest]
-    public IEnumerator ItCosts15PercentOfTheHealthHeHas_AndTheBarShowsItAtOnce([Values(10000, 6000, 2500, 1000, 7)] int before)
+    public IEnumerator ItCosts4Percent_ButAtMost30PercentOfWhatHeHas_AndTheBarShowsItAtOnce([Values(10000, 6000, 2500, 1000, 7)] int before)
     {
         yield return Get(FarAway);
         CyberNetBattleLoader battle = Object.FindAnyObjectByType<CyberNetBattleLoader>();
         _me.health = _me.healthRecoverable = before;
         yield return Frames(2);
-        int after = before - Mathf.RoundToInt(before * 0.15f);
+        int after = before - Price(HookShare, before);
         yield return PressM();
         Assert.AreEqual(Harpooning, _me.state, "It can be thrown with any health like this");
         Assert.AreEqual(after, _me.health, "The cost");
@@ -653,7 +653,7 @@ public class HarpoonTests : MAttackTestBase
     {
         Assert.AreEqual(0f, BotLevel.First.harpoonJumpChance);
         Assert.AreEqual(0f, new BotLevel().harpoonJumpChance, "A fight on its own");
-        Assert.That(BotLevel.Second.harpoonJumpChance, Is.InRange(0.2f, 0.6f));
+        Assert.That(BotLevel.Second.harpoonJumpChance, Is.InRange(0.01f, 0.3f), "One at the right moment should mostly land");
     }
 
     /// <summary>Both levels fight for a while: they never throw it.</summary>

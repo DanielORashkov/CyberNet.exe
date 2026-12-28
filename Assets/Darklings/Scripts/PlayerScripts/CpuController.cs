@@ -38,6 +38,18 @@ public class CpuController : BaseController
     /// <summary>The attack (PlayerNetwork.statesEntered) it has made up its mind about, and the fight frames until it blocks it; -1 = it does not.</summary>
     private int _sawAttack = -1, _blockIn = -1;
     private bool _blocking;
+    /// <summary>Chance that it guards first when it can act again after a hit, instead of hitting back at once. 0 = never.</summary>
+    public float GuardAfterHit { get => _guardAfterHit; set => _guardAfterHit = Mathf.Clamp01(value); }
+    /// <summary>It learns: this much is added to that chance, and to BlockChance, for every time in a row it has seen the same attack.</summary>
+    public float GuardPerRepeat { get => _guardPerRepeat; set => _guardPerRepeat = Mathf.Clamp01(value); }
+    /// <summary>Fight frames it guards then (at random from x to y).</summary>
+    public Vector2Int GuardFrames { get; set; } = new Vector2Int(16, 30);
+    /// <summary>Share of those guards that are low. A low guard stops everything but an overhead, a high one everything but a low attack; a throw or the harpoon beats both.</summary>
+    private const float LowGuards = 0.7f;
+    private float _guardAfterHit, _guardPerRepeat;
+    private string _lastAttack = "";
+    private int _countedAttack = -1, _repeats, _guardFor;
+    private bool _wasHit, _guardLow;
 
     /// <summary>
     /// CyberNet: what the CPU does besides walking and its normals, from the level (BotAbilities: breaking a throw, the powers).
@@ -75,7 +87,8 @@ public class CpuController : BaseController
                     _burstDecided = false; // the next combo is a new decision, also when a power takes this frame and he is hit right after it
                 if (Abilities != null && Abilities())
                     return;
-                if (Block())
+                Learn();
+                if (Block() || Guard())
                 {
                     TryPsychicBurst();
                     return;
@@ -103,6 +116,8 @@ public class CpuController : BaseController
             return;
         _reset = true;
         _blocking = false;
+        _wasHit = false;
+        _guardFor = _repeats = 0;
         InputDirection = Vector2Int.zero;
         LetGoOfButtons();
         NetworkInput.HoldDirection(_player.IsPlayerOne, Vector2Int.zero); // until it thinks again
@@ -133,6 +148,16 @@ public class CpuController : BaseController
         }
     }
 
+    /// <summary>CyberNet: counts how often in a row the opponent has used the same normal attack.</summary>
+    private void Learn()
+    {
+        PlayerNetwork foe = _guardPerRepeat > 0f ? Fighter()?.otherPlayer : null;
+        if (foe == null || foe.state != "Attack" || _countedAttack == foe.statesEntered) return;
+        _countedAttack = foe.statesEntered;
+        _repeats = foe.attackNetwork.name == _lastAttack ? _repeats + 1 : 0;
+        _lastAttack = foe.attackNetwork.name;
+    }
+
     /// <summary>
     /// CyberNet: it sees an attack coming and holds back, low against a low one, until the attack is over. It decides once
     /// for every attack, and takes a moment to see it, so a quick one still gets through. While it is already blocking it
@@ -140,7 +165,8 @@ public class CpuController : BaseController
     /// </summary>
     private bool Block()
     {
-        PlayerNetwork me = _blockChance > 0f ? Fighter() : null, foe = me?.otherPlayer;
+        float chance = _blockChance + _guardPerRepeat * _repeats;
+        PlayerNetwork me = chance > 0f || _blocking ? Fighter() : null, foe = me?.otherPlayer;
         bool guard = me != null && me.state is "Block" or "BlockLow";
         bool threat = foe != null && foe.state == "Attack" && Mathf.Abs((float)(foe.position.x - me.position.x)) <= BlockDistance;
         if (threat && (guard || me.state is "Idle" or "Walk" or "Crouch"))
@@ -148,7 +174,7 @@ public class CpuController : BaseController
             if (_sawAttack != foe.statesEntered)
             {
                 _sawAttack = foe.statesEntered;
-                _blockIn = guard ? 0 : Random.value < _blockChance ? Random.Range(BlockReaction.x, BlockReaction.y + 1) : -1;
+                _blockIn = guard ? 0 : Random.value < chance ? Random.Range(BlockReaction.x, BlockReaction.y + 1) : -1;
             }
             if (_blockIn == 0)
             {
@@ -165,6 +191,39 @@ public class CpuController : BaseController
         _blocking = false;
         NetworkInput.HoldDirection(_player.IsPlayerOne, Vector2Int.zero);
         _movementTimer = _attackTimer = 0f; // and now it is its turn
+        return false;
+    }
+
+    /// <summary>
+    /// CyberNet: out of a hit it does not always hit back at once, it may wait in its guard for a moment, and it does so more and
+    /// more often against someone who only knows one attack. True = it holds its guard, so it neither walks nor attacks.
+    /// </summary>
+    private bool Guard()
+    {
+        PlayerNetwork me = _guardAfterHit > 0f || _guardPerRepeat > 0f ? Fighter() : null, foe = me?.otherPlayer;
+        if (foe == null) return false;
+        bool free = me.state is "Idle" or "Walk" or "Crouch";
+        if (me.state is "Hurt" or "HurtAir" or "WakeUp") _wasHit = true;
+        else if (_wasHit && free)
+        {
+            _wasHit = false;
+            if (Random.value < _guardAfterHit + _guardPerRepeat * _repeats)
+            {
+                _guardFor = Random.Range(GuardFrames.x, GuardFrames.y + 1);
+                _guardLow = Random.value < LowGuards;
+                NetworkInput.HoldDirection(_player.IsPlayerOne, Vector2Int.zero); // the new direction has to be a new press
+            }
+        }
+        if (_guardFor <= 0) return false;
+        _guardFor--;
+        if (_guardFor > 0 && free)
+        {
+            NetworkInput.HoldDirection(_player.IsPlayerOne, new Vector2Int(-me.flip, _guardLow ? -1 : 0));
+            return true;
+        }
+        _guardFor = 0;
+        NetworkInput.HoldDirection(_player.IsPlayerOne, Vector2Int.zero);
+        _movementTimer = 0f;
         return false;
     }
 

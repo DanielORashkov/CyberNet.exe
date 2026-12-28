@@ -15,6 +15,8 @@ Only when the user says so ("put it online").
 5. Compare the sha256 of `WebGL.wasm.unityweb` and `WebGL.data.unityweb` at the public address with the local files. GitHub usually switches within a minute or two; caches last up to 10 minutes.
 6. Play it from the public link.
 
+**The examples** (`Assets/Examples`, only on the git branch `examples`) are published on `gh-pages` too, in the folder `examples`: build them with `ExamplesBuild.Web` (output `Builds/ExamplesWeb`) and replace only that folder. Publishing the game replaces everything else and leaves that folder alone.
+
 The web template is `Assets/WebGLTemplates/CyberNet` (its own start screen for phones).
 
 Related: [Testing](Testing.md), [Rules from the user](Rules%20from%20the%20user.md), [Current state](../Log/Current%20state.md)

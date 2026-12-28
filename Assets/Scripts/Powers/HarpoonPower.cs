@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The harpoon: forward (towards the opponent) held, and M (on a phone the stick and AI). It flies across almost the whole stage, can't be blocked, hooks
 /// the opponent and drags him close, where he hangs for a moment and can't block (HarpoonState, HookedState).
-/// It costs a share of the health he has at that moment (HealthPower): the less he has left, the less it costs.
+/// It costs a share of his full health, but never more than a share of what he has left (HealthPower).
 /// The same opponent can't be hooked again until he has been free for a while, so one harpoon can't lead into the next.
 /// In flight and in the pull it cuts through the opponent's fireballs (Fireball.CutByHarpoon); in the wind-up they stop him like any hit.
 /// Only the player throws it; the CPU can jump over it (HarpoonDodge).

@@ -62,6 +62,17 @@ public class BotAbilities : MonoBehaviour
     public HarpoonDodge Harpoons { get; } = new HarpoonDodge();
     /// <summary>What it does about the player's vines and trucks. As it is here: nothing.</summary>
     public CastDefense Casts { get; } = new CastDefense();
+    /// <summary>
+    /// How much more likely it is to get away from an attack on M for every other one the player has used shortly before. So one
+    /// at the right moment lands, and one after the other is seen coming. 0 = it never expects them.
+    /// </summary>
+    public float ExpectPerUse { get; set; }
+    /// <summary>Seconds until it has forgotten one of them.</summary>
+    public const float ForgetsAfter = 4f;
+    /// <summary>What is added to its chances now.</summary>
+    public float Expects { get; private set; }
+    private float _uses;
+    private object _lastHarpoon, _lastVines, _lastTruck;
     public PowerUser User => _user;
     public float ThrowBreakChance { get => _throwBreakChance; set => _throwBreakChance = Mathf.Clamp01(value); }
     public float UseChance { get => _useChance; set => _useChance = Mathf.Clamp01(value); }
@@ -122,9 +133,11 @@ public class BotAbilities : MonoBehaviour
         {
             _lookIn = -1; // a new round: wait a moment before the first look
             _grab = -1;
+            _uses = 0f;
             StopDefending();
             return false;
         }
+        Expect(me.otherPlayer);
         if (me.state == "Grabbed")
         {
             StopDefending();
@@ -141,6 +154,21 @@ public class BotAbilities : MonoBehaviour
         if (!_user.CanAct()) return false; // it looks as soon as it is free again
         _lookIn = Frames(Random.Range(_thinkEvery.x, _thinkEvery.y));
         return Chance(_useChance) && UsePower(me, me.otherPlayer);
+    }
+
+    /// <summary>Counts the attacks on M the player has used lately, and tells the defenses. The one that comes now doesn't count yet.</summary>
+    private void Expect(PlayerNetwork foe)
+    {
+        _uses = Mathf.Max(0f, _uses - 1f / (ForgetsAfter * FightTiming.FramesPerSecond));
+        if (foe.harpoon != _lastHarpoon && foe.harpoon != null || foe.vines != _lastVines && foe.vines != null || foe.truck != _lastTruck && foe.truck != null)
+        {
+            Expects = ExpectPerUse * _uses;
+            _uses++;
+        }
+        _lastHarpoon = foe.harpoon;
+        _lastVines = foe.vines;
+        _lastTruck = foe.truck;
+        Harpoons.Expects = Casts.Expects = Expects;
     }
 
     /// <summary>Once per throw it decides whether to break it, and when. Then it presses throw in time.</summary>
