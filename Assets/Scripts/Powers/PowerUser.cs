@@ -373,7 +373,6 @@ public class PowerUser : MonoBehaviour
             RememberSpecial(item, button);
             CancelDarklingsButton(button);
             Motion.Clear();
-            if (_skin != null) _skin.ShowAction(button == AttackButton.Harpoon ? item.DisplayName : $"{item.DisplayName} ({button})", 0.5f);
             OnPowerUsed?.Invoke(item, button);
             return true;
         }

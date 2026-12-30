@@ -20,7 +20,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 /// No key ever stays down: a finger that slides off its button lets go of it, and everything is let go of when the tab, the
 /// phone's position or the part of the game changes. Whatever finger is still on the glass then has to land again.
 ///
-/// This class only knows what is pressed. TouchView draws the controls, TouchHud the bars, TouchFightCamera and
+/// This class only knows what is pressed. TouchView draws the controls, FightHud the bars, TouchFightCamera and
 /// TouchLevelCamera frame the picture above them and TouchMenus makes the menus big enough for fingers.
 /// </summary>
 [DefaultExecutionOrder(-7000)] // before everything that asks what is pressed or shown in this frame
@@ -96,7 +96,6 @@ public class TouchControls : MonoBehaviour
         Instance = this;
         Page = TouchPage.Read();
         gameObject.AddComponent<TouchView>();
-        gameObject.AddComponent<TouchHud>();
         gameObject.AddComponent<TouchLevelCamera>();
         gameObject.AddComponent<TouchMenus>();
         _blocker = gameObject.AddComponent<TouchBlocker>();

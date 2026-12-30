@@ -1,6 +1,6 @@
 ---
 title: "Decisions"
-date: 2026-12-28
+date: 2026-12-30
 tags: [cybernet, log, decisions]
 ---
 
@@ -31,5 +31,11 @@ tags: [cybernet, log, decisions]
 | 2026-12-28 | None costs more than 30% of the health he has left | usable until the end, cheaper when nearly beaten | commit `fb41b87` |
 | 2026-12-28 | Bots expect M when it comes again and again, and guard more against a repeated normal attack | M at the right moment should win, pressing it again and again should not | commit `fb41b87` |
 | 2026-12-28 | Second bot hardly beatable without M | the attacks on M should matter | commit `fb41b87` |
+| 2026-12-30 | Truck falls nose first instead of on its wheels | user's wish | user |
+| 2026-12-30 | It is drawn bigger for that (46 x 67 instead of 46 x 32); what it hits, damage and timing stay | it should look as wide as it hits | Claude |
+| 2026-12-30 | No text above the characters | user's wish; the letters were left from testing | user |
+| 2026-12-30 | Icons on the phone's buttons, with a short word below each | user's wish; a picture alone can be read wrongly | user, words by Claude |
+| 2026-12-30 | One drawing of the bars for computer and phone, in the colours of the city; pink = player, cyan = opponent | the Darklings bars didn't fit the game | Claude |
+| 2026-12-30 | The AI button shows the attack that would come out | three attacks on one button could not be guessed | Claude |
 
 Related: [Project history](Project%20history.md), [Harpoon and M attacks](../Game/Harpoon%20and%20M%20attacks.md)

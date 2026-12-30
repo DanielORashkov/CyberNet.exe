@@ -13,9 +13,20 @@ MonoBehaviour:
   m_Name: TouchLook
   m_EditorClassIdentifier: 
   font: {fileID: 11400000, guid: a39c98d998a271b4d91a89be472ed33f, type: 2}
-  fill: {r: 0, g: 0, b: 0, a: 0.6}
-  line: {r: 1, g: 1, b: 1, a: 1}
-  off: {r: 0.62, g: 0.62, b: 0.62, a: 1}
+  fill: {r: 0.065, g: 0.045, b: 0.16, a: 0.78}
+  line: {r: 0.93, g: 0.9, b: 1, a: 1}
+  off: {r: 0.47, g: 0.43, b: 0.6, a: 1}
   pressed: {r: 0.894, g: 0, b: 0.486, a: 1}
   super: {r: 0.576, g: 0, b: 1, a: 1}
-  empty: {r: 0.27, g: 0.27, b: 0.27, a: 1}
+  empty: {r: 0.09, g: 0.06, b: 0.19, a: 0.88}
+  playerOne: {r: 1, g: 0.25, b: 0.58, a: 1}
+  playerTwo: {r: 0.3, g: 0.88, b: 0.93, a: 1}
+  health: {r: 0.2, g: 0.93, b: 0.62, a: 1}
+  healthLow: {r: 1, g: 0.55, b: 0.18, a: 1}
+  lost: {r: 1, g: 0.93, b: 0.95, a: 1}
+  burst: {r: 1, g: 0.83, b: 0.2, a: 1}
+  danger: {r: 1, g: 0.3, b: 0.3, a: 1}
+  light: {r: 0.4, g: 0.87, b: 1, a: 1}
+  medium: {r: 1, g: 0.84, b: 0.38, a: 1}
+  heavy: {r: 1, g: 0.48, b: 0.42, a: 1}
+  panel: {r: 0.055, g: 0.04, b: 0.13, a: 0.97}

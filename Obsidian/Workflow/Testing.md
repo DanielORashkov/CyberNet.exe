@@ -18,7 +18,7 @@ PlayMode tests are in `Assets/Tests/PlayMode`. Fight tests derive from `FightTes
 Quick check first: compile with Unity's own `csc.dll` outside the editor. It takes seconds.
 
 ## Known failures
-53 tests are known to fail (the same ones on 2026-12-28; full names in `TESTING.md` in the project root). They failed before the attacks on M too, so they are not regressions:
+48 tests are known to fail (53 until 2026-12-28, five were about the old bars at the top; full names in `TESTING.md` in the project root). They failed before the attacks on M too, so they are not regressions:
 
 | Class | Failing |
 |---|---|

@@ -25,6 +25,7 @@ Claude's memory of the CyberNet.exe project. Start here, then open only the note
 - [Harpoon and M attacks](Game/Harpoon%20and%20M%20attacks.md): before adding or changing an attack on M
 - [Opponents](Game/Opponents.md): for bot difficulty and behaviour
 - [Level and rounds](Game/Level%20and%20rounds.md): for the platformer, fight order and score
+- [Bars and buttons](Game/Bars%20and%20buttons.md): before changing anything drawn over the picture: bars, icons, menus, colours
 
 ## Code
 - [Code map](Code/Code%20map.md): to find where something lives

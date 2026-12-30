@@ -82,13 +82,14 @@ public class TouchLayoutTests
         var bars = new Dictionary<string, Rect>
         {
             ["health 1"] = layout.HealthOne, ["health 2"] = layout.HealthTwo, ["burst 1"] = layout.BurstOne, ["burst 2"] = layout.BurstTwo,
-            ["super 1"] = layout.SuperOne, ["super 2"] = layout.SuperTwo, ["clock"] = layout.Clock, ["wins"] = layout.Wins,
+            ["super 1"] = layout.SuperOne, ["super 2"] = layout.SuperTwo, ["clock"] = layout.Clock,
+            ["face 1"] = layout.FaceOne, ["face 2"] = layout.FaceTwo, ["wins 1"] = layout.WinsOne, ["wins 2"] = layout.WinsTwo,
         };
         foreach (KeyValuePair<string, Rect> bar in bars)
         {
             Assert.IsFalse(fighters.Overlaps(bar.Value), $"The {bar.Key} bar covers the fighters");
             AssertInside(free, bar.Value, bar.Key);
-            Assert.GreaterOrEqual(bar.Value.width, bar.Key.StartsWith("wins") ? 20f : 40f, $"{bar.Key} is too narrow");
+            Assert.GreaterOrEqual(bar.Value.width, bar.Key.StartsWith("wins") ? 10f : bar.Key.StartsWith("face") ? 28f : 40f, $"{bar.Key} is too narrow");
             Assert.GreaterOrEqual(bar.Value.height, 11f, $"{bar.Key} is too thin");
             foreach (KeyValuePair<TouchButton, Rect> button in layout.Buttons)
                 Assert.IsFalse(button.Value.Overlaps(bar.Value), $"{button.Key} covers {bar.Key}");

@@ -219,7 +219,9 @@ public class TouchFightTests : FightTestBase
         foreach (TMPro.TextMeshProUGUI text in Controls.GetComponentsInChildren<TMPro.TextMeshProUGUI>())
             if (text.text == "AI") label = text;
         Assert.IsNotNull(label, "No button says AI");
-        Color on = label.color;
+        // Its picture goes grey while the attack can't be used.
+        UnityEngine.UI.RawImage picture = label.transform.parent.parent.GetComponentInChildren<UnityEngine.UI.RawImage>();
+        Color on = picture.color;
         int health = _me.health;
         _fingers.Stick(6);
         _fingers.Down(2, TouchButton.Harpoon);
@@ -236,7 +238,7 @@ public class TouchFightTests : FightTestBase
         string why = null;
         _user.OnPowerRefused += (_, reason) => why = reason;
         yield return Frames(2);
-        Assert.AreNotEqual(on, label.color, "The button should be dark");
+        Assert.AreNotEqual(on, picture.color, "The button should be dark");
         _fingers.Stick(6);
         _fingers.Down(2, TouchButton.Harpoon);
         yield return Frames(2);

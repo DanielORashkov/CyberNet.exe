@@ -1,9 +1,8 @@
 using Cinemachine;
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
-/// Keeps both fighters in the picture, below the health bars and the round clock, while one of them flies through a big launch
+/// Keeps both fighters in the picture, below the bars at the top, while one of them flies through a big launch
 /// (AttackSO.bigLaunch). The Darklings camera follows the middle of the two, so on its own it leaves the one on the
 /// ground behind from a height of about 60. This shifts it and pulls it back just as far as needed, and never
 /// so far that the top of the background shows. Every other move keeps the camera exactly as it was, except for the
@@ -20,21 +19,20 @@ public class LaunchCamera : CinemachineExtension
     private const int FramesAhead = 2;
 
     private float _fighterTop = 36f, _backgroundTop = float.MaxValue;
-    private Image[] _hud = System.Array.Empty<Image>();
+    private FightHud _hud;
     private PlayerNetwork _launched;
     private Vector3 _offset;
     private float _weight;
-    private readonly Vector3[] _corners = new Vector3[4];
 
     /// <summary>Where the HUD at the top ends, as a share of the screen height. Set it to frame for another screen shape (tests).</summary>
     public float? HudBottomOverride { get; set; }
     /// <summary>It is moving the camera right now.</summary>
     public bool IsFraming => _launched != null;
 
-    /// <param name="fighterTop">Height of a fighter with the label above his head.</param>
+    /// <param name="fighterTop">Height of a fighter, with some room above his head.</param>
     /// <param name="backgroundTop">Where the background art ends (battle units).</param>
-    /// <param name="hud">What is at the top of the screen: the fighters stay below all of it.</param>
-    public void Init(float fighterTop, float backgroundTop, params Image[] hud)
+    /// <param name="hud">The bars at the top of the screen: the fighters stay below them.</param>
+    public void Init(float fighterTop, float backgroundTop, FightHud hud)
     {
         _fighterTop = fighterTop;
         _backgroundTop = backgroundTop;
@@ -45,22 +43,7 @@ public class LaunchCamera : CinemachineExtension
     public float HudBottom()
     {
         if (HudBottomOverride.HasValue) return HudBottomOverride.Value;
-        float bottom = 1f;
-        foreach (Image piece in _hud)
-            if (piece != null && piece.canvas != null) bottom = Mathf.Min(bottom, Bottom(piece));
-        return Mathf.Max(bottom, 0.6f);
-    }
-
-    private float Bottom(Image piece)
-    {
-        piece.rectTransform.GetWorldCorners(_corners);
-        Vector3 bottom = _corners[0], top = _corners[1];
-        // The round clock's picture is much bigger than the clock: leave out the transparent part.
-        if (piece.sprite != null && piece.type == Image.Type.Simple)
-            bottom = Vector3.Lerp(bottom, top, UnityEngine.Sprites.DataUtility.GetPadding(piece.sprite).y / piece.sprite.rect.height);
-        Canvas canvas = piece.canvas.rootCanvas;
-        if (canvas.renderMode == RenderMode.ScreenSpaceOverlay || canvas.worldCamera == null) return bottom.y / Mathf.Max(1, Screen.height); // pixels
-        return canvas.worldCamera.WorldToViewportPoint(bottom).y;
+        return Mathf.Max(_hud != null ? _hud.TopEndsAt : 1f, 0.6f);
     }
 
     protected override void PostPipelineStageCallback(CinemachineVirtualCameraBase vcam, CinemachineCore.Stage stage, ref CameraState state, float deltaTime)

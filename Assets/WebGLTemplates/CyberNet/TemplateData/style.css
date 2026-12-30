@@ -1,16 +1,23 @@
-body { padding: 0; margin: 0 }
+/* CyberNet: the page on a computer, in the colours of the game's bars and menus. (Phones: touch.css.) */
+html, body { height: 100% }
+body {
+  padding: 0; margin: 0; color: #ede6ff; background: #0d0a21;
+  background-image: linear-gradient(#0d0a21, #1b1440 62%, #3a1a52);
+  font: 900 14px/1.4 "Arial Black", "Helvetica Neue", Arial, sans-serif;
+}
 #unity-container { position: absolute }
 #unity-container.unity-desktop { left: 50%; top: 50%; transform: translate(-50%, -50%) }
 #unity-container.unity-mobile { position: fixed; width: 100%; height: 100% }
-#unity-canvas { background: {{{ BACKGROUND_COLOR }}} }
+#unity-canvas { display: block; background: #0d0a21; outline: none }
+.unity-desktop #unity-canvas { box-shadow: 0 0 0 2px #ff4094, 0 0 38px rgba(255, 64, 148, .3) }
 .unity-mobile #unity-canvas { width: 100%; height: 100% }
-#unity-loading-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none }
-#unity-logo { width: 154px; height: 130px; background: url('unity-logo-{{{ SPLASH_SCREEN_STYLE.toLowerCase() }}}.png') no-repeat center }
-#unity-progress-bar-empty { width: 141px; height: 18px; margin-top: 10px; margin-left: 6.5px; background: url('progress-bar-empty-{{{ SPLASH_SCREEN_STYLE.toLowerCase() }}}.png') no-repeat center }
-#unity-progress-bar-full { width: 0%; height: 18px; margin-top: 10px; background: url('progress-bar-full-{{{ SPLASH_SCREEN_STYLE.toLowerCase() }}}.png') no-repeat center }
-#unity-footer { position: relative }
+#unity-loading-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; text-align: center }
+#unity-logo { font-size: 30px; letter-spacing: 3px; text-transform: uppercase; white-space: nowrap }
+#unity-progress-bar-empty { box-sizing: border-box; width: 260px; height: 18px; margin: 16px auto 0; padding: 3px; border: 2px solid #ede6ff }
+#unity-progress-bar-full { width: 0%; height: 100%; background: #ff4094 }
+#unity-footer { position: relative; height: 34px; padding-top: 10px; text-transform: uppercase; letter-spacing: 1px }
 .unity-mobile #unity-footer { display: none }
-#unity-logo-title-footer { float:left; width: 102px; height: 38px; background: url('unity-logo-title-footer.png') no-repeat center }
-#unity-build-title { float: right; margin-right: 10px; line-height: 38px; font-family: arial; font-size: 18px }
-#unity-fullscreen-button { cursor:pointer; float: right; width: 38px; height: 38px; background: url('fullscreen-button.png') no-repeat center }
-#unity-warning { position: absolute; left: 50%; top: 5%; transform: translate(-50%); background: white; padding: 10px; display: none }
+#unity-build-title { float: left; line-height: 30px }
+#unity-fullscreen-button { cursor: pointer; float: right; box-sizing: border-box; height: 30px; padding: 0 14px; line-height: 26px; border: 2px solid #ede6ff; background: rgba(17, 11, 41, .8) }
+#unity-fullscreen-button:hover { background: #e4007c; border-color: #fff }
+#unity-warning { position: absolute; left: 50%; top: 5%; transform: translate(-50%); color: #000; background: white; padding: 10px; display: none }

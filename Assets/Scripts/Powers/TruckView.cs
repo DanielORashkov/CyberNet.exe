@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// What the truck looks like. First only its warning: a red circle on the floor as wide as the truck, blinking faster and
-/// faster, with light falling on it from above. It follows the opponent, stops, and the truck comes down into it with a trail.
-/// It hits the floor with dust, flying pieces and cracks, its springs give way, then it falls apart into red pieces that rise and are gone.
+/// faster, with light falling on it from above. It follows the opponent, stops, and the truck comes down into it, nose first, with a trail.
+/// It hits the floor with dust, flying pieces and cracks, its nose gives way, it stands there on its nose, then it falls apart into red pieces that rise and are gone.
 /// Once it stands it is behind the fighters, so it hides nobody.
 /// Only looks: it follows the truck in the Darklings simulation (TruckDrop) and goes away by itself, whatever ended it.
 /// </summary>
@@ -68,7 +68,6 @@ public class TruckView : MonoBehaviour
         float frames = FightClock.Main.Frames;
         _time += frames;
         if (over) _fade += frames;
-        if (me.state == TruckState.Name && _user.Skin != null) _user.Skin.ShowAction(_power.DisplayName, 0.1f);
         switch (_truck.phase)
         {
             case TruckPhase.Falling: Fall(frames); break;
@@ -109,7 +108,7 @@ public class TruckView : MonoBehaviour
 
     private void Fall(float frames)
     {
-        Place(1f, 1f, _looksLeft ? 5f : -5f); // nose first
+        Place(1f, 1f);
         _trail += frames;
         if (_trail < 2f) return;
         _trail = 0f;
@@ -122,9 +121,9 @@ public class TruckView : MonoBehaviour
     {
         if (_landed < 0f) Crash();
         _landed += frames;
-        // The springs: flat, up again, and still.
+        // The nose gives way: flat, up again, and still.
         float time = _landed / BounceFrames, bounce = time >= 1f ? 0f : Mathf.Cos(time * Mathf.PI * 2.5f) * (1f - time);
-        Place(1f + 0.12f * bounce, 1f - 0.24f * bounce, 0f);
+        Place(1f + 0.12f * bounce, 1f - 0.24f * bounce);
         if (GameSimulation.Hitstop <= 0) _body.sortingOrder = _order - 9; // behind both fighters
         Cracks(1f);
     }
@@ -133,7 +132,7 @@ public class TruckView : MonoBehaviour
     {
         if (_landed < 0f) Crash();
         float gone = Mathf.Clamp01(_truck.frame / (float)Mathf.Max(1, _power.Move.stays.y));
-        Place(1f, 1f, 0f);
+        Place(1f, 1f);
         _body.sortingOrder = _order - 9;
         _body.color = Color.Lerp(Color.white, new Color(1f, 0.35f, 0.3f, 0f), gone);
         Cracks(1f - gone);
@@ -141,7 +140,7 @@ public class TruckView : MonoBehaviour
         if (_pieces < 3f || gone > 0.8f) return;
         _pieces = 0f;
         TruckMove move = _power.Move;
-        PixelBurst.Spawn(_user, new Rect((float)_truck.x - move.width * 0.45f, (float)DemonicsPhysics.GROUND_POINT + 2f, move.width * 0.9f, move.tall * 0.85f),
+        PixelBurst.Spawn(_user, new Rect((float)_truck.x - move.width * 0.45f, (float)DemonicsPhysics.GROUND_POINT + 2f, move.width * 0.9f, Length * 0.85f),
             9, new Vector2(-0.3f, 0.3f), new Vector2(0.4f, 1.3f), -0.02f, 24f, Pixel, -8);
     }
 
@@ -183,16 +182,21 @@ public class TruckView : MonoBehaviour
         }
     }
 
-    /// <summary>The size of one of the drawing's pixels: as wide as it hits, so it never hits further than it looks.</summary>
-    private float Pixel => _drawing != null ? _power.Move.width / _drawing.rect.width : 1f;
+    /// <summary>The size of one of the drawing's pixels: on its nose it is as wide (wheels to roof) as it hits, so it never hits further than it looks.</summary>
+    private float Pixel => _drawing != null ? _power.Move.width / _drawing.rect.height : 1f;
 
-    private void Place(float wide, float tall, float tilt)
+    /// <summary>From the nose on the floor to the back end up in the air, in battle units.</summary>
+    private float Length => _drawing != null ? Pixel * _drawing.rect.width : _power.Move.tall;
+
+    /// <summary>Its nose on the point the simulation says. The drawing looks to the side, so it is turned by a quarter.</summary>
+    private void Place(float wide, float tall)
     {
         _body.enabled = _drawing != null;
         _body.flipX = _looksLeft;
-        _body.transform.position = new Vector3((float)_truck.x, (float)(DemonicsPhysics.GROUND_POINT + _truck.height), 0f);
-        _body.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
-        _body.transform.localScale = new Vector3(Pixel * wide, Pixel * tall, 1f);
+        _body.transform.position = new Vector3((float)_truck.x + (_looksLeft ? 0.5f : -0.5f) * _power.Move.width * wide,
+            (float)(DemonicsPhysics.GROUND_POINT + _truck.height) + Length * tall / 2f, 0f); // the middle of its wheels
+        _body.transform.rotation = Quaternion.Euler(0f, 0f, _looksLeft ? 90f : -90f);
+        _body.transform.localScale = new Vector3(Pixel * tall, Pixel * wide, 1f);
     }
 
     private void Flash(float frames)

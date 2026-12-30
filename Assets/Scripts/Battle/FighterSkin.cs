@@ -1,10 +1,8 @@
-using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Draws a CyberNet character sprite on top of a Darklings fighter instead of the Darklings art,
-/// plus a text label above the head with the current animation name. Hitboxes, physics and effects
-/// still come from the Darklings fighter.
+/// Draws a CyberNet character sprite on top of a Darklings fighter instead of the Darklings art. Hitboxes, physics and
+/// effects still come from the Darklings fighter.
 /// With a FighterSheet he has real frames (FighterAnimation picks them); without one he is a single drawing.
 /// How the drawing moves: FighterPose.
 /// </summary>
@@ -19,15 +17,9 @@ public class FighterSkin : MonoBehaviour
     private PlayerAnimator _animator;
     private SpriteRenderer _darklingsRenderer;
     private SpriteRenderer _skinRenderer;
-    private TextMeshPro _label;
     private Shadow _shadow;
-    private string _actionText = "";
-    private float _actionUntil = -1f;
-    private Color _labelColor, _actionColor;
-    private float _actionSize = 1f;
     private bool _spriteFacesRight;
     private float _height;
-    private float _labelGap;
     private Vector3 _spriteScale = Vector3.one;
     private Vector3 _spritePosition;
     private Vector2 _spriteCenter;
@@ -52,7 +44,7 @@ public class FighterSkin : MonoBehaviour
 
     /// <param name="sheet">His frames. Given, its first idle frame and its facing replace sprite and spriteFacesRight.</param>
     public static FighterSkin Create(Player player, Sprite sprite, Material material, bool spriteFacesRight,
-        float worldHeight, float labelFontSize, Color labelColor, FighterSheet sheet = null)
+        float worldHeight, FighterSheet sheet = null)
     {
         if (sheet != null && sheet.Standing != null)
         {
@@ -64,7 +56,7 @@ public class FighterSkin : MonoBehaviour
         // Live in the same scene as the fighter so it unloads with the battle.
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, player.gameObject.scene);
         var skin = go.AddComponent<FighterSkin>();
-        skin.Init(player, sprite, material, spriteFacesRight, worldHeight, labelFontSize, labelColor);
+        skin.Init(player, sprite, material, spriteFacesRight, worldHeight);
         if (sheet != null) go.AddComponent<FighterAnimation>().Init(skin, sheet);
         return skin;
     }
@@ -82,8 +74,7 @@ public class FighterSkin : MonoBehaviour
         return new Bounds((min + max) * 0.5f, max - min);
     }
 
-    private void Init(Player player, Sprite sprite, Material material, bool spriteFacesRight,
-        float worldHeight, float labelFontSize, Color labelColor)
+    private void Init(Player player, Sprite sprite, Material material, bool spriteFacesRight, float worldHeight)
     {
         _player = player;
         _animator = player.PlayerAnimator;
@@ -119,28 +110,6 @@ public class FighterSkin : MonoBehaviour
         _spriteScale = spriteGo.transform.localScale;
         _spritePosition = spriteGo.transform.localPosition;
 
-        // Animation-name label above the head.
-        var labelGo = new GameObject("AnimationLabel");
-        labelGo.layer = layer;
-        labelGo.transform.SetParent(transform, false);
-        _label = labelGo.AddComponent<TextMeshPro>();
-        _label.alignment = TextAlignmentOptions.Bottom;
-        _label.fontSize = labelFontSize;
-        _label.color = _labelColor = labelColor;
-        _label.outlineWidth = 0.2f;
-        _label.outlineColor = Color.black;
-        _label.textWrappingMode = TextWrappingModes.NoWrap;
-        _label.rectTransform.sizeDelta = new Vector2(worldHeight * 3f, labelFontSize * 0.2f);
-        _label.rectTransform.pivot = new Vector2(0.5f, 0f);
-        var labelRenderer = _label.GetComponent<MeshRenderer>();
-        if (_darklingsRenderer != null)
-        {
-            labelRenderer.sortingLayerID = _darklingsRenderer.sortingLayerID;
-            labelRenderer.sortingOrder = _darklingsRenderer.sortingOrder + 10;
-        }
-        _labelGap = worldHeight * 0.08f;
-        labelGo.transform.localPosition = new Vector3(0f, worldHeight + _labelGap, 0f);
-
         gameObject.AddComponent<KnockdownPose>().Init(this);
         gameObject.AddComponent<FighterPose>().Init(this);
 
@@ -157,8 +126,6 @@ public class FighterSkin : MonoBehaviour
     }
 
     public SpriteRenderer Renderer => _skinRenderer;
-    /// <summary>The letters above his head are drawn at least this high (battle units; 0 = as they are). A phone's picture is small.</summary>
-    public float SmallestLabel { get; set; }
 
     /// <summary>
     /// Shows another frame of his. It is placed by the first drawing's outline, so a frame that shares its pivot keeps
@@ -183,8 +150,8 @@ public class FighterSkin : MonoBehaviour
 
     public bool FacingRight => _player == null || _player.transform.localScale.x >= 0f;
 
-    /// <summary>The fighter with the label above his head, in battle units.</summary>
-    public float TotalHeight => _height + 3f * _labelGap;
+    /// <summary>The fighter with some room above his head, in battle units: what a camera keeps in the picture.</summary>
+    public float TotalHeight => _height * 1.24f;
 
     /// <summary>
     /// Tight box around the character's visible pixels, relative to the feet, when he just stands there facing right.
@@ -202,19 +169,6 @@ public class FighterSkin : MonoBehaviour
         float x0 = flippedWhenFacingRight ? -max.x : min.x;
         float x1 = flippedWhenFacingRight ? -min.x : max.x;
         return Rect.MinMaxRect(p.x + x0 * s, p.y + min.y * s, p.x + x1 * s, p.y + max.y * s);
-    }
-    public string LabelText => _label != null ? _label.text : "";
-
-    /// <summary>Show an action name (e.g. a power) above the head instead of the animation for a moment.</summary>
-    public void ShowAction(string text, float seconds) => ShowAction(text, seconds, _labelColor);
-
-    /// <summary>The same in another colour, and this many times as big.</summary>
-    public void ShowAction(string text, float seconds, Color color, float size = 1f)
-    {
-        _actionSize = size;
-        _actionColor = color;
-        _actionText = text;
-        _actionUntil = Time.time + seconds;
     }
 
     /// <summary>
@@ -295,15 +249,5 @@ public class FighterSkin : MonoBehaviour
         // Hidden when the fighter is hidden (e.g. between rounds / during some supers).
         bool visible = _player.gameObject.activeInHierarchy && (_darklingsRenderer == null || _darklingsRenderer.enabled);
         _skinRenderer.enabled = visible;
-        _label.enabled = visible;
-        bool action = Time.time < _actionUntil;
-        _label.transform.localScale = Vector3.one * (Mathf.Max(1f, SmallestLabel / (_label.fontSize * 0.1f)) * (action ? _actionSize : 1f)); // font size 10 = 1 unit
-
-        string anim = action ? _actionText : (_animator != null ? _animator.CurrentAnimationName : "");
-        Color letters = action ? _actionColor : _labelColor;
-        if (_label.color != letters)
-            _label.color = letters;
-        if (_label.text != anim)
-            _label.text = anim;
     }
 }

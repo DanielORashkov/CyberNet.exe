@@ -13,8 +13,8 @@ using UnityEngine.TestTools;
 public class SuperUppercutTests : FightTestBase
 {
     private const int Bar = PlayerStatsSO.ARCANA_MULTIPLIER;
-    /// <summary>Where the round clock, the lowest thing at the top, ends on a 16:9 screen.</summary>
-    private const float HudBottom = 0.81f;
+    /// <summary>Where the bars at the top end on a wide screen.</summary>
+    private const float HudBottom = 0.897f;
     /// <summary>The super uppercut's launch.</summary>
     private const float Launch = 70f;
 
@@ -279,11 +279,11 @@ public class SuperUppercutTests : FightTestBase
     [UnityTest]
     public IEnumerator OnAnotherScreenShape_StaysBelowTheHud()
     {
-        // The tests' own 4:3 window, measured from the real health bar and clock.
+        // The tests' own 4:3 window, measured from the real bars.
         var launch = Object.FindAnyObjectByType<LaunchCamera>();
         yield return Place(Close);
         Debug.Log($"[Launch] {Screen.width}x{Screen.height}: the HUD ends at {launch.HudBottom():0.000}");
-        if (Screen.width == 640 && Screen.height == 480) Assert.AreEqual(0.788f, launch.HudBottom(), 0.01f, "There the health bars hang lower than the clock");
+        if (Screen.width == 640 && Screen.height == 480) Assert.AreEqual(HudBottom, launch.HudBottom(), 0.01f, "The bars are as high there");
         Record();
         Assert.IsTrue(CastSuperUppercut(), "No super uppercut");
         yield return UntilRecovered();

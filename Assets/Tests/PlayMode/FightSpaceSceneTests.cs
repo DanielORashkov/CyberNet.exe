@@ -25,11 +25,10 @@ public class FightSpaceSceneTests
         Assert.AreEqual(2, skins.Length, "Expected a CyberNet skin on each fighter");
         foreach (var skin in skins)
         {
-            var label = skin.GetComponentInChildren<TMPro.TextMeshPro>();
             var sr = skin.GetComponentInChildren<SpriteRenderer>();
-            Debug.Log($"[FightSpace] {skin.name} pos={skin.transform.position} label='{label.text}' sprite={sr.sprite?.name} flip={sr.flipX} bounds={sr.bounds}");
+            Debug.Log($"[FightSpace] {skin.name} pos={skin.transform.position} sprite={sr.sprite?.name} flip={sr.flipX} bounds={sr.bounds}");
             Assert.IsNotNull(sr.sprite, "Skin has no sprite");
-            Assert.IsFalse(string.IsNullOrEmpty(label.text), "Animation label is empty");
+            Assert.IsNull(skin.GetComponentInChildren<TMPro.TextMeshPro>(true), "No letters above the fighters");
         }
 
         var env = GameObject.Find("environment");

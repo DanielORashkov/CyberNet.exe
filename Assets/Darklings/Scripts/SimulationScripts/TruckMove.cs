@@ -19,9 +19,9 @@ public class TruckMove
     [Min(1f)] public float height = 130f;
 
     [Header("How big it is")]
-    [Tooltip("Battle units from bumper to bumper. The player is 18 wide.")]
+    [Tooltip("How wide it hits, in battle units. The player is 18 wide.")]
     [Min(1f)] public float width = 44f;
-    [Tooltip("Battle units from the wheels to the roof.")]
+    [Tooltip("How far up from its nose it hits, in battle units.")]
     [Min(1f)] public float tall = 30f;
 
     [Header("When it hits him")]
@@ -57,7 +57,7 @@ public class TruckDrop
     /// <summary>Fight frames in this phase.</summary>
     public int frame;
     public DemonFloat x;
-    /// <summary>How far its wheels are above the floor.</summary>
+    /// <summary>How far its nose is above the floor.</summary>
     public DemonFloat height;
     /// <summary>It has hit him (or his block).</summary>
     public bool hit;

@@ -76,8 +76,7 @@ public class FireballPowerTests
         Assert.AreEqual(Color.red, light.GetComponent<SpriteRenderer>().color);
         Assert.AreEqual(power.RangeFor(AttackButton.Light), light.Range);
         float startX = light.transform.position.x;
-        yield return null; // the label updates in LateUpdate
-        StringAssert.StartsWith("Fireball", user.Skin.LabelText);
+        yield return null;
         int dir = user.FacingRight ? 1 : -1;
         float lastX = startX;
         while (light != null) { lastX = light.transform.position.x; yield return null; }

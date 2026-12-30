@@ -121,14 +121,14 @@ public class HarpoonTests : MAttackTestBase
             if (i == 2)
             {
                 CollectionAssert.AreEqual(new[] { HealthPower.NotEnoughHealth }, _refused, "The sign");
-                Assert.AreEqual(HealthPower.NotEnoughHealth, _user.Skin.LabelText, "The letters above his head");
+                Assert.AreEqual(HealthPower.NotEnoughHealth, battle.Hud.Message(0), "The words beside his bars");
                 Assert.AreNotEqual(bar, battle.PlayerOneHealthFill.color, "The health bar blinks");
             }
             yield return null;
         }
         yield return Frames(30);
         Assert.AreEqual(bar, battle.PlayerOneHealthFill.color, "The bar has its own colour again");
-        Assert.AreNotEqual(HealthPower.NotEnoughHealth, _user.Skin.LabelText, "The letters go away again");
+        Assert.AreNotEqual(HealthPower.NotEnoughHealth, battle.Hud.Message(0), "The words go away again");
     }
 
     // ---------------------------------------------------------------- hitting

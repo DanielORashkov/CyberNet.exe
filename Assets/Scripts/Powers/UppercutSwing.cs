@@ -24,7 +24,6 @@ public class UppercutSwing : MonoBehaviour
     private AttackSO _attack;
     private UppercutPower.Looks _looks;
     private UppercutPower.Timing _timing;
-    private string _label;
     private int _lastFrame = -1;
     private float _poseFrame;
     private bool _dust, _connected;
@@ -35,7 +34,7 @@ public class UppercutSwing : MonoBehaviour
     /// <summary>The bright inside of the super uppercut's swing (null for the normal one).</summary>
     public SpriteRenderer Core => _core;
 
-    public static UppercutSwing Spawn(PowerUser owner, AttackSO attack, UppercutPower.Looks looks, UppercutPower.Timing timing, string label)
+    public static UppercutSwing Spawn(PowerUser owner, AttackSO attack, UppercutPower.Looks looks, UppercutPower.Timing timing)
     {
         var go = new GameObject($"{attack.name}_swing");
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, owner.gameObject.scene);
@@ -44,7 +43,6 @@ public class UppercutSwing : MonoBehaviour
         swing._attack = attack;
         swing._looks = looks;
         swing._timing = timing;
-        swing._label = label;
 
         swing._renderer = go.AddComponent<SpriteRenderer>();
         swing._renderer.sprite = SwingSteps()[0];
@@ -85,7 +83,6 @@ public class UppercutSwing : MonoBehaviour
         _lastFrame = frame;
         if (_user.Skin != null)
         {
-            _user.Skin.ShowAction(_label, 0.1f);
             // One frame at a time, also when the screen shows more pictures than that.
             _poseFrame = Mathf.MoveTowards(_poseFrame, frame, FightClock.Main.Frames);
             Pose(_poseFrame);

@@ -556,8 +556,12 @@ public class PlayerUI : MonoBehaviour
         _resetComboCoroutine = StartCoroutine(ResetComboCoroutine());
     }
 
+    /// <summary>CyberNet: something worth a word happened to this fighter (FightHud shows it).</summary>
+    public event System.Action<NotificationTypeEnum> Notified;
+
     public void DisplayNotification(NotificationTypeEnum notificationType)
     {
+        Notified?.Invoke(notificationType);
         _notification.SetNotification(notificationType);
         _notification.gameObject.SetActive(false);
         _notification.gameObject.SetActive(true);

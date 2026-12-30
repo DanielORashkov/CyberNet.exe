@@ -75,9 +75,13 @@ public class TouchLayout
     public Rect BurstTwo { get; private set; }
     public Rect SuperOne { get; private set; }
     public Rect SuperTwo { get; private set; }
+    /// <summary>The fighters' faces, in the corners.</summary>
+    public Rect FaceOne { get; private set; }
+    public Rect FaceTwo { get; private set; }
     public Rect Clock { get; private set; }
-    /// <summary>The score: the rounds won.</summary>
-    public Rect Wins { get; private set; }
+    /// <summary>The score: a mark for each round won, on both sides of the clock.</summary>
+    public Rect WinsOne { get; private set; }
+    public Rect WinsTwo { get; private set; }
 
     // ---- the platformer's picture
     /// <summary>Points per level unit.</summary>
@@ -184,20 +188,25 @@ public class TouchLayout
         float row = Mathf.Clamp((Upright ? Width : Height) * 0.072f, 28f, 42f), clock = row * 1.9f, pause = row + 4f;
         float middle = Safe.center.x;
         Clock = new Rect(middle - clock * 0.5f, Safe.yMax - row, clock, row);
+        WinsOne = new Rect(Clock.xMin - 3f - WinsWidth, Clock.yMin, WinsWidth, row);
         if (Upright)
         {
-            float health = row * 0.66f;
-            HealthOne = new Rect(Safe.xMin, Safe.yMax - health, Clock.xMin - 8f - Safe.xMin, health);
+            // The face is as tall as the health and the burst beside it.
+            float health = row * 0.66f, face = health + MeterGap + health * 0.66f, begins = Safe.xMin + face + FaceGap;
+            FaceOne = new Rect(Safe.xMin, Safe.yMax - face, face, face);
+            HealthOne = new Rect(begins, Safe.yMax - health, WinsOne.xMin - 3f - begins, health);
             _buttons[TouchButton.Pause] = new Rect(middle - pause * 0.5f, Clock.yMin - Gap - pause, pause, pause);
-            Wins = new Rect(Clock.x, Clock.yMin - Gap - pause - 16f, clock, 14f);
         }
         else
         {
-            float health = row * 0.74f, pauseEnds = Clock.xMax + Gap + pause;
-            HealthOne = new Rect(Safe.xMin, Clock.center.y - health * 0.5f, Mathf.Min(Width * 0.3f, Safe.xMax - pauseEnds - 2f * Gap), health);
-            _buttons[TouchButton.Pause] = new Rect(Clock.xMax + Gap, Safe.yMax - pause, pause, pause);
-            Wins = new Rect(Clock.xMin - Gap - pause, Clock.yMin, pause, row);
+            float health = row * 0.74f, begins = Safe.xMin + row + FaceGap, pauseBegins = Clock.xMax + 3f + WinsWidth + Gap;
+            float room = Safe.xMax - pauseBegins - pause - 2f * Gap; // beside the pause button, which only one side has
+            FaceOne = new Rect(Safe.xMin, Clock.yMin, row, row);
+            HealthOne = new Rect(begins, Clock.center.y - health * 0.5f, Mathf.Min(Width * 0.31f, room) - row - FaceGap, health);
+            _buttons[TouchButton.Pause] = new Rect(pauseBegins, Safe.yMax - pause, pause, pause);
         }
+        FaceTwo = Mirrored(FaceOne, middle);
+        WinsTwo = Mirrored(WinsOne, middle);
         HealthTwo = Mirrored(HealthOne, middle);
         // Upright the pause button hangs lowest, below the clock.
         BarsBottom = Mathf.Min(_buttons[TouchButton.Pause].yMin, HealthOne.yMin - (Upright ? 2f * (MeterGap + MeterHeight) : 0f)) - 2f;
@@ -211,13 +220,13 @@ public class TouchLayout
         {
             float thin = MeterHeight;
             BurstOne = new Rect(HealthOne.x, HealthOne.y - MeterGap - thin, HealthOne.width, thin);
-            SuperOne = new Rect(HealthOne.x, BurstOne.y - MeterGap - thin, HealthOne.width, thin);
+            SuperOne = new Rect(FaceOne.x, BurstOne.y - MeterGap - thin, HealthOne.xMax - FaceOne.x, thin);
         }
         else
         {
             float from = StickHome.x + StickSize * 0.5f + 2f * Gap, to = buttonsBegin - 2f * Gap;
             middle = (from + to) * 0.5f;
-            float width = Mathf.Clamp((to - from - 3f * Gap) * 0.5f, 40f, 200f), thin = Mathf.Clamp(size * 0.22f, 11f, 16f);
+            float width = Mathf.Clamp((to - from - 3f * Gap) * 0.5f, 40f, 240f), thin = Mathf.Clamp(size * 0.38f, 18f, 26f);
             BurstOne = new Rect(middle - 1.5f * Gap - width, ControlsTop - thin, width, thin);
             SuperOne = new Rect(BurstOne.x, BurstOne.y - MeterGap - thin, width, thin);
         }
@@ -225,7 +234,7 @@ public class TouchLayout
         SuperTwo = Mirrored(SuperOne, middle);
     }
 
-    private const float MeterGap = 4f;
+    private const float MeterGap = 4f, FaceGap = 4f, WinsWidth = 11f;
 
     private float MeterHeight => HealthOne.height * 0.66f;
 

@@ -8,8 +8,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Lives in the CyberNet level (FightSpace). Loads the Darklings singleplayer battle on top of it and
 /// dresses it up with the level: CyberNet background instead of the Darklings stage, CyberNet characters
-/// instead of the Darklings sprites (with the animation name shown above them), and the level's
-/// top-corner squares as health bars. The bottom-corner squares (ultimate / specials) are left as-is.
+/// instead of the Darklings sprites, and the CyberNet bars (FightHud). The level's own four bars are not drawn any more, but
+/// still say how full health and burst are.
 /// </summary>
 public class CyberNetBattleLoader : MonoBehaviour
 {
@@ -58,8 +58,6 @@ public class CyberNetBattleLoader : MonoBehaviour
     [Tooltip("Player 1's height in battle units (Darklings fighters are roughly this tall). With two sheets Player 2 is drawn " +
              "with pixels of the same size, so the two keep the sizes they have in their art.")]
     [SerializeField] private float _fighterHeight = 28f;
-    [SerializeField] private float _labelFontSize = 30f;
-    [SerializeField] private Color _labelColor = Color.white;
 
     [Header("Villain")]
     [Tooltip("The villain's inventory: his items / augments, which are his powers.")]
@@ -97,6 +95,9 @@ public class CyberNetBattleLoader : MonoBehaviour
 
     /// <summary>The level is in place and the fighters wear their CyberNet characters: the fight can be shown.</summary>
     public bool Ready { get; private set; }
+
+    /// <summary>The bars, the clock and the messages (null until the fight is ready).</summary>
+    public FightHud Hud { get; private set; }
 
     private Player _playerOne;
     private Player _playerTwo;
@@ -161,6 +162,7 @@ public class CyberNetBattleLoader : MonoBehaviour
         Player bot = _villainIsPlayerOne ? _playerTwo : _playerOne;
         GiveBotPowers(bot, _villainIsPlayerOne ? skinTwo : skinOne);
         SetBotLevel(bot);
+        ShowHud(gm, skinOne, skinTwo);
         FrameBigLaunches(skinOne);
         if (_levelCharactersRoot != null) _levelCharactersRoot.gameObject.SetActive(false);
         if (_hideDarklingsPlayerHud) HideDarklingsPlayerHud(gm.gameObject.scene);
@@ -271,7 +273,7 @@ public class CyberNetBattleLoader : MonoBehaviour
         };
         user.OnPowerRefused += (item, why) =>
         {
-            skin.ShowAction(why, 0.9f, HealthPower.RefusedRed, 1.6f);
+            if (Hud != null) Hud.Refuse(villain.IsPlayerOne ? 0 : 1, item as HealthPower, why);
             if (user.SimPlayer != null) user.SimPlayer.sound = "Block";
             if (why == HealthPower.NotEnoughHealth) Blink(0, HealthPower.RefusedRed, 0.6f, 3);
         };
@@ -279,6 +281,14 @@ public class CyberNetBattleLoader : MonoBehaviour
 
     private readonly (Color color, float from, float until, int times)[] _blinks = new (Color, float, float, int)[2];
     private readonly Color[] _healthBaseColors = new Color[2];
+
+    /// <summary>The health bar is lit up in another colour right now.</summary>
+    public bool HealthLit(int index, out Color color)
+    {
+        (Color with, float from, float until, int times) = _blinks[index];
+        color = with;
+        return Time.time < until && Mathf.Repeat(Mathf.InverseLerp(from, until, Time.time) * times, 1f) < 0.6f; // at once, and off at the end
+    }
 
     /// <summary>The health bar lights up in another colour this many times.</summary>
     private void Blink(int index, Color color, float seconds, int times) => _blinks[index] = (color, Time.time, Time.time + seconds, times);
@@ -300,14 +310,23 @@ public class CyberNetBattleLoader : MonoBehaviour
         _botLevels[Mathf.Min(fight, _botLevels.Length) - 1].Apply(cpu, bot.GetComponent<BotAbilities>());
     }
 
+    private void ShowHud(GameplayManager gm, FighterSkin skinOne, FighterSkin skinTwo)
+    {
+        PowerUser user = (_villainIsPlayerOne ? _playerOne : _playerTwo).GetComponent<PowerUser>();
+        Hud = gameObject.AddComponent<FightHud>();
+        Hud.Begin(this, gm, user, FaceOf(_playerOneSheet, _playerOneLook), FaceOf(_playerTwoSheet, _playerTwoLook),
+            _playerOneSheet != null ? _playerOneSheet.facesRight : _playerOneSpriteFacesRight,
+            _playerTwoSheet != null ? _playerTwoSheet.facesRight : _playerTwoSpriteFacesRight);
+        MenuLook.Apply(gm);
+    }
+
+    private static Sprite FaceOf(FighterSheet sheet, SpriteRenderer look) => sheet != null && sheet.Standing != null ? sheet.Standing : look != null ? look.sprite : null;
+
     /// <summary>The super uppercut launches almost to the top of the screen: the camera has to keep both fighters in.</summary>
     private void FrameBigLaunches(FighterSkin skin)
     {
         if (CameraShake.Instance == null || skin == null) return;
-        Image healthBar = _playerOneHealthFill;
-        if (healthBar != null && healthBar.transform.parent != null && healthBar.transform.parent.TryGetComponent(out Image frame)) healthBar = frame;
-        Image clock = GameplayManager.Instance != null ? GameplayManager.Instance.RoundClock : null;
-        CameraShake.Instance.gameObject.AddComponent<LaunchCamera>().Init(skin.TotalHeight, _backgroundTop, healthBar, clock);
+        CameraShake.Instance.gameObject.AddComponent<LaunchCamera>().Init(skin.TotalHeight, _backgroundTop, Hud);
         // The last one to move the camera, and only on a touch screen.
         CameraShake.Instance.gameObject.AddComponent<TouchFightCamera>().Init(FloorInBattle(), skin.TotalHeight, _levelRoot);
     }
@@ -358,8 +377,7 @@ public class CyberNetBattleLoader : MonoBehaviour
     private FighterSkin DressFighter(Player player, SpriteRenderer look, bool facesRight, FighterSheet sheet, float height)
     {
         if (player == null || look == null && sheet == null) return null;
-        return FighterSkin.Create(player, look != null ? look.sprite : null, look != null ? look.sharedMaterial : null, facesRight,
-            height, _labelFontSize, _labelColor, sheet);
+        return FighterSkin.Create(player, look != null ? look.sprite : null, look != null ? look.sharedMaterial : null, facesRight, height, sheet);
     }
 
     private static void SetupHealthFill(Image fill, Image.OriginHorizontal origin)
@@ -466,9 +484,6 @@ public class CyberNetBattleLoader : MonoBehaviour
         if (sim == null || index >= sim.Length || sim[index] == null) return;
         float max = Mathf.Max(1, player.playerStats.maxHealth);
         fill.fillAmount = Mathf.Clamp01(sim[index].health / max);
-        (Color color, float from, float until, int times) = _blinks[index];
-        float time = Mathf.InverseLerp(from, until, Time.time);
-        bool lit = Time.time < until && Mathf.Repeat(time * times, 1f) < 0.6f; // at once, and off at the end
-        fill.color = lit ? color : _healthBaseColors[index];
+        fill.color = HealthLit(index, out Color lit) ? lit : _healthBaseColors[index];
     }
 }

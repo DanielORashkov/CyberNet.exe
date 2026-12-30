@@ -88,6 +88,7 @@ Exit code 2 only means that some test failed. Tests save pictures if the environ
 | Fireball, uppercut, supers | `FireballPowerTests`, `UppercutFightTests`, `SuperUppercutTests`, `SuperCancelTests` |
 | Animations and poses | `AttackAnimationTests`, `SmoothDrawingTests` |
 | Touch controls | `TouchFightTests`, `TouchGameTests`, `TouchLayoutTests` |
+| Bars, icons, messages, menus (`Assets/Scripts/Hud`) | `HudTests`, `TouchLayoutTests`, `TouchGameTests`, `ScoreTests`; `HudTests.PicturesOfTheFight` and `PicturesOfTheMenus` save pictures if `CYBERNET_SHOT_DIR` names a folder |
 | Level, scenes, score | `PlatformerTests`, `FightSpaceSceneTests`, `ScoreTests` |
 
 They are in `Assets/Tests/PlayMode`. Fight tests derive from `FightTestBase`: a real fight, a virtual keyboard, the CPU switched off.
@@ -101,7 +102,7 @@ Open `Assets/Scenes/FightSpace.unity` and press Play. Forward is towards the opp
 | M alone | Vines hit 12 frames after the button and hold him 90 frames (1.5 s), no damage. Costs 300 (3% of full health). Cooldown 3 s |
 | M, he blocks (standing, low or in the air) | No stun |
 | M, he dashes, jumps low or hangs on the Harpoon | Caught, dragged to the floor, held 90 frames |
-| back + M | Red warning, then a truck about 44 frames after the button. 3000 damage (30% of full health), 750 through a standing block. Costs 1400 (14%). Cooldown 8 s |
+| back + M | Red warning, then a truck, nose first, about 44 frames after the button. 3000 damage (30% of full health), 750 through a standing block. Costs 1400 (14%). Cooldown 8 s |
 | back + M, he dashes away as it falls | No damage |
 | forward + M | Harpoon: 450 damage, pulls him in. Costs 400 (4% of full health). Cooldown 1.5 s |
 | forward + M, M while he is pulled, back + M | A combo: costs 2100, does about 3470. None of them works again right after it |
@@ -115,7 +116,7 @@ Values: `Assets/Powers/VineTrap.asset`, `Truck.asset`, `Harpoon.asset`; the oppo
 
 ## Known failures
 
-These 53 failed before the vines and the truck too. Fixing them is open work; remove a name once it passes.
+These 48 failed before the vines and the truck too. (There were 53: five about the camera and the bars at the top pass since the new bars of 2026-12-30.) Fixing them is open work; remove a name once it passes.
 
 ```text
 <!-- known -->
@@ -161,11 +162,6 @@ SuperCancelTests.Uppercut_ThatConnects_CancelsIntoTheSuperUppercut("blocked",Tru
 SuperUppercutTests.Blocked_OnlyChips_CostsTheBar_AndIsPunishable
 SuperUppercutTests.BothFightersStayOnTheScreen_ClearOfTheHud("air")
 SuperUppercutTests.BothFightersStayOnTheScreen_ClearOfTheHud("far")
-SuperUppercutTests.BothFightersStayOnTheScreen_ClearOfTheHud("open")
-SuperUppercutTests.BothFightersStayOnTheScreen_ClearOfTheHud("villain at the wall")
-SuperUppercutTests.BothFightersStayOnTheScreen_ClearOfTheHud("wall")
-SuperUppercutTests.KnocksOut_OnTheScreen_AndTheNextRoundStarts
-SuperUppercutTests.OnAnotherScreenShape_StaysBelowTheHud
 UppercutFightTests.AtRange_Whiffs_AndLeavesHimOpen
 UppercutFightTests.BetweenTwoUppercuts_TheOpponentGetsAMoment(SuperUppercut,"blocked")
 UppercutFightTests.BetweenTwoUppercuts_TheOpponentGetsAMoment(Uppercut,"blocked")

@@ -154,7 +154,7 @@ public class MAttackTests : MAttackTestBase
             yield return null;
         }
         CollectionAssert.AreEqual(new[] { HealthPower.NotEnoughHealth }, _refused, "The sign");
-        Assert.AreEqual(HealthPower.NotEnoughHealth, _user.Skin.LabelText);
+        Assert.AreEqual(HealthPower.NotEnoughHealth, battle.Hud.Message(0));
     }
 
     // ---------------------------------------------------------------- the vines
@@ -748,6 +748,7 @@ public class MAttackTests : MAttackTestBase
             if (phase == "Holding" && since == 26) Assert.IsTrue(Object.FindAnyObjectByType<VineView>().Front.enabled, "The vines around him");
             if (phase == "Warning" && since == 14) Assert.IsTrue(Object.FindAnyObjectByType<TruckView>().Warning.enabled, "The warning under him");
             if (phase is "Falling" or "Landed" && since == 5) Assert.IsTrue(Object.FindAnyObjectByType<TruckView>().Body.enabled, "The truck");
+            if (phase is "Falling" or "Landed" && since >= 1) TheTruckIsOnItsNose();
             foreach (DrawnFighter d in drawn)
             {
                 d.Look();
@@ -760,6 +761,18 @@ public class MAttackTests : MAttackTestBase
         Debug.Log($"[M] drawing {what}: largest step {step:0.0} ({stepAt}), largest turn {turn:0.0} ({turnAt})");
         Assert.Less(step, SmoothDrawingTests.Strike + 2f, stepAt);
         Assert.Less(turn, 1.5f * FightTiming.PoseTurn, turnAt);
+    }
+
+    /// <summary>The nose of the drawing points straight down, ends on the floor, and it is as wide as it hits.</summary>
+    private void TheTruckIsOnItsNose()
+    {
+        SpriteRenderer body = Object.FindAnyObjectByType<TruckView>().Body;
+        Vector3 nose = body.transform.TransformDirection(body.flipX ? Vector3.left : Vector3.right);
+        Assert.Less(Vector3.Angle(nose, Vector3.down), 1f, "It should look down");
+        Assert.AreEqual((float)_me.truck.x, body.bounds.center.x, 0.1f, "Over the spot");
+        // While it falls the drawing is one step behind what the test reads here.
+        if (_me.truck.phase == TruckPhase.Landed) Assert.AreEqual((float)DemonicsPhysics.GROUND_POINT, body.bounds.min.y, 0.1f, "It stands on its nose");
+        if (_me.truck.phase == TruckPhase.Falling) Assert.AreEqual(_truck.Move.width, body.bounds.size.x, 0.1f, "As wide as it hits");
     }
 
     // ---------------------------------------------------------------- helpers

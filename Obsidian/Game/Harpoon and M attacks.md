@@ -1,6 +1,6 @@
 ---
 title: "Harpoon and M attacks"
-date: 2026-12-28
+date: 2026-12-30
 tags: [cybernet, game, harpoon, vines, truck]
 ---
 
@@ -54,11 +54,12 @@ All in `Assets/Powers/Harpoon.asset`.
 
 ## Truck
 - 20 frames cast with a red circle and light that follow him; then the spot stays and it falls 28 frames. It lands about 0.8 s after the button; the caster can move after 0.6 s.
+- Falls nose first and lands standing on its nose. The picture `Truck.png` looks right; `TruckView` turns it by a quarter and draws it as wide (wheels to roof) as it hits, so it is about 67 units tall. It hits only with the lowest 31.
 - 46 units wide, about 2.5 fighters. A dash gets out from under it; walking does not.
 - Overhead: blocked standing it does 750, a crouching block does not help. A block never lets it knock out.
 - Exactly 3000 whatever his defense or the combo; breaks super armor; knocks down.
 - Hit the caster before it drops: called off. After that it falls anyway.
-- The wreck has no body. It stands behind the fighters for 20 frames and falls apart in 26.
+- The wreck has no body. It stands on its nose behind the fighters for 20 frames and falls apart in 26.
 
 Numbers: `Assets/Powers/VineTrap.asset`, `Truck.asset`. Bots use neither; the second one answers them, see [Opponents](Opponents.md).
 

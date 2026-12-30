@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | {{{ PRODUCT_NAME }}}</title>
+    <title>{{{ PRODUCT_NAME }}}</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
     <!-- CyberNet: phones and tablets only. The page fills the whole screen, also beside the notch (the game keeps its buttons
@@ -26,7 +26,7 @@
     <div id="unity-container" class="unity-desktop">
       <canvas id="unity-canvas" width={{{ WIDTH }}} height={{{ HEIGHT }}} tabindex="-1"></canvas>
       <div id="unity-loading-bar">
-        <div id="unity-logo"></div>
+        <div id="unity-logo">{{{ PRODUCT_NAME }}}</div>
         <div id="unity-progress-bar-empty">
           <div id="unity-progress-bar-full"></div>
         </div>
@@ -39,8 +39,7 @@
         <div id="touch-hint"></div>
       </div>
       <div id="unity-footer">
-        <div id="unity-logo-title-footer"></div>
-        <div id="unity-fullscreen-button"></div>
+        <div id="unity-fullscreen-button">Full screen</div>
 #if SHOW_DIAGNOSTICS
         <img id="diagnostics-icon" src="TemplateData/webmemd-icon.png">
 #endif
@@ -134,9 +133,16 @@
 #endif
 
       } else {
-        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
-        canvas.style.width = "{{{ WIDTH }}}px";
-        canvas.style.height = "{{{ HEIGHT }}}px";
+        // A computer: as big as the window has room for (up to 1280 wide), always in the same shape. The button below it goes to
+        // full screen.
+        var fit = function () {
+          var shape = {{{ WIDTH }}} / {{{ HEIGHT }}};
+          var width = Math.max(480, Math.min(1280, window.innerWidth - 32, (window.innerHeight - 76) * shape));
+          canvas.style.width = Math.round(width) + "px";
+          canvas.style.height = Math.round(width / shape) + "px";
+        };
+        fit();
+        window.addEventListener("resize", fit);
       }
 
 #if BACKGROUND_FILENAME

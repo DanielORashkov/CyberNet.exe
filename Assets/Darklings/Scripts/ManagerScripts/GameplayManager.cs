@@ -105,7 +105,7 @@ public class GameplayManager : MonoBehaviour
     public Player PlayerTwo { get; private set; }
     public CinemachineTargetGroup TargetGroup { get { return _targetGroup; } private set { } }
     public PauseMenu PauseMenu { get; set; }
-    // CyberNet: what the phone's bars and menus show again (TouchHud, TouchMenus).
+    // CyberNet: what our own bars and the phone's menus show again (FightHud, TouchMenus).
     public TextMeshProUGUI CountdownText => _countdownText;
     public TextMeshProUGUI WinsText => _winsText;
     public TextMeshProUGUI ReadyText => _readyText;

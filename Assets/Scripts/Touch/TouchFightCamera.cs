@@ -21,8 +21,6 @@ public class TouchFightCamera : CinemachineExtension
     private const float FollowSeconds = 0.12f, ZoomSeconds = 0.35f, LaunchSeconds = 0.1f;
     /// <summary>How far the stage's upper edge is drawn on upwards (battle units).</summary>
     private const float DrawnOn = 400f;
-    /// <summary>The letters above a fighter's head are at least this big (points).</summary>
-    private const float SmallestText = 11f;
 
     private float _floor, _fighterTop;
     private Transform _stage;
@@ -30,7 +28,6 @@ public class TouchFightCamera : CinemachineExtension
     private float _effectsSize;
     private readonly List<GameObject> _edges = new List<GameObject>();
     private readonly List<SpriteRenderer> _turned = new List<SpriteRenderer>();
-    private FighterSkin[] _skins = new FighterSkin[0];
     private float _x, _xSpeed, _scale, _scaleSpeed;
     private bool _framing;
     private Vector3 _beforeShake, _usualPlace;
@@ -92,8 +89,6 @@ public class TouchFightCamera : CinemachineExtension
         state.RawOrientation = Quaternion.identity; // it may have looked a little up or down
         state.OrientationCorrection = Quaternion.identity;
         if (_effects != null) _effects.orthographicSize = height * 0.5f; // the layer of effects drawn over the fighters
-        foreach (FighterSkin skin in _skins)
-            if (skin != null) skin.SmallestLabel = SmallestText / _scale;
     }
 
     /// <summary>Works out where the middle of the picture is (_x) and how big it is drawn (_scale).</summary>
@@ -140,7 +135,6 @@ public class TouchFightCamera : CinemachineExtension
             if (camera.orthographic && camera.gameObject.scene == vcam.gameObject.scene && camera.cullingMask != 0 && camera.GetComponentInParent<CinemachineBrain>() != null)
                 _effects = camera;
         if (_effects != null) _effectsSize = _effects.orthographicSize;
-        _skins = FindObjectsByType<FighterSkin>(FindObjectsSortMode.None);
         DrawEdges();
     }
 
@@ -155,9 +149,6 @@ public class TouchFightCamera : CinemachineExtension
         foreach (SpriteRenderer piece in _turned)
             if (piece != null) piece.flipX = !piece.flipX;
         _turned.Clear();
-        foreach (FighterSkin skin in _skins)
-            if (skin != null) skin.SmallestLabel = 0f;
-        _skins = new FighterSkin[0];
     }
 
     /// <summary>

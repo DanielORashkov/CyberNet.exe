@@ -34,7 +34,7 @@ public class TouchMenus : MonoBehaviour
     private TouchLayout _layout;
     private GameplayManager _fight;
     private TextMeshProUGUI _hitboxes;
-    private TouchShape _hitboxesBox;
+    private PixelShape _hitboxesBox;
 
     private void Awake() => _controls = GetComponent<TouchControls>();
 
@@ -103,6 +103,7 @@ public class TouchMenus : MonoBehaviour
         Scale(menu.gameObject, unit);
         Place(panel, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); // the whole screen
         Hide(Find(panel, "Prompts_group")); // TAB = BACK: RESUME does the same
+        Hide(Find(panel, MenuLook.Frame));
         // In the middle. On a small phone a little to the left of it: the hitboxes stand beside the column (upright: below it).
         Vector2 middle = FromCenter(_layout.Safe.center) / unit;
         float switchX = middle.x + (_layout.Safe.width / unit - switchWidth) * 0.5f;
@@ -146,6 +147,7 @@ public class TouchMenus : MonoBehaviour
         Scale(menu.gameObject, unit);
         Place(panel, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         Hide(Find(panel, "Prompts_group"));
+        Hide(Find(panel, MenuLook.Frame));
         Hide(tabs); // hidden, but switched on: a page closes with its tab
         Hide(Find(panel, "Line_image"));
 
@@ -375,7 +377,7 @@ public class TouchMenus : MonoBehaviour
     private RectTransform AddSwitch(Transform parent, Action toggle)
     {
         TouchLook look = TouchLook.Get();
-        _hitboxesBox = TouchShape.Create(parent, "Hitboxes_button", TouchShape.Kind.Box, Color.black, look.line, 3f);
+        _hitboxesBox = PixelShape.Create(parent, "Hitboxes_button", look.fill, look.line, MenuLook.Pixel, MenuLook.ButtonCuts);
         _hitboxesBox.raycastTarget = true;
         RectTransform rect = _hitboxesBox.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Half;
@@ -400,6 +402,6 @@ public class TouchMenus : MonoBehaviour
         bool on = TrainingSettings.ShowHurtboxes;
         TouchLook look = TouchLook.Get();
         _hitboxes.text = _layout.Upright ? on ? "Hitboxes on" : "Hitboxes off" : on ? "Hitboxes\non" : "Hitboxes\noff";
-        _hitboxesBox.Paint(on ? look.pressed : Color.black, look.line);
+        _hitboxesBox.Paint(on ? look.pressed : look.fill, look.line);
     }
 }

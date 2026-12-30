@@ -79,7 +79,6 @@ public class VineView : MonoBehaviour
         float frames = FightClock.Main.Frames;
         _time += frames;
         bool casting = me.state == VinesState.Name && me.vines == _trap;
-        if (casting && _user.Skin != null) _user.Skin.ShowAction(_power.DisplayName, 0.1f);
         if (_trap.phase != _was)
         {
             _was = _trap.phase;

@@ -112,7 +112,7 @@ public class UppercutPower : PowerItem
         me.attackNetwork = State.SetAttack(InputEnum.Heavy, attack);
         me.attackNetwork.leapStart = timing.startup; // if he leaps, then with the punch
         me.CurrentState.EnterState(me, "Attack");
-        UppercutSwing.Spawn(user, attack, LooksFor(button), timing, $"{DisplayName} ({button})");
+        UppercutSwing.Spawn(user, attack, LooksFor(button), timing);
         return true;
     }
 

@@ -1,6 +1,6 @@
 ---
 title: "Code map"
-date: 2026-12-27
+date: 2026-12-30
 tags: [cybernet, code]
 ---
 
@@ -13,7 +13,8 @@ tags: [cybernet, code]
 | `.../Battle` | dressing the fight: `CyberNetBattleLoader`, `FighterSkin`, `FighterAnimation`, `FighterPose`, `BotLevel` |
 | `.../Powers` | `PowerItem` and subclasses, `PowerUser`, `MotionInputReader`, `HealthPower` (base of the attacks on M), `BotAbilities`, defences, drawings (`HarpoonLine`, `VineView`, `TruckView`, `EffectArt`) |
 | `.../Platformer` | `PlatformerLevel`, `ScreenFade` |
-| `.../Touch` | layout, drawn buttons, stick, HUD and cameras for phones |
+| `.../Hud` | everything over the picture: `FightHud` (bars, faces, clock, hits, messages), `HudIcons`, `MenuLook`, and the shapes `PixelShape` and `PixelBar`. See [Bars and buttons](../Game/Bars%20and%20buttons.md) |
+| `.../Touch` | layout, drawn buttons, stick and cameras for phones |
 | `Assets/Powers` | values of the powers |
 | `Assets/Snimki/1 Biker`, `3 Cyborg` | sprites and `FighterSheet` assets (one clip per move) |
 | `Assets/Tests/PlayMode` | tests |

@@ -113,7 +113,6 @@ public class HarpoonLine : MonoBehaviour
         }
         else
         {
-            if (throwing && _user.Skin != null) _user.Skin.ShowAction(_power.DisplayName, 0.1f);
             _hand = me.DrawnPosition + HandNow(me);
             if (hanging)
             {
