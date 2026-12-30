@@ -1,6 +1,6 @@
 ---
 title: "Rules from the user"
-date: 2026-12-27
+date: 2026-12-30
 tags: [cybernet, workflow, rules]
 ---
 
@@ -15,6 +15,11 @@ tags: [cybernet, workflow, rules]
   - the 75 staged files under `Assets/Snimki`
 - `Assets/Scenes/FightSpace.unity` has Windows line endings. Keep edits to it small: the editor may be open.
 - The vault has a copy in the repo (`Obsidian/`). Edit the original in `E:\Obsidian\CyberNet.exe`, then mirror it there. **The repo is public:** no email, user names, home folders or keys in any note or script.
+
+## This vault
+- Always update it when something changed: at least [Current state](../Log/Current%20state.md), plus every note the change touches (2026-12-30).
+- Read it before working whenever the project is not fresh in memory: a new session, after a summary, or after a long break. Start with [INDEX](../INDEX.md).
+- On a computer without the `E:` drive, the copy in the repo is the one to read and edit.
 
 ## The computer
 - Do not drive the desktop or the Unity window. Hidden browsers and batch-mode Unity on a copy are fine.
