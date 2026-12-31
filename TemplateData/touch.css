@@ -16,12 +16,12 @@ html.touch #unity-canvas { display: block; width: 100%; height: 100%; background
 html.touch #touch-start {
   position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: #000; color: #fff; text-align: center; text-transform: uppercase; font: 900 16px/1.4 "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(#0d0a21, #1b1440 62%, #3a1a52); color: #ede6ff; text-align: center; text-transform: uppercase; font: 900 16px/1.4 "Arial Black", "Helvetica Neue", Arial, sans-serif;
 }
 #touch-title { font-size: 28px; letter-spacing: 3px }
-#touch-bar { box-sizing: border-box; width: 240px; height: 18px; padding: 3px; border: 2px solid #fff }
-#touch-bar-full { width: 0; height: 100%; background: #e4007c }
-#touch-play { display: none; box-sizing: border-box; min-width: 240px; padding: 15px 26px; border: 2px solid #e4007c; letter-spacing: 2px }
+#touch-bar { box-sizing: border-box; width: 240px; height: 18px; padding: 3px; border: 2px solid #ede6ff }
+#touch-bar-full { width: 0; height: 100%; background: #ff4094 }
+#touch-play { display: none; box-sizing: border-box; min-width: 240px; padding: 15px 26px; border: 2px solid #ff4094; background: rgba(228, 0, 124, .28); letter-spacing: 2px }
 #touch-hint { max-width: 320px; min-height: 34px; padding: 0 16px; font: 13px/1.35 "Helvetica Neue", Arial, sans-serif; text-transform: none; color: #bbb }
 #touch-start.ready #touch-bar { display: none }
 #touch-start.ready #touch-play { display: block }
